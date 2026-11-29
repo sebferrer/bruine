@@ -50,9 +50,11 @@
   border: 0;
   background: transparent;
   padding: 2px 0;
-  font-size: 28px;
+  font-family: var(--display);
+  font-variation-settings: 'SOFT' 100;
+  font-size: 30px;
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
   text-overflow: ellipsis;
 }
 
@@ -114,6 +116,17 @@
   font-size: 15px;
   font-weight: 600;
   color: var(--ink);
+}
+
+/* À la pause, le texte n'apparaît qu'une fois la courbe effacée (b-spectrum [active]) : pas de chevauchement */
+.cta {
+  animation: appear 0.3s ease 0.25s both;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
 }
 
 /* Pendant la lecture, le spectre reste visible ; un petit bouton pause, en haut à droite, dit qu'on peut l'arrêter */
@@ -410,4 +423,8 @@
 .go.btn,
 .btn.go {
   margin-top: 20px;
+}
+
+.studio-art {
+  margin: 20px 0 8px -12px;
 }

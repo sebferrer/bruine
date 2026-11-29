@@ -5,6 +5,7 @@ import {
   KelletEconomy,
   KelletRefined,
   LeakyBrown,
+  FIRE_PROFILE,
   RainDrops,
   SpectralNoise,
   VelvetNoise,
@@ -98,7 +99,9 @@ export const CATALOG: Record<NoiseColor, ColorDef> = {
     variants: [
       { id: 'sparse', create: (rng, sr) => new VelvetNoise(rng, sr), norm: 0.2711 },
       // Chaque impulsion devient une goutte sur une vitre (stéréo : chaque goutte a sa place)
-      { id: 'drops', create: (rng, sr) => new RainDrops(rng, sr), norm: 0.854 },
+      { id: 'drops', create: (rng, sr) => new RainDrops(rng, sr), norm: 0.2401 },
+      // Chaque impulsion devient un crépitement de feu : sec, contrasté, parfois en petites rafales
+      { id: 'crackle', create: (rng, sr) => new RainDrops(rng, sr, FIRE_PROFILE), norm: 0.792 },
     ],
   },
   grey: {

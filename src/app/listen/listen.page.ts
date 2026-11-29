@@ -20,6 +20,7 @@ import { DEFAULT_TABS, ListenTab, StoreService } from '../core/store.service';
 import { UiService } from '../core/ui.service';
 import { I18nService } from '../i18n/i18n.service';
 import { Icon } from '../ui/icon';
+import { Illustration } from '../ui/illustration';
 import { NoiseDisc } from '../ui/noise-disc';
 import { Slide } from '../ui/slide';
 import { warmTextures } from '../ui/texture';
@@ -29,7 +30,7 @@ const LONG_PRESS_MS = 550;
 @Component({
   selector: 'b-listen',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NoiseDisc, RouterLink, NgTemplateOutlet, Icon, Slide],
+  imports: [NoiseDisc, RouterLink, NgTemplateOutlet, Icon, Slide, Illustration],
   templateUrl: './listen.page.html',
   styleUrl: './listen.page.css',
 })

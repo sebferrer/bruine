@@ -38,7 +38,7 @@ const SLOPES: Partial<Record<NoiseColor, number>> = { white: 0, pink: -3, brown:
           </button>
         </div>
         <div class="spectrum">
-          <b-spectrum [height]="110" [color]="trace()" [guide]="guide()" hint="" />
+          <b-spectrum [height]="110" [color]="trace()" [guide]="guide()" [layers]="s.layers" hint="" />
           @if (!player.isPlaying(s.id)) {
             <button type="button" class="idle" (click)="library.tap(s)">{{ i18n.t('sheet.launch') }}</button>
           }

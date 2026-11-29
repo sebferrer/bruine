@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Écran de démarrage : le fond clair de l'appli et le disque au centre -->
+<!-- Écran de démarrage (Android 11 et avant) : le fond clair de l'appli et l'icône au centre -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/window_background" />
     <item
-        android:width="144dp"
-        android:height="144dp"
+        android:width="120dp"
+        android:height="120dp"
         android:gravity="center"
-        android:drawable="@drawable/ic_launcher_foreground_bruine" />
+        android:drawable="@mipmap/ic_launcher_round" />
 </layer-list>

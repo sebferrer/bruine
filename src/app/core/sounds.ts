@@ -15,8 +15,9 @@ export interface ColorInfo {
 export const COLORS: Record<NoiseColor, ColorInfo> = {
   white: { id: 'white', hue: '#f1eee8', grain: 0 },
   pink: { id: 'pink', hue: '#f2a2b3', grain: -0.95 },
-  brown: { id: 'brown', hue: '#a9693f', grain: -1.7 },
-  black: { id: 'black', hue: '#35302d', grain: -2.3 },
+  // Terre cuite plutôt que marron : un brun chaud et clair, qui évoque l'argile (et le « bruit rouge »)
+  brown: { id: 'brown', hue: '#c7704d', grain: -1.7 },
+  black: { id: 'black', hue: '#2f3138', grain: -2.3 },
   green: { id: 'green', hue: '#86b07e', grain: -0.7 },
   grey: { id: 'grey', hue: '#a9a8a4', grain: -0.35 },
   blue: { id: 'blue', hue: '#4f86e3', grain: 0.55 },
@@ -42,7 +43,7 @@ export const VARIANTS: Record<NoiseColor, string[]> = {
   grey: ['iso226', 'aweight'],
   blue: ['diff', 'fft'],
   violet: ['diff', 'fft'],
-  velvet: ['sparse', 'drops'],
+  velvet: ['sparse', 'drops', 'crackle'],
 };
 
 export function defaultVariant(color: NoiseColor): string {
@@ -69,6 +70,11 @@ function drops(id: string, density: number, gain: number, extra: Partial<LayerSp
   return noise(id, 'velvet', gain, { source: { kind: 'noise', color: 'velvet', variant: 'drops', velvetDensity: density }, ...extra });
 }
 
+/** Une couche de crépitements de feu (variante du velours), `density` crépitements par seconde. */
+function crackles(id: string, density: number, gain: number, extra: Partial<LayerSpec> = {}): LayerSpec {
+  return noise(id, 'velvet', gain, { source: { kind: 'noise', color: 'velvet', variant: 'crackle', velvetDensity: density }, ...extra });
+}
+
 const lp = (freq: number, mode?: FilterMode) => ({ on: true, freq, mode });
 const hp = (freq: number, mode?: FilterMode) => ({ on: true, freq, mode });
 
@@ -84,7 +90,11 @@ const DUVET_HP = 215;
 const DUVET_LP = 5200;
 const DUVET_TILT = -0.5;
 
-/** Ambiances prêtes à l'emploi : des mélanges de couches, comme on en ferait dans l'atelier. */
+/**
+ * Ambiances prêtes à l'emploi : des mélanges de couches, comme on en ferait dans l'atelier.
+ * Toutes réglées autour de la même sonie (environ -27 LUFS, mesurée) : passer de l'une à l'autre ne
+ * fait pas sauter le volume. Un test le vérifie.
+ */
 export const AMBIANCES: Sound[] = [
   {
     // Reproduit le « bruit blanc » d'une vidéo de 10 heures : en fait un bruit brun dont on a coupé l'extrême
@@ -99,32 +109,57 @@ export const AMBIANCES: Sound[] = [
     id: 'bruine',
     kind: 'ambiance',
     layers: [
-      noise('bruine-rose', 'pink', 0.75, { highpass: hp(450), lowpass: lp(9000) }),
-      noise('bruine-blanc', 'white', 0.22, { highpass: hp(4200), swell: 0.25 }),
-      noise('bruine-brun', 'brown', 0.35, { lowpass: lp(320) }),
+      noise('bruine-rose', 'pink', 0.54, { highpass: hp(450), lowpass: lp(9000) }),
+      // Le crépitement des fines gouttes sur le toit (avant : un bruit blanc figé, sans grain)
+      drops('bruine-gouttes', 6000, 0.22, { highpass: hp(1800, 'svf12'), swell: 0.25 }),
+      noise('bruine-brun', 'brown', 0.25, { lowpass: lp(320) }),
     ],
   },
   {
-    // Réglée sur deux enregistrements de pluie sur une vitre : même spectre (à 1 ou 2 dB près par octave),
-    // à peu près autant de gouttes qui ressortent du rideau (17 par seconde contre 12 à 14), et qui
-    // ressortent d'autant (7 dB en médiane, 14 au plus)
+    // Réglée sur deux enregistrements de pluie sur une vitre : même spectre (à quelques dB près par
+    // octave), à peu près autant de gouttes qui ressortent du rideau (11 par seconde contre 12 à 14),
+    // un peu plus douces que dans la réalité (11 dB au plus au-dessus du rideau, contre 15)
     id: 'pluie',
     kind: 'ambiance',
     layers: [
       // Le rideau de pluie : un souffle doux, qui varie à peine
-      noise('pluie-rideau', 'pink', 0.75, { highpass: hp(120, 'svf12'), lowpass: lp(3500, 'svf12'), swell: 0.15 }),
-      // Des milliers de petites gouttes sur la vitre, qu'on ne distingue pas une à une
-      drops('pluie-gouttes', 3000, 0.36, { lowpass: lp(5000, 'svf12') }),
+      noise('pluie-rideau', 'pink', 0.54, { highpass: hp(100, 'svf12'), lowpass: lp(3000, 'svf12'), swell: 0.15 }),
+      // Des centaines de petites gouttes sur la vitre, qu'on ne distingue pas une à une
+      drops('pluie-gouttes', 1500, 0.63, { lowpass: lp(5000, 'svf12') }),
       // Et de temps en temps, une goutte plus grosse
-      drops('pluie-grosses', 15, 0.4),
+      drops('pluie-grosses', 25, 0.63),
+    ],
+  },
+  {
+    // Un feu de cheminée : le grondement sourd des flammes, leur souffle, des crépitements secs, et des
+    // braises qui grésillent
+    id: 'cheminee',
+    kind: 'ambiance',
+    layers: [
+      noise('cheminee-flammes', 'brown', 0.8, { highpass: hp(40, 'svf12'), lowpass: lp(350, 'svf12'), swell: 0.35 }),
+      noise('cheminee-souffle', 'pink', 0.18, { highpass: hp(600, 'svf12'), lowpass: lp(4000, 'svf12'), swell: 0.3 }),
+      crackles('cheminee-crepitements', 5, 0.35),
+      crackles('cheminee-braises', 60, 0.3, { highpass: hp(1500, 'svf12') }),
+    ],
+  },
+  {
+    // Un feu de camp : le même feu, dehors, avec un peu de vent qui attise les flammes (même houle)
+    id: 'feu',
+    kind: 'ambiance',
+    layers: [
+      noise('feu-flammes', 'brown', 0.85, { highpass: hp(40, 'svf12'), lowpass: lp(450, 'svf12'), swell: 0.5, swellGroup: 'feu' }),
+      noise('feu-souffle', 'pink', 0.2, { highpass: hp(400, 'svf12'), lowpass: lp(3000, 'svf12'), swell: 0.3 }),
+      crackles('feu-crepitements', 7, 0.35),
+      crackles('feu-braises', 80, 0.3, { highpass: hp(1500, 'svf12') }),
+      noise('feu-vent', 'pink', 0.55, { highpass: hp(150, 'svf12'), lowpass: lp(900, 'svf12'), swell: 0.85, swellGroup: 'feu' }),
     ],
   },
   {
     id: 'cabine',
     kind: 'ambiance',
     layers: [
-      noise('cabine-brun', 'brown', 0.95, { lowpass: lp(900), highpass: hp(28) }),
-      noise('cabine-rose', 'pink', 0.38, { lowpass: lp(2200) }),
+      noise('cabine-brun', 'brown', 0.61, { lowpass: lp(900), highpass: hp(28) }),
+      noise('cabine-rose', 'pink', 0.24, { lowpass: lp(2200) }),
     ],
   },
   {
@@ -147,26 +182,58 @@ export const AMBIANCES: Sound[] = [
     id: 'vent',
     kind: 'ambiance',
     layers: [
-      noise('vent-rose', 'pink', 0.8, { highpass: hp(260), lowpass: lp(1400), swell: 0.9, tilt: -1 }),
-      noise('vent-brun', 'brown', 0.45, { swell: 0.6 }),
+      noise('vent-rose', 'pink', 1, { highpass: hp(260), lowpass: lp(1400), swell: 0.9, tilt: -1 }),
+      noise('vent-brun', 'brown', 0.6, { swell: 0.6 }),
+    ],
+  },
+  {
+    // L'eau calme d'un lac : une masse d'eau qui ondule, un clapotis, et de temps en temps une goutte
+    id: 'lac',
+    kind: 'ambiance',
+    layers: [
+      noise('lac-eau', 'brown', 1, { highpass: hp(80, 'svf12'), lowpass: lp(500, 'svf12'), swell: 0.7 }),
+      noise('lac-clapotis', 'pink', 0.8, { highpass: hp(300, 'svf12'), lowpass: lp(1800, 'svf12'), swell: 0.85 }),
+      drops('lac-gouttes', 6, 0.6, { lowpass: lp(2000, 'svf12') }),
+    ],
+  },
+  {
+    // Le vent sur les dunes : un souffle profond, en rafales ; le grave, l'air et le sable fin montent
+    // et retombent ensemble (même houle)
+    id: 'desert',
+    kind: 'ambiance',
+    layers: [
+      noise('desert-souffle', 'brown', 1, { highpass: hp(35, 'svf12'), lowpass: lp(420, 'svf12'), swell: 0.9, swellGroup: 'desert' }),
+      noise('desert-air', 'pink', 0.5, { highpass: hp(220, 'svf12'), lowpass: lp(1300, 'svf12'), swell: 0.95, swellGroup: 'desert', tilt: -1 }),
+      noise('desert-sable', 'white', 0.06, { highpass: hp(3500, 'svf12'), lowpass: lp(9000, 'svf12'), swell: 0.95, swellGroup: 'desert' }),
+    ],
+  },
+  {
+    // Le vent dans les hautes herbes : une brise douce et le bruissement des tiges
+    id: 'prairie',
+    kind: 'ambiance',
+    layers: [
+      noise('prairie-brise', 'pink', 1, { highpass: hp(180, 'svf12'), lowpass: lp(1200, 'svf12'), swell: 0.5 }),
+      noise('prairie-herbes', 'white', 1, { highpass: hp(1800, 'svf12'), lowpass: lp(8000, 'svf12'), swell: 0.6 }),
     ],
   },
   {
     id: 'torrent',
     kind: 'ambiance',
     layers: [
-      noise('torrent-blanc', 'white', 0.45, { highpass: hp(400), lowpass: lp(7000) }),
-      noise('torrent-rose', 'pink', 0.6),
-      noise('torrent-brun', 'brown', 0.3, { lowpass: lp(500) }),
+      noise('torrent-blanc', 'white', 0.19, { highpass: hp(400), lowpass: lp(7000) }),
+      // Les bulles et les éclaboussures : un grain que le bruit blanc seul n'a pas
+      drops('torrent-bulles', 5000, 0.22, { highpass: hp(500, 'svf12') }),
+      noise('torrent-rose', 'pink', 0.37),
+      noise('torrent-brun', 'brown', 0.19, { lowpass: lp(500) }),
     ],
   },
   {
     id: 'orage',
     kind: 'ambiance',
     layers: [
-      noise('orage-noir', 'black', 0.8, { swell: 0.9 }),
-      noise('orage-brun', 'brown', 0.5, { lowpass: lp(260), swell: 0.7 }),
-      noise('orage-rose', 'pink', 0.15, { lowpass: lp(800) }),
+      noise('orage-noir', 'black', 0.62, { swell: 0.9 }),
+      noise('orage-brun', 'brown', 0.39, { lowpass: lp(260), swell: 0.7 }),
+      noise('orage-rose', 'pink', 0.12, { lowpass: lp(800) }),
     ],
   },
 ];

@@ -24,6 +24,10 @@ export const fr: Translation = {
     volume: 'Volume',
     untitled: 'mélange sans nom',
   },
+  night: {
+    label: 'Écran de nuit',
+    open: 'Afficher {{name}} en plein écran',
+  },
   timer: {
     title: 'Minuterie',
     none: 'Pas de minuterie : le son joue jusqu\'à ce que tu l\'arrêtes.',
@@ -241,16 +245,22 @@ export const fr: Translation = {
     velvet: {
       sparse: { name: 'Impulsions éparses', detail: 'Une impulsion de signe au hasard par case de temps. Peu : des gouttes. Beaucoup : un souffle très doux.' },
       drops: { name: 'Gouttes de pluie', detail: 'Chaque impulsion devient une goutte sur une vitre : petite ou grosse, plus ou moins aiguë, à gauche ou à droite.' },
+      crackle: { name: 'Crépitements', detail: 'Chaque impulsion devient un crépitement de feu : sec, plus ou moins fort, parfois en petites rafales.' },
     },
   },
   ambiances: {
     duvet: { name: 'duvet', hint: 'bien au chaud, sous la couette' },
     bruine: { name: 'bruine', hint: 'la pluie fine sur le toit' },
     pluie: { name: 'pluie', hint: 'des gouttes sur la vitre' },
+    cheminee: { name: 'cheminée', hint: 'le feu qui crépite' },
+    feu: { name: 'feu de camp', hint: 'dehors, avec un peu de vent' },
     cabine: { name: 'cabine', hint: 'un long-courrier de nuit' },
     ventilateur: { name: 'ventilateur', hint: 'dans un coin de la chambre' },
     ressac: { name: 'ressac', hint: 'les vagues, de loin' },
     vent: { name: 'vent', hint: 'dans les volets' },
+    lac: { name: 'lac', hint: 'l\'eau calme, près de la rive' },
+    desert: { name: 'désert', hint: 'le vent sur les dunes' },
+    prairie: { name: 'prairie', hint: 'le vent dans les hautes herbes' },
     torrent: { name: 'torrent', hint: 'l\'eau qui dévale' },
     orage: { name: 'orage', hint: 'derrière les collines' },
   },

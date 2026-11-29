@@ -43,9 +43,17 @@ Sept langues, les mêmes que Life Notes. Les drapeaux de `public/flags` sont des
 
 Les groupes de boutons exclusifs (onglets, sélecteur de page, cases segmentées, durées d'export) portent la directive `bSlide` (`src/app/ui/slide.ts`) : l'indicateur glisse d'un choix à l'autre.
 
+L'apparence :
+- **Couleur du son** : le fond se teinte légèrement de la couleur du son choisi (`TintService`, propriétés `--tint` et `--tint-on` dans `src/styles.css`). Le thème sombre est bleu nuit.
+- **Écran de nuit** : toucher la barre de lecture ouvre `src/app/player/night-screen.ts` (grand cercle qui respire, minuterie et lecture en grand). Il s'éteint presque au bout de 15 s ; le premier toucher rallume sans rien déclencher.
+- **Cercles vivants** : le cercle qui joue suit le niveau réel du son (`LevelService`) ; un halo en forme de vague, dans la couleur du son, tourne lentement autour, enfle et pulse (`noise-disc.ts`, entrée `halo`). En pause, un fin cercle discret.
+- **Deux polices** : Fraunces (serif douce, OFL) pour les grands titres et les noms des sons, Atkinson Hyperlegible pour le texte. En japonais, tout reste en Atkinson et polices système.
+- **Spectre en couleurs** : avec plusieurs couches, l'aire sous la courbe mesurée est partagée entre leurs couleurs selon un modèle de chaque couche (`src/app/ui/spectrum-model.ts`).
+- **Icône** : trois cercles de bruit (rose, blanc, brun) avec le vrai grain de l'appli, sur fond nuit. `node scripts/android-icons.mjs` régénère toutes les icônes Android et celle du Play Store (`android/app/src/main/ic_launcher-playstore.png`).
+
 Les filtres de chaque couche (passe-bas et passe-haut) ont trois pentes : nette (24 dB/octave), moyenne (12) et progressive (6, le filtre à un pôle de l'article). Changer de pente se fait en fondu enchaîné.
 
-Deux ambiances sont réglées par mesure, pas à l'oreille :
+Toutes les ambiances sont dosées à la même sonie (environ -27 LUFS, à 2 LU près, vérifié par un test). Deux d'entre elles sont réglées par mesure, pas à l'oreille :
 - **duvet** reproduit le spectre d'un « bruit blanc » de vidéo (en fait un brun coupé à 215 Hz et 5,2 kHz, à 12 dB/octave), avec un écart moyen de 0,8 dB ;
 - **pluie** utilise la variante « gouttes de pluie » du velours (`RainDrops`, `src/dsp/generators.ts`) : des gouttes au hasard, de tailles variées, placées en stéréo, réglées sur deux enregistrements de pluie sur une vitre (spectre, nombre de gouttes qui ressortent et de combien).
 

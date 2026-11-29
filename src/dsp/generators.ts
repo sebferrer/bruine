@@ -294,69 +294,124 @@ export function isStereo(gen: Generator): gen is Generator & StereoGenerator {
   return typeof (gen as Partial<StereoGenerator>).fillStereo === 'function';
 }
 
-/** Nombre maximal de vibrations de vitre (grosses gouttes) en même temps. */
+/** Nombre maximal de « tocs » graves (grosses gouttes, gros crépitements) en même temps. */
 const THUMP_VOICES = 16;
 
-/** Réglages des gouttes, mesurés sur des enregistrements de pluie sur une vitre. */
-const DROP = {
-  /** Écart de niveau entre la plus petite et la plus grosse goutte. */
+/** Le caractère d'un son fait d'impacts : gouttes de pluie, crépitements de feu. */
+export interface ImpactProfile {
+  /** Écart de niveau entre le plus petit et le plus gros impact. */
+  rangeDb: number;
+  /** Fréquences de résonance, du plus gros au plus petit impact. */
+  fLow: number;
+  fHigh: number;
+  /** Nombre de résonances partagées entre fLow et fHigh (un impact se place entre deux voisines). */
+  bands: number;
+  /** Sélectivité des résonances : plus c'est bas, plus c'est un « tic » et moins un bip. */
+  q: number;
+  /** Durée de l'impact (constante de temps de la décroissance), en ms. */
+  tauMin: number;
+  tauSize: number;
+  tauRandom: number;
+  /** Durées tenues par chaque résonance (ms) : un impact se place entre deux voisines. */
+  taus: number[];
+  /** Montée de l'impact (ms) : 0 = d'un coup (sec, qui claque), quelques dixièmes = plus doux. */
+  attackMs: number;
+  /** Petite traîne après chaque impact, comme la résonance de la pièce : durée (ms) et niveau. */
+  tailMs: number;
+  tailLevel: number;
+  /** Écart maximal de place gauche-droite (en angle de panoramique, π/4 = un côté entier). */
+  pan: number;
+  /** « Toc » grave des plus gros impacts : seuil de taille, fréquences, niveau, durée (ms). */
+  thump: { above: number; fLow: number; fHigh: number; level: number; msMin: number; msRandom: number };
+  /** Petites rafales : après un impact, probabilité d'en suivre d'autres, combien au plus, écart (ms), taille relative. */
+  burst: { chance: number; max: number; gapMin: number; gapRandom: number; scale: number };
+}
+
+/** Gouttes de pluie sur une vitre, mesurées sur deux enregistrements. Montée douce, petite traîne. */
+export const RAIN_PROFILE: ImpactProfile = {
   rangeDb: 20,
-  /** Fréquences de résonance, de la plus grosse à la plus petite goutte. */
   fLow: 500,
   fHigh: 4000,
-  /** Nombre de résonances partagées entre fLow et fHigh (une goutte se place entre deux voisines). */
   bands: 8,
-  /** Sélectivité des résonances : large, un « tic » plutôt qu'un bip. */
   q: 2,
-  /** Durée de l'impact (constante de temps), en ms : environ 3 ms à -10 dB, comme une vraie goutte. */
   tauMin: 0.4,
   tauSize: 1.2,
   tauRandom: 0.5,
-  /** Durées d'impact tenues par chaque bande (ms) : une goutte se place entre deux voisines. */
   taus: [0.5, 0.85, 1.35, 2.1],
-  /** Écart maximal de place gauche-droite (en angle de panoramique, π/4 = un côté entier). */
+  attackMs: 0.35,
+  tailMs: 22,
+  tailLevel: 0.12,
   pan: Math.PI / 10,
+  thump: { above: 0.6, fLow: 280, fHigh: 750, level: 0.1, msMin: 2, msRandom: 3 },
+  burst: { chance: 0, max: 0, gapMin: 0, gapRandom: 0, scale: 0 },
 };
 
 /**
- * Gouttes de pluie sur une vitre.
- * - Chaque goutte est un petit coup de bruit qui s'éteint en quelques millisecondes, coloré par une
- *   résonance large : un « tic », pas un bip.
- * - Les gouttes arrivent au hasard (processus de Poisson), jamais à intervalles réguliers : c'est la
+ * Crépitements de feu : secs (aucune montée), très contrastés, plus aigus que des gouttes, parfois en
+ * petites rafales (un éclat, puis deux ou trois plus petits), et un « pop » grave pour les gros.
+ */
+export const FIRE_PROFILE: ImpactProfile = {
+  rangeDb: 30,
+  fLow: 900,
+  fHigh: 7000,
+  bands: 8,
+  q: 1.4,
+  tauMin: 0.15,
+  tauSize: 0.7,
+  tauRandom: 0.3,
+  taus: [0.2, 0.4, 0.75, 1.3],
+  attackMs: 0,
+  tailMs: 12,
+  tailLevel: 0.05,
+  pan: Math.PI / 7,
+  thump: { above: 0.55, fLow: 140, fHigh: 380, level: 0.35, msMin: 4, msRandom: 8 },
+  burst: { chance: 0.35, max: 4, gapMin: 4, gapRandom: 30, scale: 0.45 },
+};
+
+/**
+ * Des impacts au hasard : gouttes de pluie sur une vitre, ou crépitements de feu, selon le profil.
+ * - Les impacts arrivent au hasard (processus de Poisson), jamais à intervalles réguliers : c'est la
  *   régularité qui donne un grésillement électronique.
- * - Beaucoup de petites gouttes, peu de grosses. Une grosse goutte sonne plus fort, plus grave, plus
- *   longtemps, et fait à peine vibrer la vitre.
- * - Chaque oreille reçoit son propre bruit, comme avec deux micros : les gouttes sont placées dans
+ * - Chaque impact est un petit coup de bruit qui s'éteint en quelques millisecondes, coloré par une
+ *   résonance large. Beaucoup de petits, peu de gros ; un gros est plus fort, plus grave, plus long.
+ * - Pour la pluie, chaque goutte monte en un tiers de milliseconde au lieu d'un échantillon, et laisse
+ *   une petite traîne : c'est ce qui la rend douce plutôt que craquante.
+ * - Chaque oreille reçoit son propre bruit, comme avec deux micros : les impacts sont placés dans
  *   l'espace sans sonner « dans la tête ».
  *
- * Pour ménager la batterie, rien n'est calculé goutte par goutte. Chaque résonance tient quelques
- * enveloppes qui décroissent chacune à son rythme ; une nouvelle goutte s'y ajoute, puis s'éteint toute
- * seule. Le coût ne dépend pas du nombre de gouttes, et une résonance sans rien à faire ne calcule rien.
- * Tout l'état tient dans des tableaux préalloués : aucune allocation pendant le rendu.
+ * Pour ménager la batterie, rien n'est calculé impact par impact. Chaque résonance tient quelques
+ * enveloppes qui décroissent chacune à son rythme ; un nouvel impact s'y ajoute, puis s'éteint tout
+ * seul. Le coût ne dépend presque pas du nombre d'impacts, et une résonance sans rien à faire ne
+ * calcule rien. Tout l'état tient dans des tableaux préalloués : aucune allocation pendant le rendu.
  */
 export class RainDrops implements Generator, StereoGenerator {
-  private readonly bands = DROP.bands;
-  private readonly classes = DROP.taus.length;
-  // Enveloppes : [bande × durée], gauche et droite, et leur décroissance par échantillon
+  private readonly bands: number;
+  /** Les durées du profil, puis la traîne. */
+  private readonly classes: number;
+  // Enveloppes : [bande × durée], gauche et droite, leur décroissance, et la montée (soustraite)
   private readonly envL: Float64Array;
   private readonly envR: Float64Array;
   private readonly fall: Float64Array;
+  private readonly lift: Float64Array;
+  private readonly atkL: Float64Array;
+  private readonly atkR: Float64Array;
+  private readonly atkFall: number;
   private readonly logTaus: number[];
   // Résonances (passe-bande, b1 = 0, b2 = -b0), un état par oreille
-  private readonly b0 = new Float64Array(DROP.bands);
-  private readonly a1 = new Float64Array(DROP.bands);
-  private readonly a2 = new Float64Array(DROP.bands);
-  private readonly xl1 = new Float64Array(DROP.bands);
-  private readonly xl2 = new Float64Array(DROP.bands);
-  private readonly yl1 = new Float64Array(DROP.bands);
-  private readonly yl2 = new Float64Array(DROP.bands);
-  private readonly xr1 = new Float64Array(DROP.bands);
-  private readonly xr2 = new Float64Array(DROP.bands);
-  private readonly yr1 = new Float64Array(DROP.bands);
-  private readonly yr2 = new Float64Array(DROP.bands);
+  private readonly b0: Float64Array;
+  private readonly a1: Float64Array;
+  private readonly a2: Float64Array;
+  private readonly xl1: Float64Array;
+  private readonly xl2: Float64Array;
+  private readonly yl1: Float64Array;
+  private readonly yl2: Float64Array;
+  private readonly xr1: Float64Array;
+  private readonly xr2: Float64Array;
+  private readonly yr1: Float64Array;
+  private readonly yr2: Float64Array;
   /** Une résonance dort quand ses enveloppes et son état sont éteints. */
-  private readonly awake = new Uint8Array(DROP.bands);
-  // Vibrations de vitre : sinusoïdes amorties lancées par une impulsion
+  private readonly awake: Uint8Array;
+  // « Tocs » graves : sinusoïdes amorties lancées par une impulsion
   private thumps = 0;
   private readonly c1 = new Float64Array(THUMP_VOICES);
   private readonly c2 = new Float64Array(THUMP_VOICES);
@@ -366,6 +421,12 @@ export class RainDrops implements Generator, StereoGenerator {
   private readonly tl = new Float64Array(THUMP_VOICES);
   private readonly tr = new Float64Array(THUMP_VOICES);
   private readonly tlife = new Int32Array(THUMP_VOICES);
+  // Rafale en cours : impacts restants, attente, et ce qu'ils gardent du premier
+  private burstLeft = 0;
+  private burstWait = 0;
+  private burstSize = 0;
+  private burstPos = 0;
+  private burstPan = 0;
   private density = 2000;
   /** Mélange des deux bruits d'excitation : corrélation gauche-droite = 1 - largeur. */
   private spread = 1;
@@ -375,24 +436,55 @@ export class RainDrops implements Generator, StereoGenerator {
   private readonly scratchL = new Float32Array(128);
   private readonly scratchR = new Float32Array(128);
 
-  constructor(private readonly rng: Rng, private readonly sampleRate: number) {
-    for (let b = 0; b < this.bands; b++) {
-      const fc = DROP.fLow * Math.pow(DROP.fHigh / DROP.fLow, b / (this.bands - 1));
+  constructor(
+    private readonly rng: Rng,
+    private readonly sampleRate: number,
+    private readonly profile: ImpactProfile = RAIN_PROFILE,
+  ) {
+    const p = profile;
+    this.bands = p.bands;
+    this.b0 = new Float64Array(p.bands);
+    this.a1 = new Float64Array(p.bands);
+    this.a2 = new Float64Array(p.bands);
+    this.xl1 = new Float64Array(p.bands);
+    this.xl2 = new Float64Array(p.bands);
+    this.yl1 = new Float64Array(p.bands);
+    this.yl2 = new Float64Array(p.bands);
+    this.xr1 = new Float64Array(p.bands);
+    this.xr2 = new Float64Array(p.bands);
+    this.yr1 = new Float64Array(p.bands);
+    this.yr2 = new Float64Array(p.bands);
+    this.awake = new Uint8Array(p.bands);
+    for (let b = 0; b < p.bands; b++) {
+      const fc = p.fLow * Math.pow(p.fHigh / p.fLow, b / (p.bands - 1));
       const w0 = (2 * Math.PI * fc) / sampleRate;
-      const alpha = Math.sin(w0) / (2 * DROP.q);
+      const alpha = Math.sin(w0) / (2 * p.q);
       const norm = 1 / (1 + alpha);
       this.b0[b] = alpha * norm;
       this.a1[b] = -2 * Math.cos(w0) * norm;
       this.a2[b] = (1 - alpha) * norm;
     }
-    this.envL = new Float64Array(this.bands * this.classes);
-    this.envR = new Float64Array(this.bands * this.classes);
-    this.fall = Float64Array.from(DROP.taus, (t) => Math.exp(-1 / ((t / 1000) * sampleRate)));
-    this.logTaus = DROP.taus.map((t) => Math.log(t));
+    const taus = [...p.taus, p.tailMs];
+    this.classes = taus.length;
+    this.envL = new Float64Array(p.bands * this.classes);
+    this.envR = new Float64Array(p.bands * this.classes);
+    this.atkL = new Float64Array(p.bands);
+    this.atkR = new Float64Array(p.bands);
+    this.fall = Float64Array.from(taus, (t) => Math.exp(-1 / ((t / 1000) * sampleRate)));
+    // La montée : on retranche une enveloppe qui part du même niveau mais s'éteint en attackMs.
+    // Chaque durée est compensée pour que le sommet garde le niveau voulu.
+    const ta = Math.max(p.attackMs, 1e-6);
+    this.atkFall = p.attackMs > 0 ? Math.exp(-1 / ((ta / 1000) * sampleRate)) : 0;
+    this.lift = Float64Array.from(taus, (t) => {
+      if (p.attackMs <= 0) return 1;
+      const tp = (Math.log(t / ta) * ta * t) / (t - ta);
+      return 1 / (Math.exp(-tp / t) - Math.exp(-tp / ta));
+    });
+    this.logTaus = p.taus.map((t) => Math.log(t));
     this.wait = this.interval();
   }
 
-  /** Gouttes par seconde, en moyenne. */
+  /** Impacts par seconde, en moyenne. */
   setDensity(perSecond: number): void {
     this.density = Math.min(20000, Math.max(5, perSecond));
   }
@@ -403,53 +495,66 @@ export class RainDrops implements Generator, StereoGenerator {
     this.mid = Math.sqrt(1 - this.spread / 2);
   }
 
-  /** Temps jusqu'à la prochaine goutte, en échantillons : une loi exponentielle (processus de Poisson). */
+  /** Temps jusqu'au prochain impact, en échantillons : une loi exponentielle (processus de Poisson). */
   private interval(): number {
     return (-Math.log(1 - this.rng.unit()) * this.sampleRate) / this.density;
   }
 
-  private spawn(): void {
+  /** Verse une enveloppe dans les résonances b et b + 1 (réparties selon bf), durée c et sa voisine (selon cf). */
+  private pour(b: number, bf: number, c: number, cf: number, l: number, r: number): void {
+    this.pourBand(b, Math.sqrt(1 - bf), c, cf, l, r);
+    this.pourBand(b + 1, Math.sqrt(bf), c, cf, l, r);
+  }
+
+  private pourBand(band: number, wb: number, c: number, cf: number, l: number, r: number): void {
+    if (wb === 0) return;
+    const i0 = band * this.classes + c;
+    const a0 = wb * (1 - cf) * this.lift[c];
+    this.envL[i0] += l * a0;
+    this.envR[i0] += r * a0;
+    let a1 = 0;
+    if (cf > 0) {
+      a1 = wb * cf * this.lift[c + 1];
+      this.envL[i0 + 1] += l * a1;
+      this.envR[i0 + 1] += r * a1;
+    }
+    if (this.atkFall > 0) {
+      this.atkL[band] += l * (a0 + a1);
+      this.atkR[band] += r * (a0 + a1);
+    }
+    this.awake[band] = 1;
+  }
+
+  /** Un impact. `size`, `pos` et `pan` sont tirés au hasard, sauf dans une rafale. */
+  private spawn(size = -1, pos = -1, pan = 2): void {
     const rng = this.rng;
+    const p = this.profile;
     // Taille entre 0 et 1, surtout petite
-    const size = rng.unit() * rng.unit();
-    const amp = Math.pow(10, (DROP.rangeDb * (size - 1)) / 20);
-    // Place dans l'espace, à puissance constante
-    const angle = Math.PI / 4 + this.spread * DROP.pan * (2 * rng.unit() - 1);
+    if (size < 0) size = rng.unit() * rng.unit();
+    const amp = Math.pow(10, (p.rangeDb * (size - 1)) / 20);
+    if (pan > 1) pan = this.spread * (2 * rng.unit() - 1);
+    const angle = Math.PI / 4 + pan * p.pan;
     const gl = Math.cos(angle) * Math.SQRT2;
     const gr = Math.sin(angle) * Math.SQRT2;
 
-    // Plus grosse, plus grave : une place entre deux résonances voisines
-    const pos = (0.6 * rng.unit() + 0.4 * (1 - size)) * (this.bands - 1);
+    // Plus gros, plus grave : une place entre deux résonances voisines
+    if (pos < 0) pos = (0.6 * rng.unit() + 0.4 * (1 - size)) * (this.bands - 1);
     const b = Math.min(this.bands - 2, Math.floor(pos));
     const bf = pos - b;
-    // Plus grosse, plus longue : une place entre deux durées voisines
-    const tau = DROP.tauMin + DROP.tauSize * size + DROP.tauRandom * rng.unit();
+    // Plus gros, plus long : une place entre deux durées voisines
+    const tau = p.tauMin + p.tauSize * size + p.tauRandom * rng.unit();
     const lt = Math.log(tau);
     const taus = this.logTaus;
     let c = 0;
-    while (c < this.classes - 2 && lt > taus[c + 1]) c++;
+    while (c < taus.length - 2 && lt > taus[c + 1]) c++;
     const cf = Math.min(1, Math.max(0, (lt - taus[c]) / (taus[c + 1] - taus[c])));
+    this.pour(b, bf, c, cf, amp * gl, amp * gr);
+    // La traîne : la dernière classe, plus discrète
+    if (p.tailLevel > 0) this.pour(b, bf, this.classes - 1, 0, amp * gl * p.tailLevel, amp * gr * p.tailLevel);
 
-    const C = this.classes;
-    const wb0 = Math.sqrt(1 - bf);
-    const wb1 = Math.sqrt(bf);
-    const i00 = b * C + c;
-    const i10 = (b + 1) * C + c;
-    const l0 = amp * gl;
-    const r0 = amp * gr;
-    this.envL[i00] += l0 * wb0 * (1 - cf);
-    this.envL[i00 + 1] += l0 * wb0 * cf;
-    this.envL[i10] += l0 * wb1 * (1 - cf);
-    this.envL[i10 + 1] += l0 * wb1 * cf;
-    this.envR[i00] += r0 * wb0 * (1 - cf);
-    this.envR[i00 + 1] += r0 * wb0 * cf;
-    this.envR[i10] += r0 * wb1 * (1 - cf);
-    this.envR[i10 + 1] += r0 * wb1 * cf;
-    this.awake[b] = 1;
-    this.awake[b + 1] = 1;
-
-    // Les plus grosses gouttes font à peine vibrer la vitre, entre 280 et 750 Hz
-    if (size > 0.6) {
+    // Les plus gros impacts font un « toc » grave
+    const t = p.thump;
+    if (size > t.above && t.level > 0) {
       let v = this.thumps;
       if (v === THUMP_VOICES) {
         v = 0;
@@ -458,22 +563,32 @@ export class RainDrops implements Generator, StereoGenerator {
         this.thumps++;
       }
       const sr = this.sampleRate;
-      const fb = 280 + 470 * rng.unit();
-      const tb = (2 + 3 * rng.unit()) / 1000;
+      const fb = t.fLow + (t.fHigh - t.fLow) * rng.unit();
+      const tb = (t.msMin + t.msRandom * rng.unit()) / 1000;
       const r = Math.exp(-1 / (tb * sr));
       const th = (2 * Math.PI * fb) / sr;
       this.c1[v] = 2 * r * Math.cos(th);
       this.c2[v] = -r * r;
       // Une impulsion a·sin(θ) donne une sinusoïde amortie d'amplitude a
-      this.kick[v] = amp * 0.1 * ((size - 0.6) / 0.4) * Math.sin(th);
+      this.kick[v] = amp * t.level * ((size - t.above) / (1 - t.above)) * Math.sin(th);
       this.z1[v] = this.z2[v] = 0;
       this.tl[v] = gl;
       this.tr[v] = gr;
       this.tlife[v] = Math.ceil(6.9 * tb * sr) + 1;
     }
+
+    // Une petite rafale qui suit, parfois (crépitements)
+    const burst = p.burst;
+    if (burst.chance > 0 && this.burstLeft === 0 && rng.unit() < burst.chance) {
+      this.burstLeft = 1 + Math.floor(rng.unit() * burst.max);
+      this.burstSize = size * burst.scale;
+      this.burstPos = pos;
+      this.burstPan = pan;
+      this.burstWait = ((burst.gapMin + burst.gapRandom * rng.unit()) / 1000) * this.sampleRate;
+    }
   }
 
-  /** Libère une vibration finie : la dernière prend sa place. */
+  /** Libère un « toc » fini : le dernier prend sa place. */
   private releaseThump(k: number): void {
     const last = --this.thumps;
     if (k === last) return;
@@ -488,13 +603,19 @@ export class RainDrops implements Generator, StereoGenerator {
   }
 
   fillStereo(left: Float32Array, right: Float32Array, n: number): void {
-    const { rng, envL, envR, fall, b0, a1, a2, xl1, xl2, yl1, yl2, xr1, xr2, yr1, yr2, awake, bands, classes } = this;
-    const { c1, c2, kick, z1, z2, tl, tr, tlife } = this;
+    const { rng, envL, envR, fall, atkL, atkR, atkFall, b0, a1, a2, xl1, xl2, yl1, yl2, xr1, xr2, yr1, yr2, awake, bands, classes } = this;
+    const { c1, c2, kick, z1, z2, tl, tr, tlife, profile } = this;
     for (let i = 0; i < n; i++) {
       this.wait -= 1;
       while (this.wait <= 0) {
         this.spawn();
         this.wait += this.interval();
+      }
+      if (this.burstLeft > 0 && --this.burstWait <= 0) {
+        this.burstLeft--;
+        const jitter = (rng.unit() - 0.5) * 1.5;
+        this.spawn(this.burstSize * (0.6 + 0.8 * rng.unit()), Math.min(bands - 1, Math.max(0, this.burstPos + jitter)), this.burstPan);
+        this.burstWait = ((profile.burst.gapMin + profile.burst.gapRandom * rng.unit()) / 1000) * this.sampleRate;
       }
       // Un bruit par oreille (corrélés selon la largeur), modulé par les enveloppes de chaque résonance
       const n1 = rng.uniform();
@@ -505,16 +626,25 @@ export class RainDrops implements Generator, StereoGenerator {
       let r = 0;
       for (let b = 0; b < bands; b++) {
         if (!awake[b]) continue;
-        let gL = 0;
-        let gR = 0;
+        // eL, eR : la somme des enveloppes (positive) ; gL, gR : moins la montée
+        let eL = 0;
+        let eR = 0;
         const base = b * classes;
         for (let c = 0; c < classes; c++) {
           const el = envL[base + c];
           const er = envR[base + c];
-          gL += el;
-          gR += er;
+          eL += el;
+          eR += er;
           envL[base + c] = el * fall[c];
           envR[base + c] = er * fall[c];
+        }
+        let gL = eL;
+        let gR = eR;
+        if (atkFall > 0) {
+          gL -= atkL[b];
+          gR -= atkR[b];
+          atkL[b] *= atkFall;
+          atkR[b] *= atkFall;
         }
         const xl = gL * nl;
         const yl = b0[b] * (xl - xl2[b]) - a1[b] * yl1[b] - a2[b] * yl2[b];
@@ -531,9 +661,11 @@ export class RainDrops implements Generator, StereoGenerator {
         l += yl;
         r += yr;
         // Enveloppes et résonance éteintes (sous -140 dB) : la bande s'endort, tout remis à zéro
-        if (gL + gR < 1e-7 && Math.abs(yl) + Math.abs(yr) + Math.abs(yl2[b]) + Math.abs(yr2[b]) < 1e-7) {
+        // (on regarde les enveloppes, pas leur différence avec la montée : au tout début d'un impact, elle vaut zéro)
+        if (eL + eR < 1e-7 && Math.abs(yl) + Math.abs(yr) + Math.abs(yl2[b]) + Math.abs(yr2[b]) < 1e-7) {
           awake[b] = 0;
           for (let c = 0; c < classes; c++) envL[base + c] = envR[base + c] = 0;
+          atkL[b] = atkR[b] = 0;
           xl1[b] = xl2[b] = yl1[b] = yl2[b] = 0;
           xr1[b] = xr2[b] = yr1[b] = yr2[b] = 0;
         }

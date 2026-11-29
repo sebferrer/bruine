@@ -22,6 +22,7 @@ import {
   welch,
   WhiteUniform,
 } from '../../src/dsp';
+import { AMBIANCES } from '../../src/app/core/sounds';
 
 const SR = 48000;
 
@@ -426,4 +427,20 @@ test.describe('gouttes de pluie', () => {
       expect(Math.max(peak(l), peak(r))).toBeLessThanOrEqual(1);
     }
   });
+});
+
+test.describe('ambiances : même sonie (à 2 LU près), sans saturation', () => {
+  for (const ambiance of AMBIANCES) {
+    test(ambiance.id, () => {
+      const e = new Engine(SR, 11);
+      e.setScene({ layers: ambiance.layers, master: { gain: 1 } });
+      e.play(1);
+      // 30 s : la houle de certaines ambiances fait varier la sonie d'un moment à l'autre
+      const [l, r] = renderEngine(e, SR * 31, 128);
+      expect(l.every(Number.isFinite) && r.every(Number.isFinite)).toBe(true);
+      expect(Math.max(peak(l), peak(r))).toBeLessThan(0.9);
+      const loud = kWeightedLoudness(l.subarray(SR));
+      expect(Math.abs(loud + 27), `${loud.toFixed(1)} LUFS`).toBeLessThan(2);
+    });
+  }
 });

@@ -18,10 +18,31 @@
   unicode-range: U+0030-0039;
 }
 
+/*
+ * La couleur du son en cours teinte légèrement le fond (TintService). Propriétés déclarées pour que
+ * le passage d'une couleur à l'autre se fasse en fondu.
+ */
+@property --tint {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #808080;
+}
+
+@property --tint-on {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
 :root {
-  --bg: #fbfaf7;
-  --surface: #ffffff;
-  --panel: #f3f0eb;
+  --bg-base: #fbfaf7;
+  --surface-base: #ffffff;
+  --panel-base: #f3f0eb;
+  /* Part de la couleur du son dans le fond, quand un son est choisi */
+  --tint-amount: 9%;
+  --bg: color-mix(in oklab, var(--tint) calc(var(--tint-on) * var(--tint-amount)), var(--bg-base));
+  --surface: color-mix(in oklab, var(--tint) calc(var(--tint-on) * var(--tint-amount) / 3), var(--surface-base));
+  --panel: color-mix(in oklab, var(--tint) calc(var(--tint-on) * var(--tint-amount)), var(--panel-base));
   --ink: #221c18;
   --ink-2: #594f48;
   --ink-3: #7a7068;
@@ -39,33 +60,50 @@
 
   --text: 'Bruine Chiffres', 'Atkinson Hyperlegible Next Variable', 'Atkinson Hyperlegible', system-ui, sans-serif;
   --mono: var(--text);
+  /* Les grands titres et les noms des sons : une serif douce, qui donne une voix à l'appli */
+  --display: 'Fraunces Variable', Georgia, serif;
 
   --gutter: 20px;
   --bar: 64px;
   --tabs: 60px;
 
   color-scheme: light;
+  transition:
+    --tint 1.6s ease,
+    --tint-on 1.6s ease;
 }
 
-/* Le thème du coucher : rien ne doit faire lampe dans une chambre noire */
+/* Le thème du coucher, en bleu nuit : rien ne doit faire lampe dans une chambre noire */
 :root[data-theme='dark'] {
-  --bg: #131211;
-  --surface: #1c1b19;
-  --panel: #272523;
-  --ink: #ebe7e0;
-  --ink-2: #b9b3aa;
-  --ink-3: #928b82;
-  --ink-4: #5f5a54;
-  --line: #2e2c2a;
-  --line-strong: #3d3a37;
-  --danger: #e08a70;
-  --primary: #cfc8bd;
-  --on-primary: #161412;
-  --track: #3a3734;
+  --bg-base: #0f131b;
+  --surface-base: #161b25;
+  --panel-base: #1e2430;
+  --tint-amount: 12%;
+  --ink: #e8eaf0;
+  --ink-2: #b4b9c6;
+  --ink-3: #8a90a0;
+  --ink-4: #555c6b;
+  --line: #232937;
+  --line-strong: #323a4a;
+  --danger: #e8907a;
+  --primary: #d5d9e3;
+  --on-primary: #121620;
+  --track: #2f3646;
   --disc-edge: rgb(255 255 255 / 0.06);
   --scrim: rgb(0 0 0 / 0.55);
-  --spectro-bg: #08080c;
+  --spectro-bg: #070910;
   color-scheme: dark;
+}
+
+/* Fraunces n'a pas de caractères japonais : en japonais, les titres gardent la police du texte */
+html:lang(ja) {
+  --display: var(--text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    transition: none;
+  }
 }
 
 *,
@@ -296,9 +334,17 @@ input[type='text'] {
 
 .page-title {
   margin: 0 0 4px;
-  font-size: 28px;
+  font-family: var(--display);
+  font-size: 30px;
   font-weight: 600;
-  letter-spacing: -0.02em;
+  font-variation-settings: 'SOFT' 100;
+  letter-spacing: -0.01em;
+}
+
+/* Titre en serif douce (noms des sons, titres des feuilles) */
+.display {
+  font-family: var(--display);
+  font-variation-settings: 'SOFT' 100;
 }
 
 .back {

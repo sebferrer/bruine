@@ -25,7 +25,7 @@
     >
       <span class="stage">
         <span class="ring" [style.width.px]="discSize + 14" [style.height.px]="discSize + 14">
-          <b-disc [colors]="colorsOf(sound)" [size]="discSize" [live]="player.isPlaying(sound.id)" />
+          <b-disc [colors]="colorsOf(sound)" [size]="discSize" [live]="player.isPlaying(sound.id)" [halo]="player.isCurrent(sound.id)" />
         </span>
       </span>
       <span class="name">{{ library.label(sound) }}</span>
@@ -44,7 +44,10 @@
           }
         </ul>
       } @else {
-        <p class="empty-text">{{ i18n.t('listen.noFavorites') }}</p>
+        <div class="empty">
+          <b-illustration name="favorites" />
+          <p class="empty-text">{{ i18n.t('listen.noFavorites') }}</p>
+        </div>
       }
     }
     @case ('colors') {
@@ -68,6 +71,9 @@
             <ng-container *ngTemplateOutlet="item; context: { $implicit: sound }" />
           }
         </ul>
+      }
+      @if (!library.mine().length) {
+        <b-illustration name="mixes" class="mixes-art" />
       }
       <a routerLink="/atelier" class="compose">
         <span class="plus"><b-icon name="plus" [size]="22" /></span>

@@ -7,6 +7,8 @@ export class UiService {
   /** Son dont la feuille de réglages est ouverte. */
   readonly soundSheet = signal<string | null>(null);
   readonly timerSheet = signal(false);
+  /** Écran de nuit (plein écran) ouvert. */
+  readonly night = signal(false);
   /** Onglet choisi dans Écouter pendant cette session (null : celui par défaut). */
   readonly listenTab = signal<ListenTab | null>(null);
   /** Horloge à la minute près, pour les décomptes affichés. */

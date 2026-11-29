@@ -1,5 +1,6 @@
 @if (atelier.layers().length === 0) {
-  <h1 class="page-title first">{{ i18n.t('atelier.title') }}</h1>
+  <b-illustration name="studio" class="studio-art" />
+  <h1 class="page-title">{{ i18n.t('atelier.title') }}</h1>
   <p class="intro">{{ i18n.t('atelier.intro') }}</p>
 } @else {
   <div class="title-row first">
@@ -26,7 +27,7 @@
   </p>
 
   <div class="scope">
-    <b-spectrum [height]="116" [color]="hue()" [label]="i18n.t('atelier.spectrum')" hint="" />
+    <b-spectrum [height]="116" [color]="hue()" [layers]="atelier.layers()" [active]="live()" [label]="i18n.t('atelier.spectrum')" hint="" />
     <!-- Toucher le spectre lance le mélange, le toucher encore le met en pause -->
     <button
       type="button"
@@ -38,7 +39,7 @@
       @if (live()) {
         <span class="badge"><b-icon name="pause" [size]="16" /></span>
       } @else {
-        {{ i18n.t('atelier.listenMix') }}
+        <span class="cta">{{ i18n.t('atelier.listenMix') }}</span>
       }
     </button>
   </div>

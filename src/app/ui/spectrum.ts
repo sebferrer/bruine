@@ -8,7 +8,10 @@ import {
   input,
   viewChild,
 } from '@angular/core';
+import { LayerSpec } from '../../dsp/types';
 import { AudioEngineService } from '../core/audio-engine.service';
+import { traceColor } from '../core/sounds';
+import { layerShares } from './spectrum-model';
 
 /**
  * Spectre en direct de ce qui sort du moteur. Lissé par tiers d'octave et dans le temps : on veut
@@ -45,6 +48,13 @@ export class Spectrum {
   readonly source = input<AnalyserNode | null>(null);
   /** Texte affiché quand rien ne joue (vide : rien, le parent affiche déjà quelque chose). */
   readonly hint = input('');
+  /**
+   * Couches du mélange : à partir de deux, l'aire sous la courbe est partagée entre leurs couleurs,
+   * selon la part de chaque couche à chaque fréquence (modèle, spectrum-model.ts).
+   */
+  readonly layers = input<LayerSpec[] | null>(null);
+  /** Faux : la courbe s'efface en fondu (le parent peut alors afficher autre chose à sa place). */
+  readonly active = input(true);
 
   private readonly audio = inject(AudioEngineService);
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
@@ -54,6 +64,13 @@ export class Spectrum {
   private prefix: Float64Array | null = null;
   private curve: Float32Array | null = null;
   private top = Number.NaN;
+  /** Opacité de la courbe, qui suit `active` en fondu rapide (environ 0,2 s). */
+  private fade = 1;
+  private sharesKey: unknown[] = [];
+  private shares: Float32Array[] = [];
+  private shareLayers: LayerSpec[] = [];
+  private lower: Float32Array | null = null;
+  private upper: Float32Array | null = null;
 
   constructor() {
     afterNextRender(() => this.loop());
@@ -87,7 +104,10 @@ export class Spectrum {
     ctx.clearRect(0, 0, w, h);
 
     const analyser = this.source() ?? this.audio.analyser;
-    const live = this.source() ? true : this.audio.running();
+    const target = this.active() ? 1 : 0;
+    this.fade += (target - this.fade) * 0.35;
+    if (Math.abs(this.fade - target) < 0.02) this.fade = target;
+    const live = (this.source() ? true : this.audio.running()) && this.fade > 0;
     const sr = analyser?.context.sampleRate ?? this.audio.sampleRate();
     const nyquist = sr / 2;
     const log = this.scale() === 'log';
@@ -176,26 +196,34 @@ export class Spectrum {
     const range = 60;
     const yOf = (db: number) => Math.min(ph, Math.max(0, ((this.top - db) / range) * ph));
 
-    const color = this.color() === 'ink' ? styles.getPropertyValue('--ink').trim() || '#ddd' : this.color();
-    ctx.beginPath();
-    ctx.moveTo(0, ph);
-    for (let i = 0; i < cols; i++) ctx.lineTo(((i + 0.5) / cols) * w, yOf(this.curve[i]));
-    ctx.lineTo(w, ph);
-    ctx.closePath();
-    ctx.globalAlpha = 0.2;
-    ctx.fillStyle = color;
-    ctx.fill();
-    ctx.globalAlpha = 1;
-    ctx.beginPath();
-    for (let i = 0; i < cols; i++) {
-      const x = ((i + 0.5) / cols) * w;
-      const y = yOf(this.curve[i]);
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
+    const ink = styles.getPropertyValue('--ink').trim() || '#ddd';
+    const layered = this.layeredShares(cols, fMin, fMax, log);
+    const color = this.color() === 'ink' ? ink : this.color();
+    if (layered) {
+      // Les couleurs empilées dessinent déjà la courbe : pas de trait par-dessus
+      this.fillLayers(ctx, cols, w, ph, yOf, ink);
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(0, ph);
+      for (let i = 0; i < cols; i++) ctx.lineTo(((i + 0.5) / cols) * w, yOf(this.curve[i]));
+      ctx.lineTo(w, ph);
+      ctx.closePath();
+      ctx.globalAlpha = 0.2 * this.fade;
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.beginPath();
+      for (let i = 0; i < cols; i++) {
+        const x = ((i + 0.5) / cols) * w;
+        const y = yOf(this.curve[i]);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.globalAlpha = this.fade;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.5 * dpr;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
     }
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 1.5 * dpr;
-    ctx.stroke();
 
     const guide = this.guide();
     if (guide !== null && log) {
@@ -212,8 +240,58 @@ export class Spectrum {
       }
       ctx.strokeStyle = ink2;
       ctx.lineWidth = dpr;
+      ctx.globalAlpha = this.fade;
       ctx.stroke();
+      ctx.globalAlpha = 1;
       ctx.setLineDash([]);
     }
+  }
+
+  /** Parts des couches par colonne, recalculées seulement quand les couches ou la géométrie changent. */
+  private layeredShares(cols: number, fMin: number, fMax: number, log: boolean): boolean {
+    const layers = (this.layers() ?? []).filter((l) => l.source.kind === 'noise' && !l.muted && l.gain > 0);
+    if (layers.length < 2) return false;
+    const key = [this.layers(), cols, fMin, fMax, log];
+    if (key.some((v, i) => v !== this.sharesKey[i])) {
+      const freqs = Float32Array.from({ length: cols }, (_, i) => {
+        const u = (i + 0.5) / cols;
+        return log ? fMin * Math.pow(fMax / fMin, u) : Math.max(fMin, u * fMax);
+      });
+      this.shares = layerShares(layers, freqs);
+      this.shareLayers = layers;
+      this.sharesKey = key;
+      this.lower = new Float32Array(cols);
+      this.upper = new Float32Array(cols);
+    }
+    return true;
+  }
+
+  /** L'aire sous la courbe, découpée en bandes empilées, une par couche, dans sa couleur. */
+  private fillLayers(ctx: CanvasRenderingContext2D, cols: number, w: number, ph: number, yOf: (db: number) => number, ink: string): void {
+    const curve = this.curve!;
+    const lower = this.lower!;
+    const upper = this.upper!;
+    lower.fill(ph);
+    ctx.globalAlpha = 0.5 * this.fade;
+    this.shareLayers.forEach((layer, k) => {
+      const share = this.shares[k];
+      for (let i = 0; i < cols; i++) upper[i] = lower[i] - (ph - yOf(curve[i])) * share[i];
+      ctx.beginPath();
+      for (let i = 0; i < cols; i++) {
+        const x = ((i + 0.5) / cols) * w;
+        if (i === 0) ctx.moveTo(0, upper[0]);
+        ctx.lineTo(x, upper[i]);
+      }
+      ctx.lineTo(w, upper[cols - 1]);
+      ctx.lineTo(w, lower[cols - 1]);
+      for (let i = cols - 1; i >= 0; i--) ctx.lineTo(((i + 0.5) / cols) * w, lower[i]);
+      ctx.lineTo(0, lower[0]);
+      ctx.closePath();
+      const c = layer.source.kind === 'noise' ? traceColor(layer.source.color) : 'ink';
+      ctx.fillStyle = c === 'ink' ? ink : c;
+      ctx.fill();
+      lower.set(upper);
+    });
+    ctx.globalAlpha = 1;
   }
 }

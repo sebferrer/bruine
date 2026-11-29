@@ -1,31 +1,21 @@
-// Génère les icônes PNG des Android antérieurs à 8.0 (les plus récents utilisent l'icône adaptative en
-// vecteur, res/drawable/ic_launcher_foreground_bruine.xml) à partir de resources/icon.svg.
-// Usage : node scripts/android-icons.mjs (Playwright et Chrome installés)
+// Génère les icônes Android à partir du vrai grain des cercles de l'appli (scripts/icons/icon-entry.ts) :
+// icône adaptative (premier plan), anciennes icônes carrée et ronde, icône du Play Store.
+// Usage : node scripts/android-icons.mjs (Playwright et Chrome installés). Résultat identique à chaque fois.
 import { chromium } from '@playwright/test';
-import { readFileSync } from 'node:fs';
+import { build } from 'esbuild';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 
-const svg = readFileSync('resources/icon.svg', 'utf-8');
-const sizes = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 };
-
+const { outputFiles } = await build({ entryPoints: ['scripts/icons/icon-entry.ts'], bundle: true, format: 'iife', write: false });
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL ?? 'chrome' });
 const page = await browser.newPage();
-for (const [density, size] of Object.entries(sizes)) {
-  for (const round of [false, true]) {
-    await page.setViewportSize({ width: size, height: size });
-    const radius = round ? '50%' : '18%';
-    await page.setContent(
-      `<html><body style="margin:0;background:transparent">
-        <div style="width:${size}px;height:${size}px;border-radius:${radius};overflow:hidden">
-          ${svg.replace('width="1024" height="1024"', `width="${size}" height="${size}"`)}
-        </div></body></html>`,
-    );
-    const name = round ? 'ic_launcher_round.png' : 'ic_launcher.png';
-    await page.screenshot({
-      path: `android/app/src/main/res/mipmap-${density}/${name}`,
-      omitBackground: true,
-      clip: { x: 0, y: 0, width: size, height: size },
-    });
-  }
+await page.setContent('<!doctype html><meta charset="utf-8">');
+await page.addScriptTag({ content: outputFiles[0].text });
+const icons = await page.evaluate(() => window.makeIcons());
+for (const [name, url] of Object.entries(icons)) {
+  const file = name === 'playstore.png' ? 'android/app/src/main/ic_launcher-playstore.png' : join('android/app/src/main/res', name);
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, Buffer.from(url.split(',')[1], 'base64'));
+  console.log(file);
 }
 await browser.close();
-console.log('Icônes générées');

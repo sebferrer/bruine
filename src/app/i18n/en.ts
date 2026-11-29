@@ -25,6 +25,10 @@ export const en = {
     volume: 'Volume',
     untitled: 'untitled mix',
   },
+  night: {
+    label: 'Night screen',
+    open: 'Show {{name}} full screen',
+  },
   timer: {
     title: 'Sleep timer',
     none: 'No timer: the sound plays until you stop it.',
@@ -242,16 +246,22 @@ export const en = {
     velvet: {
       sparse: { name: 'Sparse clicks', detail: 'One click of random sign per time slot. Few clicks: drops. Many: a very soft hiss.' },
       drops: { name: 'Raindrops', detail: 'Each click becomes a drop on a window: small or big, higher or lower, left or right.' },
+      crackle: { name: 'Crackles', detail: 'Each click becomes a crackle of fire: dry, some much louder, sometimes in little bursts.' },
     },
   },
   ambiances: {
     duvet: { name: 'duvet', hint: 'warm, under the covers' },
     bruine: { name: 'drizzle', hint: 'fine rain on the roof' },
     pluie: { name: 'rain', hint: 'drops on the window' },
+    cheminee: { name: 'fireplace', hint: 'a crackling fire' },
+    feu: { name: 'campfire', hint: 'outside, with a light wind' },
     cabine: { name: 'cabin', hint: 'a long-haul flight at night' },
     ventilateur: { name: 'fan', hint: 'in a corner of the bedroom' },
     ressac: { name: 'surf', hint: 'waves, from afar' },
     vent: { name: 'wind', hint: 'in the shutters' },
+    lac: { name: 'lake', hint: 'calm water, near the shore' },
+    desert: { name: 'desert', hint: 'wind over the dunes' },
+    prairie: { name: 'meadow', hint: 'wind in the tall grass' },
     torrent: { name: 'torrent', hint: 'rushing water' },
     orage: { name: 'storm', hint: 'behind the hills' },
   },

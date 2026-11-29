@@ -73,7 +73,9 @@ import { I18nService } from '../i18n/i18n.service';
     }
     h2 {
       margin: 0;
-      font-size: 21px;
+      font-family: var(--display);
+      font-variation-settings: 'SOFT' 100;
+      font-size: 23px;
       font-weight: 600;
     }
     .close {

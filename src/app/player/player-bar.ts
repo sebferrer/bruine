@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { Router } from '@angular/router';
 import { PlayerService } from '../core/player.service';
 import { layerColors } from '../core/sounds';
 import { StoreService } from '../core/store.service';
@@ -8,6 +7,8 @@ import { I18nService } from '../i18n/i18n.service';
 import { Icon } from '../ui/icon';
 import { NoiseDisc } from '../ui/noise-disc';
 import { Slider } from '../ui/slider';
+import { NightScreen } from './night-screen';
+import { playerState } from './player-state';
 import { TimerSheet } from './timer-sheet';
 
 /**
@@ -17,11 +18,11 @@ import { TimerSheet } from './timer-sheet';
 @Component({
   selector: 'b-player-bar',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NoiseDisc, Icon, TimerSheet, Slider],
+  imports: [NoiseDisc, Icon, TimerSheet, Slider, NightScreen],
   template: `
     <div class="bar">
       @if (player.current(); as item) {
-        <button type="button" class="what" (click)="openSettings()" [attr.aria-label]="i18n.t('player.settingsOf', { name: item.title })">
+        <button type="button" class="what" (click)="ui.night.set(true)" [attr.aria-label]="i18n.t('night.open', { name: item.title })">
           <b-disc [colors]="colors()" [size]="40" [live]="player.playing()" />
           <span class="text">
             <span class="title">{{ item.title }}</span>
@@ -66,6 +67,7 @@ import { TimerSheet } from './timer-sheet';
         />
       </div>
     }
+    <b-night-screen />
     <b-timer-sheet />
   `,
   styles: `
@@ -162,7 +164,6 @@ export class PlayerBar {
   protected readonly store = inject(StoreService);
   protected readonly ui = inject(UiService);
   protected readonly i18n = inject(I18nService);
-  private readonly router = inject(Router);
 
   protected readonly colors = computed(() => layerColors(this.player.current()?.layers ?? []));
   protected readonly percent = (v: number) => this.i18n.percent(v);
@@ -173,20 +174,5 @@ export class PlayerBar {
     return r === null ? '' : this.i18n.duration(r);
   });
 
-  protected readonly state = computed(() => {
-    const item = this.player.current();
-    if (!item) return '';
-    const playing = this.player.playing();
-    const end = this.player.timerEnd();
-    if (playing && end !== null) return this.i18n.t('player.stopsAt', { time: this.i18n.clock(end) });
-    if (item.kind === 'atelier') return this.i18n.t(playing ? 'player.atelierPlaying' : 'player.atelierPaused');
-    return this.i18n.t(playing ? 'player.playing' : 'player.paused');
-  });
-
-  protected openSettings(): void {
-    const item = this.player.current();
-    if (!item) return;
-    if (item.kind === 'sound') this.ui.soundSheet.set(item.id);
-    else void this.router.navigateByUrl('/atelier');
-  }
+  protected readonly state = computed(() => playerState(this.player, this.i18n));
 }

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#15120F</color>
+    <!-- Fond de l'icône : le bleu nuit du thème sombre -->
+    <color name="ic_launcher_background">#111723</color>
     <!-- Fond de l'appli au lancement : le thème clair par défaut -->
-    <color name="window_background">#FFFFFF</color>
+    <color name="window_background">#FBFAF7</color>
 </resources>

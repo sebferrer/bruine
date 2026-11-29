@@ -80,20 +80,10 @@ li {
   place-items: center;
 }
 
+/* La place du halo du son en cours (dessiné par b-disc) */
 .ring {
   display: grid;
   place-items: center;
-  border-radius: 50%;
-  border: 2px solid transparent;
-  transition: border-color 0.2s;
-}
-
-.playing .ring {
-  border-color: var(--ink);
-}
-
-.current:not(.playing) .ring {
-  border-color: var(--line-strong);
 }
 
 b-disc {
@@ -106,9 +96,11 @@ b-disc {
 
 .name {
   margin-top: 2px;
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 1.3;
+  font-family: var(--display);
+  font-variation-settings: 'SOFT' 100;
+  font-size: 19px;
+  font-weight: 560;
+  line-height: 1.25;
 }
 
 .hint {
@@ -118,10 +110,22 @@ b-disc {
   max-width: 24ch;
 }
 
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 28px;
+  text-align: center;
+}
+
 .empty-text {
-  margin: 24px 0;
+  margin: 12px auto 24px;
   color: var(--ink-2);
   max-width: 34ch;
+}
+
+.mixes-art {
+  margin: 28px auto 8px;
 }
 
 .compose {

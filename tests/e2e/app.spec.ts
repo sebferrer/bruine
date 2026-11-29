@@ -34,6 +34,12 @@ function collectErrors(page: Page): string[] {
 }
 
 const player = (page: Page) => page.locator('b-player-bar');
+
+/** Régler le son en cours : la barre de lecture ouvre l'écran de nuit, qui ouvre les réglages. */
+async function adjustFromPlayer(page: Page, name: string): Promise<void> {
+  await player(page).getByRole('button', { name: `Show ${name} full screen` }).click();
+  await page.getByRole('dialog', { name: 'Night screen' }).getByRole('button', { name: `Adjust ${name}` }).click();
+}
 const tab = (page: Page, name: string | RegExp) => page.getByRole('tab', { name });
 
 test.describe('listen', () => {
@@ -86,6 +92,27 @@ test.describe('listen', () => {
     }
   });
 
+  test('the player opens a night screen: big circle, play, pause, timer', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: /^pink,/ }).click();
+    await player(page).getByRole('button', { name: 'Show pink full screen' }).click();
+    const night = page.getByRole('dialog', { name: 'Night screen' });
+    await expect(night.getByRole('heading', { name: 'pink' })).toBeVisible();
+    await expect(night).toContainText('Playing');
+    await night.getByRole('button', { name: 'Pause' }).click();
+    await expect(night).toContainText('Paused');
+    await night.getByRole('button', { name: 'Play' }).click();
+    await expect.poll(() => outputPeak(page)).toBeGreaterThan(0.002);
+    // La minuterie s'ouvre par-dessus, et Échap referme d'abord la minuterie, puis l'écran de nuit
+    await night.getByRole('button', { name: 'Timer' }).click();
+    await expect(page.getByRole('dialog', { name: 'Sleep timer' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(night).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(night).toBeHidden();
+    await expect(player(page)).toContainText('pink');
+  });
+
   test('switching sounds does not cut the sound', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('button', { name: /^brown,/ }).click();
@@ -113,13 +140,13 @@ test.describe('listen', () => {
   test('sound settings survive a reload', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('button', { name: /^white,/ }).click();
-    await page.getByRole('button', { name: /Adjust white/ }).click();
+    await adjustFromPlayer(page, 'white');
     const sheet = page.getByRole('dialog', { name: 'white' });
     await sheet.getByLabel('Soften the highs').fill('300');
     await expect(sheet.locator('output').nth(1)).toContainText('above');
     await page.waitForTimeout(500);
     await page.reload();
-    await page.getByRole('button', { name: /Adjust white/ }).click();
+    await adjustFromPlayer(page, 'white');
     await expect(page.getByRole('dialog', { name: 'white' }).locator('output').nth(1)).toContainText('above');
   });
 
@@ -127,7 +154,7 @@ test.describe('listen', () => {
     await page.goto('/');
     await tab(page, 'Ambiences').click();
     await page.getByRole('button', { name: /^drizzle,/ }).click();
-    await page.getByRole('button', { name: /Adjust drizzle/ }).click();
+    await adjustFromPlayer(page, 'drizzle');
     await page.getByRole('button', { name: 'Add to favorites' }).click();
     await expect(page.getByRole('button', { name: 'In your favorites' })).toBeVisible();
     await page.keyboard.press('Escape');
@@ -176,7 +203,7 @@ test.describe('studio', () => {
 
     await page.getByRole('link', { name: 'Listen', exact: true }).click();
     await page.getByRole('tabpanel').getByRole('button', { name: /^my night,/ }).click();
-    await page.getByRole('button', { name: /Adjust my night/ }).click();
+    await adjustFromPlayer(page, 'my night');
     await page.getByRole('button', { name: 'Delete this mix' }).click();
     await page.getByRole('button', { name: 'Yes' }).click();
     await expect(page.getByRole('tabpanel').getByRole('button', { name: /^my night,/ })).toHaveCount(0);

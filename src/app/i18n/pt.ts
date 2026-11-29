@@ -24,6 +24,10 @@ export const pt: Translation = {
     volume: 'Volume',
     untitled: 'mix sem nome',
   },
+  night: {
+    label: 'Tela noturna',
+    open: 'Ver {{name}} em tela cheia',
+  },
   timer: {
     title: 'Timer para dormir',
     none: 'Sem timer: o som toca até você parar.',
@@ -241,16 +245,22 @@ export const pt: Translation = {
     velvet: {
       sparse: { name: 'Cliques esparsos', detail: 'Um clique de sinal aleatório por intervalo de tempo. Poucos cliques: gotas. Muitos: um chiado bem suave.' },
       drops: { name: 'Gotas de chuva', detail: 'Cada clique vira uma gota na janela: pequena ou grande, mais aguda ou mais grave, à esquerda ou à direita.' },
+      crackle: { name: 'Estalos', detail: 'Cada impulso vira um estalo do fogo: seco, às vezes mais forte, às vezes em pequenas rajadas.' },
     },
   },
   ambiances: {
     duvet: { name: 'edredom', hint: 'quentinho, debaixo das cobertas' },
     bruine: { name: 'garoa', hint: 'chuva fina no telhado' },
     pluie: { name: 'chuva', hint: 'gotas na janela' },
+    cheminee: { name: 'lareira', hint: 'o fogo crepitando' },
+    feu: { name: 'fogueira', hint: 'ao ar livre, com um pouco de vento' },
     cabine: { name: 'cabine', hint: 'um voo longo, à noite' },
     ventilateur: { name: 'ventilador', hint: 'num canto do quarto' },
     ressac: { name: 'arrebentação', hint: 'as ondas, ao longe' },
     vent: { name: 'vento', hint: 'nas venezianas' },
+    lac: { name: 'lago', hint: 'água calma, perto da margem' },
+    desert: { name: 'deserto', hint: 'o vento sobre as dunas' },
+    prairie: { name: 'campo', hint: 'o vento na grama alta' },
     torrent: { name: 'correnteza', hint: 'água descendo com força' },
     orage: { name: 'tempestade', hint: 'atrás dos morros' },
   },

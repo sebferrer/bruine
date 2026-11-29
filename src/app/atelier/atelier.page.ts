@@ -7,6 +7,7 @@ import { AMBIANCES, defaultVariant, layerColors, Sound, traceColor, VARIANTS } f
 import { UiService } from '../core/ui.service';
 import { I18nService } from '../i18n/i18n.service';
 import { Icon } from '../ui/icon';
+import { Illustration } from '../ui/illustration';
 import { NoiseDisc } from '../ui/noise-disc';
 import { Sheet } from '../ui/sheet';
 import { Slide } from '../ui/slide';
@@ -20,7 +21,7 @@ const DURATIONS = [1, 5, 10, 20];
 @Component({
   selector: 'b-atelier',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [LayerEditor, NoiseDisc, Spectrum, Sheet, Icon, Slide],
+  imports: [LayerEditor, NoiseDisc, Spectrum, Sheet, Icon, Slide, Illustration],
   templateUrl: './atelier.page.html',
   styleUrl: './atelier.page.css',
 })

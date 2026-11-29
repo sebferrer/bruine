@@ -11,7 +11,7 @@ import {
   VelvetNoise,
   VossMcCartney,
 } from './generators';
-import { mixSeed, Rng } from './rng';
+import { hashString, mixSeed, Rng } from './rng';
 import { FilterChain, FilterMode, LayerSpec, SourceSpec } from './types';
 
 /**
@@ -404,7 +404,7 @@ export class Layer {
     this.xfadeStep = CHUNK / (0.25 * sampleRate);
     this.entryStep = CHUNK / (0.6 * sampleRate);
     this.swellCoef = smoothingCoef(1800, sampleRate);
-    this.swellRng = new Rng(mixSeed(seed, 99));
+    this.swellRng = new Rng(spec.swellGroup ? hashString(`houle:${spec.swellGroup}`) : mixSeed(seed, 99));
     this.entry = fadeIn ? 0 : 1;
     this.gain = this.targetGain();
     this.width = this.targetWidth();

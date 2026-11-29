@@ -24,6 +24,10 @@ export const de: Translation = {
     volume: 'Lautstärke',
     untitled: 'unbenannter Mix',
   },
+  night: {
+    label: 'Nachtansicht',
+    open: '{{name}} im Vollbild zeigen',
+  },
   timer: {
     title: 'Schlaftimer',
     none: 'Kein Timer: Das Geräusch läuft, bis du es stoppst.',
@@ -241,16 +245,22 @@ export const de: Translation = {
     velvet: {
       sparse: { name: 'Vereinzelte Klicks', detail: 'Ein Klick mit zufälligem Vorzeichen pro Zeitfenster. Wenige klingen nach Tropfen, viele nach einem ganz sanften Rauschen.' },
       drops: { name: 'Regentropfen', detail: 'Jeder Klick wird zu einem Tropfen am Fenster: klein oder groß, höher oder tiefer, links oder rechts.' },
+      crackle: { name: 'Knistern', detail: 'Jeder Impuls wird zum Knistern eines Feuers: trocken, mal lauter, manchmal in kleinen Salven.' },
     },
   },
   ambiances: {
     duvet: { name: 'Bettdecke', hint: 'warm eingekuschelt' },
     bruine: { name: 'Nieselregen', hint: 'feiner Regen auf dem Dach' },
     pluie: { name: 'Regen', hint: 'Tropfen am Fenster' },
+    cheminee: { name: 'Kamin', hint: 'ein knisterndes Feuer' },
+    feu: { name: 'Lagerfeuer', hint: 'draußen, mit etwas Wind' },
     cabine: { name: 'Kabine', hint: 'ein Langstreckenflug bei Nacht' },
     ventilateur: { name: 'Ventilator', hint: 'in einer Ecke des Schlafzimmers' },
     ressac: { name: 'Brandung', hint: 'Wellen aus der Ferne' },
     vent: { name: 'Wind', hint: 'in den Fensterläden' },
+    lac: { name: 'See', hint: 'ruhiges Wasser am Ufer' },
+    desert: { name: 'Wüste', hint: 'Wind über den Dünen' },
+    prairie: { name: 'Wiese', hint: 'Wind im hohen Gras' },
     torrent: { name: 'Wildbach', hint: 'rauschendes Wasser' },
     orage: { name: 'Gewitter', hint: 'hinter den Hügeln' },
   },

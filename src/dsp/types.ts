@@ -84,6 +84,11 @@ export interface LayerSpec extends FilterChain {
   width?: number;
   /** Houle : le volume monte et descend lentement, au hasard (0 à 1). */
   swell?: number;
+  /**
+   * Couches d'un même groupe : leur houle suit la même courbe (les rafales d'un même vent font monter
+   * ensemble le grave et le souffle). Sans groupe, chaque couche a sa propre houle.
+   */
+  swellGroup?: string;
   /** Échantillonneur-bloqueur en Hz (0 = désactivé). */
   hold?: number;
   /** Inverse la polarité (déphasage de 180°). */

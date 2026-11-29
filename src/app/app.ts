@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/cor
 import { IsActiveMatchOptions, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { LibraryService } from './core/library.service';
 import { StoreService } from './core/store.service';
+import { TintService } from './core/tint.service';
 import { I18nService } from './i18n/i18n.service';
 import { SoundSheet } from './listen/sound-sheet';
 import { PlayerBar } from './player/player-bar';
@@ -126,12 +127,14 @@ export class App {
     const store = inject(StoreService);
     // Retrouve le dernier son écouté dès le démarrage
     inject(LibraryService);
+    // Le fond prend la couleur du son choisi
+    inject(TintService);
     effect(() => {
       const theme = store.theme();
       document.documentElement.dataset['theme'] = theme;
       document
         .querySelector('meta[name="theme-color"]')
-        ?.setAttribute('content', theme === 'dark' ? '#131211' : '#fbfaf7');
+        ?.setAttribute('content', theme === 'dark' ? '#0f131b' : '#fbfaf7');
     });
   }
 }

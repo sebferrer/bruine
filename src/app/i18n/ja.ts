@@ -24,6 +24,10 @@ export const ja: Translation = {
     volume: '音量',
     untitled: '無題のミックス',
   },
+  night: {
+    label: 'ナイト画面',
+    open: '{{name}}を全画面で表示',
+  },
   timer: {
     title: 'スリープタイマー',
     none: 'タイマーなし。止めるまで音が流れ続けます。',
@@ -241,16 +245,22 @@ export const ja: Translation = {
     velvet: {
       sparse: { name: 'まばらなパルス', detail: '時間の区切りごとに、プラスかマイナスがランダムなパルスをひとつ置きます。少ないとしずくの音、多いとごくやわらかなサーッという音になります。' },
       drops: { name: '雨粒', detail: 'パルスのひとつひとつが、窓に当たる雨粒になります。大きさも、音の高さも、左右の位置もさまざまです。' },
+      crackle: { name: 'ぱちぱち', detail: 'パルスが焚き火のはぜる音になります。乾いた音で、ときどき大きく、ときどき小さく続けて鳴ります。' },
     },
   },
   ambiances: {
     duvet: { name: '羽毛ぶとん', hint: 'ぬくぬく、ふとんにくるまって' },
     bruine: { name: '霧雨', hint: '屋根に降る細かな雨' },
     pluie: { name: '雨', hint: '窓をたたく雨粒' },
+    cheminee: { name: '暖炉', hint: 'ぱちぱちと燃える火' },
+    feu: { name: 'たき火', hint: '外で、少し風があって' },
     cabine: { name: '機内', hint: '夜の長距離便' },
     ventilateur: { name: '扇風機', hint: '寝室の片隅で' },
     ressac: { name: '波の音', hint: '遠くの浜辺から' },
     vent: { name: '風', hint: '雨戸をゆらして' },
+    lac: { name: '湖', hint: '岸辺の静かな水' },
+    desert: { name: '砂漠', hint: '砂丘をわたる風' },
+    prairie: { name: '草原', hint: '高い草をゆらす風' },
     torrent: { name: '渓流', hint: '勢いよく流れる水' },
     orage: { name: '雷雨', hint: '丘の向こうで' },
   },
