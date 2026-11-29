@@ -2,7 +2,17 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { NoiseColor } from '../../dsp/types';
 import { TexturePart, textureUrl } from './texture';
 
-const SPEED: Record<NoiseColor, number> = { brown: 90, pink: 60, grey: 50, white: 40, blue: 32, violet: 26 };
+const SPEED: Record<NoiseColor, number> = {
+  black: 110,
+  brown: 90,
+  pink: 60,
+  green: 56,
+  grey: 50,
+  white: 40,
+  velvet: 36,
+  blue: 32,
+  violet: 26,
+};
 
 interface Ring {
   /** Diamètre en % du cercle. */

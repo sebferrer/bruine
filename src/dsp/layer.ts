@@ -1,8 +1,18 @@
 import { findVariant } from './catalog';
-import { OnePoleLowpass, SampleHold, Svf4, Tilt } from './filters';
-import { BoundedWalk, Generator, SpectrogramMessage, Tone, VossMcCartney } from './generators';
+import { OnePoleHighpass, OnePoleLowpass, SampleHold, Svf, Svf4, Tilt } from './filters';
+import {
+  BoundedWalk,
+  Generator,
+  isStereo,
+  RainDrops,
+  SpectrogramMessage,
+  StereoGenerator,
+  Tone,
+  VelvetNoise,
+  VossMcCartney,
+} from './generators';
 import { mixSeed, Rng } from './rng';
-import { FilterChain, LayerSpec, SourceSpec } from './types';
+import { FilterChain, FilterMode, LayerSpec, SourceSpec } from './types';
 
 /**
  * Les réglages avancent par pas de CHUNK échantillons, toujours alignés sur le compteur absolu
@@ -11,6 +21,9 @@ import { FilterChain, LayerSpec, SourceSpec } from './types';
 export const CHUNK = 32;
 
 const DELAY_SIZE = 1024;
+
+/** Densité du velours par défaut (impulsions par seconde) et densité de référence de son calibrage. */
+export const VELVET_DENSITY = 2000;
 const DELAY_MASK = DELAY_SIZE - 1;
 
 /** Constante de lissage par pas, pour un temps de réponse `ms`. */
@@ -18,14 +31,127 @@ export function smoothingCoef(ms: number, sampleRate: number): number {
   return 1 - Math.exp(-CHUNK / ((ms / 1000) * sampleRate));
 }
 
-/** Passe-bas et passe-haut (24 dB/octave), pente, sur deux canaux, avec des coupures lissées (pas de clic). */
+interface MonoFilter {
+  setFrequency(freq: number): void;
+  process(buf: Float32Array, n: number, offset?: number): void;
+  reset(): void;
+  isFinite(): boolean;
+}
+
+/** Durée du fondu enchaîné quand on change la pente d'un filtre. */
+const SLOPE_FADE_MS = 50;
+
+/**
+ * Un filtre stéréo (passe-bas ou passe-haut) à pente au choix : 24, 12 ou 6 dB/octave.
+ * Changer de pente se fait en fondu enchaîné entre l'ancien et le nouveau filtre : pas de clic.
+ */
+class SlopedFilter {
+  private readonly bank: Record<FilterMode, [MonoFilter, MonoFilter]>;
+  private mode: FilterMode = 'svf';
+  private prev: FilterMode | null = null;
+  private fade = 1;
+  private fade0 = 1;
+  private fade1 = 1;
+  private freq = -1;
+  private readonly fadeStep: number;
+  private readonly tmpL = new Float32Array(CHUNK);
+  private readonly tmpR = new Float32Array(CHUNK);
+
+  constructor(sampleRate: number, type: 'lowpass' | 'highpass') {
+    const pair = (make: () => MonoFilter): [MonoFilter, MonoFilter] => [make(), make()];
+    this.bank = {
+      svf: pair(() => new Svf4(sampleRate, type)),
+      svf12: pair(() => new Svf(sampleRate, type)),
+      onepole: pair(() => (type === 'lowpass' ? new OnePoleLowpass(sampleRate) : new OnePoleHighpass(sampleRate))),
+    };
+    this.fadeStep = CHUNK / ((SLOPE_FADE_MS / 1000) * sampleRate);
+  }
+
+  setMode(mode: FilterMode, immediate: boolean): void {
+    if (mode === this.mode) return;
+    const [l, r] = this.bank[mode];
+    l.reset();
+    r.reset();
+    if (this.freq > 0) {
+      l.setFrequency(this.freq);
+      r.setFrequency(this.freq);
+    }
+    // Une nouvelle pente pendant un fondu en cours : on abandonne la plus ancienne
+    this.prev = immediate ? null : this.mode;
+    this.fade = this.fade1 = immediate ? 1 : 0;
+    this.mode = mode;
+  }
+
+  setFrequency(freq: number): void {
+    this.freq = freq;
+    const [l, r] = this.bank[this.mode];
+    l.setFrequency(freq);
+    r.setFrequency(freq);
+    if (this.prev) {
+      const [pl, pr] = this.bank[this.prev];
+      pl.setFrequency(freq);
+      pr.setFrequency(freq);
+    }
+  }
+
+  /** Un pas de fondu (début de chaque CHUNK). */
+  step(): void {
+    this.fade0 = this.fade1;
+    if (this.prev) {
+      this.fade = Math.min(1, this.fade + this.fadeStep);
+      this.fade1 = this.fade;
+      if (this.fade0 === 1) this.prev = null;
+    }
+  }
+
+  process(left: Float32Array, right: Float32Array | null, n: number, offset: number, pos: number): void {
+    const [l, r] = this.bank[this.mode];
+    const prev = this.prev;
+    if (prev) {
+      const { tmpL, tmpR } = this;
+      for (let i = 0; i < n; i++) {
+        tmpL[i] = left[offset + i];
+        if (right) tmpR[i] = right[offset + i];
+      }
+      const [pl, pr] = this.bank[prev];
+      pl.process(tmpL, n);
+      if (right) pr.process(tmpR, n);
+      l.process(left, n, offset);
+      if (right) r.process(right, n, offset);
+      const inv = 1 / CHUNK;
+      for (let i = 0; i < n; i++) {
+        const g = this.fade0 + (this.fade1 - this.fade0) * (pos + i + 1) * inv;
+        left[offset + i] = left[offset + i] * g + tmpL[i] * (1 - g);
+        if (right) right[offset + i] = right[offset + i] * g + tmpR[i] * (1 - g);
+      }
+    } else {
+      l.process(left, n, offset);
+      if (right) r.process(right, n, offset);
+    }
+  }
+
+  reset(): void {
+    for (const [l, r] of Object.values(this.bank)) {
+      l.reset();
+      r.reset();
+    }
+  }
+
+  /** Remet à zéro un filtre devenu instable (NaN) : mieux vaut un petit saut qu'un silence définitif. */
+  heal(): void {
+    for (const [l, r] of Object.values(this.bank)) {
+      if (!l.isFinite() || !r.isFinite()) {
+        l.reset();
+        r.reset();
+      }
+    }
+  }
+}
+
+/** Passe-bas et passe-haut (pente au choix), pente globale, sur deux canaux, avec des coupures lissées (pas de clic). */
 export class FilterBank {
-  private readonly lpL: Svf4;
-  private readonly lpR: Svf4;
-  private readonly opL: OnePoleLowpass;
-  private readonly opR: OnePoleLowpass;
-  private readonly hpL: Svf4;
-  private readonly hpR: Svf4;
+  private readonly lp: SlopedFilter;
+  private readonly hp: SlopedFilter;
   private readonly tiltL: Tilt;
   private readonly tiltR: Tilt;
   private readonly maxFreq: number;
@@ -37,15 +163,10 @@ export class FilterBank {
   private hpFreq: number;
   private tiltTarget = 0;
   private tiltValue = 0;
-  private onePole = false;
 
   constructor(sampleRate: number) {
-    this.lpL = new Svf4(sampleRate, 'lowpass');
-    this.lpR = new Svf4(sampleRate, 'lowpass');
-    this.opL = new OnePoleLowpass(sampleRate);
-    this.opR = new OnePoleLowpass(sampleRate);
-    this.hpL = new Svf4(sampleRate, 'highpass');
-    this.hpR = new Svf4(sampleRate, 'highpass');
+    this.lp = new SlopedFilter(sampleRate, 'lowpass');
+    this.hp = new SlopedFilter(sampleRate, 'highpass');
     this.tiltL = new Tilt(sampleRate);
     this.tiltR = new Tilt(sampleRate);
     this.maxFreq = Math.min(22000, sampleRate * 0.45);
@@ -57,16 +178,10 @@ export class FilterBank {
   configure(chain: FilterChain, immediate: boolean): void {
     const lp = chain.lowpass;
     this.lpTarget = lp?.on ? clamp(lp.freq, 20, this.maxFreq) : this.maxFreq;
-    const mode = lp?.mode === 'onepole';
-    if (mode !== this.onePole) {
-      this.onePole = mode;
-      this.lpL.reset();
-      this.lpR.reset();
-      this.opL.reset();
-      this.opR.reset();
-    }
+    this.lp.setMode(lp?.mode ?? 'svf', immediate);
     const hp = chain.highpass;
     this.hpTarget = hp?.on ? clamp(hp.freq, this.minFreq, 8000) : this.minFreq;
+    this.hp.setMode(hp?.mode ?? 'svf', immediate);
     this.tiltTarget = clamp(chain.tilt ?? 0, -6, 6);
     if (immediate) {
       this.lpFreq = this.lpTarget;
@@ -78,6 +193,8 @@ export class FilterBank {
 
   /** Un pas de lissage (appelé au début de chaque CHUNK). */
   step(): void {
+    this.lp.step();
+    this.hp.step();
     let changed = false;
     if (this.lpFreq !== this.lpTarget) {
       this.lpFreq = approachLog(this.lpFreq, this.lpTarget, this.coef);
@@ -96,40 +213,20 @@ export class FilterBank {
   }
 
   private applyCoefficients(): void {
-    this.lpL.setFrequency(this.lpFreq);
-    this.lpR.setFrequency(this.lpFreq);
-    this.opL.setFrequency(this.lpFreq);
-    this.opR.setFrequency(this.lpFreq);
-    this.hpL.setFrequency(this.hpFreq);
-    this.hpR.setFrequency(this.hpFreq);
+    this.lp.setFrequency(this.lpFreq);
+    this.hp.setFrequency(this.hpFreq);
     if (this.tiltValue !== 0 || this.tiltL.active) {
       this.tiltL.setSlope(this.tiltValue);
       this.tiltR.setSlope(this.tiltValue);
     }
   }
 
-  process(left: Float32Array, right: Float32Array | null, n: number, offset = 0): void {
-    if (this.hpFreq > this.minFreq * 1.001) {
-      this.hpL.process(left, n, offset);
-      if (right) this.hpR.process(right, n, offset);
-    } else {
-      this.hpL.reset();
-      this.hpR.reset();
-    }
-    if (this.lpFreq < this.maxFreq * 0.999) {
-      if (this.onePole) {
-        this.opL.process(left, n, offset);
-        if (right) this.opR.process(right, n, offset);
-      } else {
-        this.lpL.process(left, n, offset);
-        if (right) this.lpR.process(right, n, offset);
-      }
-    } else {
-      this.lpL.reset();
-      this.lpR.reset();
-      this.opL.reset();
-      this.opR.reset();
-    }
+  /** `pos` : position dans le pas en cours, pour que les fondus ne dépendent pas de la taille des blocs. */
+  process(left: Float32Array, right: Float32Array | null, n: number, offset = 0, pos = 0): void {
+    if (this.hpFreq > this.minFreq * 1.001) this.hp.process(left, right, n, offset, pos);
+    else this.hp.reset();
+    if (this.lpFreq < this.maxFreq * 0.999) this.lp.process(left, right, n, offset, pos);
+    else this.lp.reset();
     if (this.tiltL.active) {
       this.tiltL.process(left, n, offset);
       if (right) this.tiltR.process(right, n, offset);
@@ -141,18 +238,8 @@ export class FilterBank {
 
   /** Remet à zéro un filtre devenu instable (NaN) : mieux vaut un petit saut qu'un silence définitif. */
   heal(): void {
-    if (!this.lpL.isFinite() || !this.lpR.isFinite()) {
-      this.lpL.reset();
-      this.lpR.reset();
-    }
-    if (!this.hpL.isFinite() || !this.hpR.isFinite()) {
-      this.hpL.reset();
-      this.hpR.reset();
-    }
-    if (!this.opL.isFinite() || !this.opR.isFinite()) {
-      this.opL.reset();
-      this.opR.reset();
-    }
+    this.lp.heal();
+    this.hp.heal();
     if (!this.tiltL.isFinite() || !this.tiltR.isFinite()) {
       this.tiltL.reset();
       this.tiltR.reset();
@@ -169,11 +256,17 @@ function approachLog(value: number, target: number, coef: number): number {
   return Math.abs(next / target - 1) < 0.002 ? target : next;
 }
 
-/** Une paire de générateurs (gauche, droite) pour une source donnée. */
+/**
+ * Une paire de générateurs (gauche, droite) pour une source donnée, ou un seul générateur qui place
+ * lui-même ses sons dans l'espace (les gouttes de pluie).
+ */
 class Voice {
   readonly left: Generator;
   readonly right: Generator | null;
-  readonly norm: number;
+  readonly stereo: StereoGenerator | null = null;
+  /** Gain de calibrage (sonie de référence), éventuellement corrigé par un réglage de la source. */
+  norm: number;
+  private readonly baseNorm: number;
 
   constructor(
     readonly key: string,
@@ -183,8 +276,14 @@ class Voice {
   ) {
     if (source.kind === 'noise') {
       const def = findVariant(source.color, source.variant);
-      this.left = def.create(new Rng(mixSeed(seed, 1)), sampleRate);
-      this.right = def.create(new Rng(mixSeed(seed, 2)), sampleRate);
+      const first = def.create(new Rng(mixSeed(seed, 1)), sampleRate);
+      this.left = first;
+      if (isStereo(first)) {
+        this.stereo = first;
+        this.right = null;
+      } else {
+        this.right = def.create(new Rng(mixSeed(seed, 2)), sampleRate);
+      }
       this.norm = def.norm;
     } else if (source.kind === 'tone') {
       this.left = new Tone(sampleRate, source.freq);
@@ -201,6 +300,7 @@ class Voice {
       this.right = null;
       this.norm = 0.5;
     }
+    this.baseNorm = this.norm;
     this.apply(source);
   }
 
@@ -211,6 +311,14 @@ class Voice {
       if (source.kind === 'noise') {
         if (gen instanceof VossMcCartney) gen.setMask(source.vossMask ?? 0xffff);
         if (gen instanceof BoundedWalk) gen.step = source.walkStep ?? 0.02;
+        if (gen instanceof VelvetNoise || gen instanceof RainDrops) {
+          // Moins d'impulsions, moins d'énergie : on compense pour garder la même sonie. Pour les gouttes,
+          // à moitié seulement : une pluie plus clairsemée sonne plus doucement, et ses grosses gouttes
+          // ne doivent pas devenir énormes
+          const density = Math.min(20000, Math.max(20, source.velvetDensity ?? VELVET_DENSITY));
+          gen.setDensity(density);
+          this.norm = this.baseNorm * Math.pow(VELVET_DENSITY / density, gen instanceof RainDrops ? 0.25 : 0.5);
+        }
       } else if (source.kind === 'tone' && gen instanceof Tone) {
         gen.setFrequency(source.freq);
       }
@@ -338,7 +446,7 @@ export class Layer {
   }
 
   private targetWidth(): number {
-    if (this.voice.right === null) return 0;
+    if (this.voice.right === null && this.voice.stereo === null) return 0;
     return clamp(this.spec.width ?? 1, 0, 1);
   }
 
@@ -399,6 +507,9 @@ export class Layer {
     if (Math.abs(this.delayCur - delayTarget) < 1e-3) this.delayCur = delayTarget;
     this.delay1 = this.delayCur;
     this.filters.step();
+    // Une source déjà placée dans l'espace : la largeur règle l'étalement de ses sons
+    this.voice.stereo?.setSpread(this.width);
+    this.oldVoice?.stereo?.setSpread(this.width);
     this.computeEnds();
     if (this.oldVoice && this.oldW0 === 0 && this.oldW1 === 0) this.oldVoice = null;
     this.hold[0].rate = this.hold[1].rate = Math.max(0, this.spec.hold ?? 0);
@@ -411,39 +522,30 @@ export class Layer {
   render(outL: Float32Array, outR: Float32Array, offset: number, n: number, pos: number): void {
     if (pos === 0) this.step();
     const { aL, aR, bL, bR } = this;
-    const voice = this.voice;
-    voice.left.fill(aL, n);
-    if (voice.right) voice.right.fill(aR, n);
-
     const old = this.oldVoice;
-    if (old) {
-      old.left.fill(bL, n);
-      if (old.right) old.right.fill(bR, n);
-    }
+    this.fillVoice(this.voice, aL, aR, n, pos);
+    if (old) this.fillVoice(old, bL, bR, n, pos);
 
     const inv = 1 / CHUNK;
-    const stereo = voice.right !== null;
     for (let i = 0; i < n; i++) {
       const t = (pos + i + 1) * inv;
       const wn = this.newW0 + (this.newW1 - this.newW0) * t;
       let l = aL[i] * wn;
-      let r = stereo ? aR[i] * wn : l;
+      let r = aR[i] * wn;
       if (old) {
         const wo = this.oldW0 + (this.oldW1 - this.oldW0) * t;
         l += bL[i] * wo;
-        r += (old.right ? bR[i] : bL[i]) * wo;
+        r += bR[i] * wo;
       }
-      const mid = this.mid0 + (this.mid1 - this.mid0) * t;
-      const side = this.side0 + (this.side1 - this.side0) * t;
-      aL[i] = mid * l + side * r;
-      aR[i] = mid * l - side * r;
+      aL[i] = l;
+      aR[i] = r;
     }
 
     if ((this.spec.hold ?? 0) > 0) {
       this.hold[0].process(aL, n);
       this.hold[1].process(aR, n);
     }
-    this.filters.process(aL, aR, n);
+    this.filters.process(aL, aR, n, 0, pos);
     this.applyDelay(n, pos);
 
     for (let i = 0; i < n; i++) {
@@ -454,6 +556,33 @@ export class Layer {
     }
 
     if (pos + n === CHUNK && !Number.isFinite(aL[n - 1] + aR[n - 1])) this.filters.heal();
+  }
+
+  /**
+   * Les deux canaux d'une voix. Deux bruits indépendants sont mélangés selon la largeur ; une source
+   * mono passe telle quelle des deux côtés ; une source déjà placée (les gouttes) fournit ses deux canaux.
+   */
+  private fillVoice(voice: Voice, L: Float32Array, R: Float32Array, n: number, pos: number): void {
+    if (voice.stereo) {
+      voice.stereo.fillStereo(L, R, n);
+      return;
+    }
+    voice.left.fill(L, n);
+    if (!voice.right) {
+      for (let i = 0; i < n; i++) R[i] = L[i];
+      return;
+    }
+    voice.right.fill(R, n);
+    const inv = 1 / CHUNK;
+    for (let i = 0; i < n; i++) {
+      const t = (pos + i + 1) * inv;
+      const mid = this.mid0 + (this.mid1 - this.mid0) * t;
+      const side = this.side0 + (this.side1 - this.side0) * t;
+      const l = L[i];
+      const r = R[i];
+      L[i] = mid * l + side * r;
+      R[i] = mid * l - side * r;
+    }
   }
 
   /** Ligne à retard fractionnaire (interpolation linéaire). L'historique est toujours tenu à jour. */

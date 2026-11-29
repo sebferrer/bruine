@@ -1,14 +1,15 @@
-<header class="page-bar">
-  <span class="brand">
-    <img src="logo.svg" alt="" width="28" height="28" />
-    <span>bruine</span>
-  </span>
-  <a routerLink="/reglages" class="settings" aria-label="Réglages">
-    <b-icon name="settings" [size]="24" />
-  </a>
-</header>
+<div class="tabs" bSlide="line" role="tablist" [attr.aria-label]="i18n.t('nav.listen')">
+  @for (t of tabs(); track t) {
+    <button type="button" role="tab" [attr.aria-selected]="tab() === t" [id]="'tab-' + t" (click)="select(t)">
+      @if (t === 'favorites') {
+        <b-icon name="star" [size]="16" />
+      }
+      {{ i18n.t('listen.tabs.' + t) }}
+    </button>
+  }
+</div>
 
-<ng-template #item let-sound let-size="size">
+<ng-template #item let-sound>
   <li [class.current]="player.isCurrent(sound.id)" [class.playing]="player.isPlaying(sound.id)">
     <button
       type="button"
@@ -20,62 +21,63 @@
       (pointercancel)="pressEnd()"
       (contextmenu)="$event.preventDefault()"
       [attr.aria-pressed]="player.isPlaying(sound.id)"
-      [attr.aria-label]="sound.name + ', ' + sound.hint"
+      [attr.aria-label]="library.label(sound) + ', ' + library.hint(sound)"
     >
       <span class="stage">
-        <span class="ring" [style.width.px]="size + 14" [style.height.px]="size + 14">
-          <b-disc [colors]="colorsOf(sound)" [size]="size" [live]="player.isPlaying(sound.id)" />
+        <span class="ring" [style.width.px]="discSize + 14" [style.height.px]="discSize + 14">
+          <b-disc [colors]="colorsOf(sound)" [size]="discSize" [live]="player.isPlaying(sound.id)" />
         </span>
       </span>
-      <span class="name">{{ sound.name }}</span>
-      <span class="hint">{{ sound.hint }}</span>
+      <span class="name">{{ library.label(sound) }}</span>
+      <span class="hint">{{ library.hint(sound) }}</span>
     </button>
   </li>
 </ng-template>
 
-<ng-template #mineSection>
-  <section aria-labelledby="h-tiens">
-    <h2 class="section-title" id="h-tiens">Les tiens</h2>
-    @if (library.mine().length) {
+<section role="tabpanel" [attr.aria-labelledby]="'tab-' + tab()">
+  @switch (tab()) {
+    @case ('favorites') {
+      @if (library.favorites().length) {
+        <ul class="field">
+          @for (sound of library.favorites(); track sound.id) {
+            <ng-container *ngTemplateOutlet="item; context: { $implicit: sound }" />
+          }
+        </ul>
+      } @else {
+        <p class="empty-text">{{ i18n.t('listen.noFavorites') }}</p>
+      }
+    }
+    @case ('colors') {
       <ul class="field">
-        @for (sound of library.mine(); track sound.id) {
-          <ng-container *ngTemplateOutlet="item; context: { $implicit: sound, size: sizeOf(sound) }" />
+        @for (sound of colorSounds; track sound.id) {
+          <ng-container *ngTemplateOutlet="item; context: { $implicit: sound }" />
         }
       </ul>
-    } @else {
-      <a routerLink="/atelier" class="empty">
+    }
+    @case ('ambiances') {
+      <ul class="field">
+        @for (sound of ambiances; track sound.id) {
+          <ng-container *ngTemplateOutlet="item; context: { $implicit: sound }" />
+        }
+      </ul>
+    }
+    @case ('mine') {
+      @if (library.mine().length) {
+        <ul class="field">
+          @for (sound of library.mine(); track sound.id) {
+            <ng-container *ngTemplateOutlet="item; context: { $implicit: sound }" />
+          }
+        </ul>
+      }
+      <a routerLink="/atelier" class="compose">
         <span class="plus"><b-icon name="plus" [size]="22" /></span>
         <span>
-          <span class="t">Composer un mélange</span>
-          <span class="d">Superpose des bruits dans l'atelier, ils apparaîtront ici.</span>
+          <span class="t">{{ library.mine().length ? i18n.t('listen.composeAnother') : i18n.t('listen.composeTitle') }}</span>
+          @if (!library.mine().length) {
+            <span class="d">{{ i18n.t('listen.composeText') }}</span>
+          }
         </span>
       </a>
     }
-  </section>
-</ng-template>
-
-@if (library.mine().length) {
-  <ng-container *ngTemplateOutlet="mineSection" />
-}
-
-<section aria-labelledby="h-couleurs">
-  <h2 class="section-title" id="h-couleurs">Couleurs</h2>
-  <ul class="field">
-    @for (sound of colorSounds; track sound.id) {
-      <ng-container *ngTemplateOutlet="item; context: { $implicit: sound, size: sizeOf(sound) }" />
-    }
-  </ul>
+  }
 </section>
-
-<section aria-labelledby="h-ambiances">
-  <h2 class="section-title" id="h-ambiances">Ambiances</h2>
-  <ul class="field">
-    @for (sound of ambiances; track sound.id) {
-      <ng-container *ngTemplateOutlet="item; context: { $implicit: sound, size: sizeOf(sound) }" />
-    }
-  </ul>
-</section>
-
-@if (!library.mine().length) {
-  <ng-container *ngTemplateOutlet="mineSection" />
-}

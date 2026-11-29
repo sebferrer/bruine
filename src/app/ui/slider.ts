@@ -11,10 +11,17 @@ let nextId = 0;
   selector: 'b-slider',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="head">
-      <label [attr.for]="id">{{ label() }}</label>
-      <output [attr.for]="id" [class.off]="isOff()">{{ display() }}</output>
-    </div>
+    @if (compact()) {
+      <label class="visually-hidden" [attr.for]="id">{{ label() }}</label>
+    } @else {
+      <div class="head">
+        <label [attr.for]="id">{{ label() }}</label>
+        <output [attr.for]="id" [class.off]="isOff()">{{ display() }}</output>
+      </div>
+    }
+    @if (help()) {
+      <p class="help">{{ help() }}</p>
+    }
     <div class="track" [style.--p]="percent()" [style.--from]="fromPercent()">
       <input
         type="range"
@@ -29,7 +36,7 @@ let nextId = 0;
       />
     </div>
   `,
-  host: { '[class.disabled]': 'disabled()' },
+  host: { '[class.disabled]': 'disabled()', '[class.compact]': 'compact()' },
   styles: `
     :host {
       display: block;
@@ -51,6 +58,22 @@ let nextId = 0;
     }
     output.off {
       color: var(--ink-3);
+    }
+    .help {
+      margin: 1px 0 0;
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--ink-3);
+    }
+    :host(.compact) .track {
+      height: 36px;
+    }
+    :host(.compact) .track::before,
+    :host(.compact) .track::after {
+      top: 15px;
+    }
+    :host(.compact) input::-webkit-slider-thumb {
+      margin-top: 7px;
     }
     .track {
       position: relative;
@@ -138,6 +161,10 @@ export class Slider {
   readonly offLabel = input('aucun');
   /** Le remplissage part du centre (pour une pente, par exemple : négative ou positive). */
   readonly centered = input(false);
+  /** Sans en-tête (libellé lu par les lecteurs d'écran seulement), pour la barre de volume. */
+  readonly compact = input(false);
+  /** Une phrase d'explication sous le libellé. */
+  readonly help = input('');
 
   protected readonly id = `b-slider-${nextId++}`;
 

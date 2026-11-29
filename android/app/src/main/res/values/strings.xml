@@ -4,4 +4,6 @@
     <string name="title_activity_main">Bruine</string>
     <string name="package_name">app.bruine</string>
     <string name="custom_url_scheme">app.bruine</string>
+    <string name="channel_name">Playback</string>
+    <string name="channel_description">The sound playing, with play, pause and sleep timer</string>
 </resources>

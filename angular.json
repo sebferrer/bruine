@@ -52,10 +52,7 @@
             "styles": [
               "node_modules/@fontsource-variable/atkinson-hyperlegible-next/wght.css",
               "src/styles.css"
-            ],
-            "loader": {
-              ".md": "text"
-            }
+            ]
           },
           "configurations": {
             "production": {

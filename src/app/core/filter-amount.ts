@@ -1,5 +1,4 @@
 import { FilterSpec } from '../../dsp/types';
-import { formatHz } from './ui.service';
 
 /**
  * Les filtres se règlent tous dans le même sens : à gauche rien, vers la droite davantage d'effet.
@@ -17,7 +16,8 @@ export const SOFTEN: FilterRange = { light: 16000, strong: 300 };
 /** Alléger les graves : de 20 Hz (presque rien) à 2 kHz (très léger). */
 export const LIGHTEN: FilterRange = { light: 20, strong: 2000 };
 
-const OFF_BELOW = 0.015;
+/** En dessous de cette quantité, le filtre est coupé (le curseur affiche « aucun »). */
+export const OFF_BELOW = 0.015;
 
 export function freqFromAmount(amount: number, range: FilterRange): number {
   return range.light * Math.pow(range.strong / range.light, amount);
@@ -33,10 +33,6 @@ export function filterFromAmount(amount: number, range: FilterRange): FilterSpec
   return { on: amount > OFF_BELOW, freq: freqFromAmount(Math.max(amount, OFF_BELOW), range) };
 }
 
-export function describeSoften(amount: number): string {
-  return amount <= OFF_BELOW ? 'aucun' : `au-dessus de ${formatHz(freqFromAmount(amount, SOFTEN))}`;
-}
-
-export function describeLighten(amount: number): string {
-  return amount <= OFF_BELOW ? 'aucun' : `sous ${formatHz(freqFromAmount(amount, LIGHTEN))}`;
+export function filterIsOff(amount: number): boolean {
+  return amount <= OFF_BELOW;
 }

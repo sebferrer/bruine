@@ -1,73 +1,93 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { NoiseColor } from '../../dsp/types';
 import { AtelierService } from '../atelier/atelier.service';
-import { amountFromFilter, describeLighten, describeSoften, filterFromAmount, LIGHTEN, SOFTEN } from '../core/filter-amount';
+import { amountFromFilter, filterFromAmount, filterIsOff, freqFromAmount, LIGHTEN, SOFTEN } from '../core/filter-amount';
 import { LibraryService } from '../core/library.service';
 import { PlayerService } from '../core/player.service';
 import { COLORS, layerColors, Sound, traceColor } from '../core/sounds';
 import { DEFAULT_TWEAK, SoundTweak, StoreService } from '../core/store.service';
-import { formatPercent, UiService } from '../core/ui.service';
+import { UiService } from '../core/ui.service';
+import { I18nService } from '../i18n/i18n.service';
+import { Icon } from '../ui/icon';
 import { Sheet } from '../ui/sheet';
 import { Slider } from '../ui/slider';
 import { Spectrum } from '../ui/spectrum';
 
-/** Réglages rapides d'un son : volume, aigus, graves. Le son lui-même n'est pas modifié. */
+const SLOPES: Partial<Record<NoiseColor, number>> = { white: 0, pink: -3, brown: -6, black: -9, blue: 3, violet: 6, velvet: 0 };
+
+/** Réglages rapides d'un son : favori, volume, aigus, graves. Le son lui-même n'est pas modifié. */
 @Component({
   selector: 'b-sound-sheet',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Sheet, Slider, Spectrum, RouterLink],
+  imports: [Sheet, Slider, Spectrum, Icon],
   template: `
-    <b-sheet [title]="sound()?.name ?? ''" [open]="open()" (openChange)="onOpen($event)">
+    <b-sheet [title]="sound() ? library.label(sound()!) : ''" [open]="open()" (openChange)="onOpen($event)">
       @if (sound(); as s) {
-        <p class="hint">{{ s.hint }}@if (color(); as c) {<span class="slope">, {{ c.slope }}</span>}</p>
+        <div class="intro">
+          <p class="hint">{{ library.hint(s) }}@if (s.color) {<span class="slope">, {{ i18n.t('colors.' + s.color + '.slope') }}</span>}</p>
+          <button
+            type="button"
+            class="fav"
+            [class.on]="favorite()"
+            (click)="toggleFavorite(s)"
+            [attr.aria-pressed]="favorite()"
+          >
+            <b-icon [name]="favorite() ? 'starFilled' : 'star'" [size]="20" />
+            {{ favorite() ? i18n.t('sheet.unfavorite') : i18n.t('sheet.favorite') }}
+          </button>
+        </div>
         <div class="spectrum">
           <b-spectrum [height]="110" [color]="trace()" [guide]="guide()" hint="" />
           @if (!player.isPlaying(s.id)) {
-            <button type="button" class="idle" (click)="library.tap(s)">Lancer ce son pour voir son spectre</button>
+            <button type="button" class="idle" (click)="library.tap(s)">{{ i18n.t('sheet.launch') }}</button>
           }
         </div>
 
         <div class="controls" [style.--fill]="fill()">
-          <b-slider label="Volume" [value]="tweak().volume" (valueChange)="set({ volume: $event })" [min]="0" [max]="1" [format]="percent" />
           <b-slider
-            label="Adoucir les aigus"
+            [label]="i18n.t('sheet.volume')"
+            [value]="tweak().volume"
+            (valueChange)="set({ volume: $event })"
+            [min]="0"
+            [max]="1"
+            [format]="percent"
+          />
+          <b-slider
+            [label]="i18n.t('sheet.soften')"
             [value]="soften()"
             (valueChange)="set({ lowpass: fromAmount($event, softenRange) })"
             offAt="min"
-            offLabel="aucun"
+            [offLabel]="i18n.t('sheet.none')"
             [format]="describeSoften"
           />
           <b-slider
-            label="Alléger les graves"
+            [label]="i18n.t('sheet.lighten')"
             [value]="lighten()"
             (valueChange)="set({ highpass: fromAmount($event, lightenRange) })"
             offAt="min"
-            offLabel="aucun"
+            [offLabel]="i18n.t('sheet.none')"
             [format]="describeLighten"
           />
         </div>
 
         <div class="actions">
-          <button type="button" class="btn" (click)="toAtelier(s)">Modifier ce son</button>
-          @if (color(); as c) {
-            <a class="btn" [routerLink]="['/comprendre', c.lesson]" (click)="ui.soundSheet.set(null)">D'où vient ce son&nbsp;?</a>
-          }
+          <button type="button" class="btn" (click)="toAtelier(s)">{{ i18n.t('sheet.edit') }}</button>
         </div>
         @if (modified() || s.kind === 'mine') {
           <div class="foot">
             @if (modified()) {
-              <button type="button" class="tertiary" (click)="library.resetTweak(s)">Réglages d'origine</button>
+              <button type="button" class="tertiary" (click)="library.resetTweak(s)">{{ i18n.t('sheet.reset') }}</button>
             }
             @if (s.kind === 'mine') {
               @if (confirmDelete()) {
                 <span class="confirm">
-                  Supprimer «&nbsp;{{ s.name }}&nbsp;»&nbsp;?
-                  <button type="button" class="tertiary danger" (click)="remove(s)">Oui</button>
-                  <button type="button" class="tertiary" (click)="confirmDelete.set(false)">Non</button>
+                  {{ i18n.t('sheet.deleteConfirm', { name: library.label(s) }) }}
+                  <button type="button" class="tertiary danger" (click)="remove(s)">{{ i18n.t('sheet.yes') }}</button>
+                  <button type="button" class="tertiary" (click)="confirmDelete.set(false)">{{ i18n.t('sheet.no') }}</button>
                 </span>
               } @else {
-                <button type="button" class="tertiary danger" (click)="confirmDelete.set(true)">Supprimer ce mélange</button>
+                <button type="button" class="tertiary danger" (click)="confirmDelete.set(true)">{{ i18n.t('sheet.deleteMix') }}</button>
               }
             }
           </div>
@@ -76,13 +96,40 @@ import { Spectrum } from '../ui/spectrum';
     </b-sheet>
   `,
   styles: `
+    .intro {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin: -6px 0 12px;
+    }
     .hint {
-      margin: -6px 0 14px;
+      margin: 0;
+      padding-top: 8px;
       color: var(--ink-2);
       font-size: 15px;
     }
     .slope {
       color: var(--ink-3);
+    }
+    .fav {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex: none;
+      min-height: 40px;
+      padding: 0 12px 0 10px;
+      border-radius: 20px;
+      background: var(--panel);
+      color: var(--ink-2);
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .fav.on {
+      color: var(--ink);
+    }
+    .fav.on b-icon {
+      color: #d9a21b;
     }
     .spectrum {
       position: relative;
@@ -106,12 +153,7 @@ import { Spectrum } from '../ui/spectrum';
     }
     .actions {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
       margin-top: 20px;
-    }
-    .actions .btn:only-child {
-      grid-column: span 2;
     }
     .foot {
       display: flex;
@@ -122,7 +164,8 @@ import { Spectrum } from '../ui/spectrum';
     .confirm {
       display: flex;
       align-items: center;
-      gap: 14px;
+      flex-wrap: wrap;
+      gap: 0 14px;
       color: var(--ink-2);
       font-size: 15px;
     }
@@ -132,6 +175,7 @@ export class SoundSheet {
   protected readonly library = inject(LibraryService);
   protected readonly player = inject(PlayerService);
   protected readonly ui = inject(UiService);
+  protected readonly i18n = inject(I18nService);
   private readonly store = inject(StoreService);
   private readonly atelier = inject(AtelierService);
   private readonly router = inject(Router);
@@ -139,15 +183,21 @@ export class SoundSheet {
   protected readonly softenRange = SOFTEN;
   protected readonly lightenRange = LIGHTEN;
   protected readonly fromAmount = filterFromAmount;
-  protected readonly describeSoften = describeSoften;
-  protected readonly describeLighten = describeLighten;
-  protected readonly percent = formatPercent;
+  protected readonly percent = (v: number) => this.i18n.percent(v);
+  protected readonly describeSoften = (a: number) =>
+    filterIsOff(a) ? this.i18n.t('sheet.none') : this.i18n.t('sheet.above', { freq: this.i18n.hz(freqFromAmount(a, SOFTEN)) });
+  protected readonly describeLighten = (a: number) =>
+    filterIsOff(a) ? this.i18n.t('sheet.none') : this.i18n.t('sheet.below', { freq: this.i18n.hz(freqFromAmount(a, LIGHTEN)) });
 
   protected readonly confirmDelete = signal(false);
   protected readonly open = computed(() => this.ui.soundSheet() !== null);
   protected readonly sound = computed(() => {
     const id = this.ui.soundSheet();
     return id ? this.library.find(id) : undefined;
+  });
+  protected readonly favorite = computed(() => {
+    const s = this.sound();
+    return !!s && this.store.favorites().includes(s.id);
   });
   protected readonly tweak = computed(() => {
     const s = this.sound();
@@ -159,26 +209,19 @@ export class SoundSheet {
   });
   protected readonly soften = computed(() => amountFromFilter(this.tweak().lowpass, SOFTEN));
   protected readonly lighten = computed(() => amountFromFilter(this.tweak().highpass, LIGHTEN));
-  protected readonly color = computed(() => {
-    const s = this.sound();
-    if (!s || s.kind !== 'color') return null;
-    const src = s.layers[0].source;
-    return src.kind === 'noise' ? COLORS[src.color] : null;
-  });
   private readonly main = computed(() => {
     const parts = layerColors(this.sound()?.layers ?? []);
     return [...parts].sort((a, b) => b.weight - a.weight)[0]?.color as NoiseColor | undefined;
   });
   protected readonly trace = computed(() => (this.main() ? traceColor(this.main()!) : 'ink'));
-  /** Remplissage des curseurs : la couleur du son, sauf le blanc et le gris, trop pâles. */
+  /** Remplissage des curseurs : la couleur du son, sauf les plus pâles ou les plus sombres. */
   protected readonly fill = computed(() => {
     const c = this.main();
-    return !c || c === 'white' || c === 'grey' ? 'var(--ink)' : COLORS[c].hue;
+    return !c || c === 'white' || c === 'grey' || c === 'black' ? 'var(--ink)' : COLORS[c].hue;
   });
   protected readonly guide = computed(() => {
-    const id = this.color()?.id;
-    const slopes: Partial<Record<NoiseColor, number>> = { white: 0, pink: -3, brown: -6, blue: 3, violet: 6 };
-    return id ? (slopes[id] ?? null) : null;
+    const c = this.sound()?.color;
+    return c ? (SLOPES[c] ?? null) : null;
   });
 
   protected onOpen(open: boolean): void {
@@ -194,8 +237,12 @@ export class SoundSheet {
     this.library.setTweak(s, { ...this.tweak(), ...change });
   }
 
+  protected toggleFavorite(s: Sound): void {
+    this.store.toggleFavorite(s.id);
+  }
+
   protected toAtelier(s: Sound): void {
-    this.atelier.loadFrom(s, this.library.mixIdOf(s));
+    this.atelier.loadFrom(s, this.library.mixIdOf(s), this.library.label(s));
     this.ui.soundSheet.set(null);
     void this.router.navigateByUrl('/atelier');
   }

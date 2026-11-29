@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_name">Lecture</string>
+    <string name="channel_description">Le son en cours, avec lecture, pause et minuterie</string>
+</resources>

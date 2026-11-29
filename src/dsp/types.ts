@@ -3,9 +3,20 @@
  * l'AudioWorklet, export).
  */
 
-export type NoiseColor = 'white' | 'pink' | 'brown' | 'blue' | 'violet' | 'grey';
+export type NoiseColor = 'white' | 'pink' | 'brown' | 'black' | 'green' | 'grey' | 'blue' | 'violet' | 'velvet';
 
-export const NOISE_COLORS: readonly NoiseColor[] = ['white', 'pink', 'brown', 'blue', 'violet', 'grey'];
+/** Ordre d'affichage : du plus chaud (grave) au plus froid (aigu), le velours à part. */
+export const NOISE_COLORS: readonly NoiseColor[] = [
+  'white',
+  'pink',
+  'brown',
+  'black',
+  'green',
+  'grey',
+  'blue',
+  'violet',
+  'velvet',
+];
 
 export interface NoiseSource {
   kind: 'noise';
@@ -15,6 +26,8 @@ export interface NoiseSource {
   vossMask?: number;
   /** Marche bornée : taille du pas (0,02 dans l'article). */
   walkStep?: number;
+  /** Velours : nombre d'impulsions (ou de gouttes) par seconde (peu : des gouttes, beaucoup : un souffle très doux). */
+  velvetDensity?: number;
 }
 
 export interface ToneSource {
@@ -36,19 +49,26 @@ export interface MessageSource {
 
 export type SourceSpec = NoiseSource | ToneSource | MessageSource;
 
+/**
+ * Pente d'un filtre. 'svf' : 24 dB/octave (net, par défaut). 'svf12' : 12 dB/octave (moyen).
+ * 'onepole' : 6 dB/octave, le filtre à un pôle de l'article (progressif).
+ */
+export type FilterMode = 'svf' | 'svf12' | 'onepole';
+
+export const FILTER_MODES: readonly FilterMode[] = ['svf', 'svf12', 'onepole'];
+
 export interface FilterSpec {
   on: boolean;
   /** Fréquence de coupure en Hz. */
   freq: number;
+  mode?: FilterMode;
 }
 
-export interface LowpassSpec extends FilterSpec {
-  /** 'svf' : 24 dB/octave. 'onepole' : le passe-bas à un pôle de l'article (6 dB/octave). */
-  mode?: 'svf' | 'onepole';
-}
+/** Ancien nom, gardé pour les réglages déjà enregistrés. */
+export type LowpassSpec = FilterSpec;
 
 export interface FilterChain {
-  lowpass?: LowpassSpec;
+  lowpass?: FilterSpec;
   highpass?: FilterSpec;
   /** Pente ajoutée, en dB/octave, autour de 1 kHz. */
   tilt?: number;

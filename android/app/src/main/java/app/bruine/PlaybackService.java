@@ -44,6 +44,11 @@ public class PlaybackService extends Service {
     static final String EXTRA_SUBTITLE = "subtitle";
     static final String EXTRA_PLAYING = "playing";
     static final String EXTRA_ENDS_AT = "endsAt";
+    static final String EXTRA_LABEL_PLAY = "labelPlay";
+    static final String EXTRA_LABEL_PAUSE = "labelPause";
+    static final String EXTRA_LABEL_STOP = "labelStop";
+    static final String EXTRA_LABEL_PAUSED = "labelPaused";
+    static final String EXTRA_LABEL_STOPS_AT = "labelStopsAt";
 
     private static final String CHANNEL_ID = "lecture";
     private static final int NOTIFICATION_ID = 1;
@@ -64,6 +69,12 @@ public class PlaybackService extends Service {
     private String subtitle = "Bruine";
     private boolean playing = true;
     private long endsAt = 0;
+    // Libellés envoyés par l'appli (anglais par défaut tant qu'elle n'a rien dit)
+    private String labelPlay = "Play";
+    private String labelPause = "Pause";
+    private String labelStop = "Stop";
+    private String labelPaused = "Paused";
+    private String labelStopsAt = "Stops around {time}";
 
     /** Casque débranché ou Bluetooth coupé : on met en pause plutôt que de basculer sur le haut-parleur. */
     private final BroadcastReceiver noisyReceiver = new BroadcastReceiver() {
@@ -137,6 +148,11 @@ public class PlaybackService extends Service {
                     subtitle = valueOr(intent.getStringExtra(EXTRA_SUBTITLE), "Bruine");
                     playing = intent.getBooleanExtra(EXTRA_PLAYING, true);
                     endsAt = intent.getLongExtra(EXTRA_ENDS_AT, 0L);
+                    labelPlay = valueOr(intent.getStringExtra(EXTRA_LABEL_PLAY), labelPlay);
+                    labelPause = valueOr(intent.getStringExtra(EXTRA_LABEL_PAUSE), labelPause);
+                    labelStop = valueOr(intent.getStringExtra(EXTRA_LABEL_STOP), labelStop);
+                    labelPaused = valueOr(intent.getStringExtra(EXTRA_LABEL_PAUSED), labelPaused);
+                    labelStopsAt = valueOr(intent.getStringExtra(EXTRA_LABEL_STOPS_AT), labelStopsAt);
                 }
                 break;
         }
@@ -190,9 +206,9 @@ public class PlaybackService extends Service {
 
         String text = subtitle;
         if (endsAt > 0) {
-            text = "S'arrête vers " + DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date(endsAt));
+            text = labelStopsAt.replace("{time}", DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date(endsAt)));
         } else if (!playing) {
-            text = "En pause";
+            text = labelPaused;
         }
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)
@@ -207,9 +223,9 @@ public class PlaybackService extends Service {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .addAction(playing
-                ? new NotificationCompat.Action(android.R.drawable.ic_media_pause, "Pause", serviceIntent(ACTION_PAUSE, 1))
-                : new NotificationCompat.Action(android.R.drawable.ic_media_play, "Lecture", serviceIntent(ACTION_PLAY, 1)))
-            .addAction(new NotificationCompat.Action(android.R.drawable.ic_menu_close_clear_cancel, "Arrêter", serviceIntent(ACTION_STOP, 2)))
+                ? new NotificationCompat.Action(android.R.drawable.ic_media_pause, labelPause, serviceIntent(ACTION_PAUSE, 1))
+                : new NotificationCompat.Action(android.R.drawable.ic_media_play, labelPlay, serviceIntent(ACTION_PLAY, 1)))
+            .addAction(new NotificationCompat.Action(android.R.drawable.ic_menu_close_clear_cancel, labelStop, serviceIntent(ACTION_STOP, 2)))
             .setStyle(new androidx.media.app.NotificationCompat.MediaStyle()
                 .setMediaSession(session.getSessionToken())
                 .setShowActionsInCompactView(0, 1));
@@ -224,8 +240,8 @@ public class PlaybackService extends Service {
 
     private void createChannel() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
-        NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "Lecture", NotificationManager.IMPORTANCE_LOW);
-        channel.setDescription("Le son en cours, avec lecture, pause et minuterie");
+        NotificationChannel channel = new NotificationChannel(CHANNEL_ID, getString(R.string.channel_name), NotificationManager.IMPORTANCE_LOW);
+        channel.setDescription(getString(R.string.channel_description));
         channel.setShowBadge(false);
         channel.setSound(null, null);
         NotificationManager manager = getSystemService(NotificationManager.class);

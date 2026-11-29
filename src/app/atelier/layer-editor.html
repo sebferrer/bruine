@@ -1,9 +1,9 @@
 <div class="head">
-  <button type="button" class="pick" (click)="pick.emit()" [attr.aria-label]="'Changer la couleur ou la façon : ' + colorInfo[color()].name + ', ' + variant().name">
+  <button type="button" class="pick" (click)="pick.emit()" [attr.aria-label]="i18n.t('layer.change', { color: colorName(), variant: variantName() })">
     <b-disc [colors]="disc()" [size]="44" [live]="live()" />
     <span class="names">
-      <span class="color">{{ colorInfo[color()].name }}</span>
-      <span class="variant">{{ variant().name }}</span>
+      <span class="color">{{ colorName() }}</span>
+      <span class="variant">{{ variantName() }}</span>
     </span>
     <b-icon name="chevron" [size]="18" class="go" />
   </button>
@@ -13,18 +13,18 @@
     [class.on]="layer().muted"
     (click)="change.emit({ muted: !layer().muted })"
     [attr.aria-pressed]="!!layer().muted"
-    [attr.aria-label]="layer().muted ? 'Remettre le son de cette couche' : 'Couper le son de cette couche'"
+    [attr.aria-label]="layer().muted ? i18n.t('layer.unmute') : i18n.t('layer.mute')"
   >
     <b-icon [name]="layer().muted ? 'mute' : 'sound'" [size]="22" />
   </button>
-  <button type="button" class="icon-btn" (click)="remove.emit()" [attr.aria-label]="'Retirer la couche ' + (index() + 1)">
+  <button type="button" class="icon-btn" (click)="remove.emit()" [attr.aria-label]="i18n.t('layer.remove', { n: index() + 1 })">
     <b-icon name="close" [size]="22" />
   </button>
 </div>
 
 <div class="sliders" [style.--fill]="fill()">
   <b-slider
-    label="Volume"
+    [label]="i18n.t('layer.volume')"
     [value]="layer().gain"
     (valueChange)="change.emit({ gain: $event })"
     [min]="0"
@@ -32,8 +32,21 @@
     [format]="percent"
   />
 
+  @if (isVelvet()) {
+    <b-slider
+      [label]="i18n.t('effects.density')"
+      [help]="i18n.t(variant() === 'drops' ? 'effects.dropsHelp' : 'effects.densityHelp')"
+      [value]="density()"
+      (valueChange)="setDensity($event)"
+      [min]="20"
+      [max]="10000"
+      [log]="true"
+      [format]="clicks"
+    />
+  }
+
   <button type="button" class="more" (click)="open.set(!open())" [attr.aria-expanded]="open()">
-    <span>Filtres et effets</span>
+    <span>{{ i18n.t('layer.effects') }}</span>
     @if (!open()) {
       <span class="sum">{{ summary() }}</span>
     }
@@ -43,42 +56,46 @@
   @if (open()) {
     <div class="effects">
       <b-slider
-        label="Adoucir les aigus"
+        [label]="i18n.t('effects.soften')"
+        [help]="i18n.t('effects.softenHelp')"
         [value]="soften()"
         (valueChange)="setSoften($event)"
         offAt="min"
-        offLabel="aucun"
+        [offLabel]="i18n.t('effects.none')"
         [format]="describeSoften"
       />
       @if (layer().lowpass?.on) {
-        <div class="segmented" role="radiogroup" aria-label="Pente du filtre">
-          <button type="button" role="radio" [attr.aria-checked]="(layer().lowpass?.mode ?? 'svf') === 'svf'" (click)="setMode('svf')">
-            Net
-          </button>
-          <button type="button" role="radio" [attr.aria-checked]="layer().lowpass?.mode === 'onepole'" (click)="setMode('onepole')">
-            Progressif
-          </button>
-        </div>
+        <ng-container *ngTemplateOutlet="slope; context: { $implicit: 'lowpass', label: i18n.t('effects.softenSlope') }" />
+        <p class="help">{{ i18n.t('effects.slopeHelp') }}</p>
       }
       <b-slider
-        label="Alléger les graves"
+        [label]="i18n.t('effects.lighten')"
+        [help]="i18n.t('effects.lightenHelp')"
         [value]="lighten()"
-        (valueChange)="change.emit({ highpass: fromAmount($event, lightenRange) })"
+        (valueChange)="setLighten($event)"
         offAt="min"
-        offLabel="aucun"
+        [offLabel]="i18n.t('effects.none')"
         [format]="describeLighten"
       />
+      @if (layer().highpass?.on) {
+        <ng-container *ngTemplateOutlet="slope; context: { $implicit: 'highpass', label: i18n.t('effects.lightenSlope') }" />
+        @if (!layer().lowpass?.on) {
+          <p class="help">{{ i18n.t('effects.slopeHelp') }}</p>
+        }
+      }
       <b-slider
-        label="Plus grave ou plus aigu"
+        [label]="i18n.t('effects.tilt')"
+        [help]="i18n.t('effects.tiltHelp')"
         [value]="layer().tilt ?? 0"
         (valueChange)="change.emit({ tilt: Math.abs($event) < 0.15 ? 0 : $event })"
         [min]="-6"
         [max]="6"
         [centered]="true"
-        [format]="db"
+        [format]="tiltText"
       />
       <b-slider
-        label="Largeur stéréo"
+        [label]="i18n.t('effects.width')"
+        [help]="i18n.t('effects.widthHelp')"
         [value]="layer().width ?? 1"
         (valueChange)="change.emit({ width: $event })"
         [min]="0"
@@ -86,15 +103,27 @@
         [format]="percent"
       />
       <b-slider
-        label="Houle"
+        [label]="i18n.t('effects.swell')"
+        [help]="i18n.t('effects.swellHelp')"
         [value]="layer().swell ?? 0"
         (valueChange)="change.emit({ swell: $event < 0.02 ? 0 : $event })"
         [min]="0"
         [max]="1"
         offAt="min"
-        offLabel="aucune"
+        [offLabel]="i18n.t('effects.noneF')"
         [format]="percent"
       />
     </div>
   }
 </div>
+
+<!-- Pente d'un filtre : nette (24 dB/octave), moyenne (12) ou progressive (6) -->
+<ng-template #slope let-filter let-label="label">
+  <div class="segmented" bSlide role="radiogroup" [attr.aria-label]="label">
+    @for (m of modes; track m) {
+      <button type="button" role="radio" [attr.aria-checked]="modeOf(filter) === m" (click)="setMode(filter, m)">
+        {{ i18n.t(modeLabel[m]) }}
+      </button>
+    }
+  </div>
+</ng-template>

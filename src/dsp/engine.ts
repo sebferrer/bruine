@@ -215,7 +215,7 @@ export class Engine {
 
     if (pos === 0) this.step();
     for (const layer of this.layers) layer.render(left, right, offset, n, pos);
-    this.master.process(left, right, n, offset);
+    this.master.process(left, right, n, offset, pos);
 
     const inv = 1 / CHUNK;
     let tr = this.transport;

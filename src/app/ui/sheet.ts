@@ -3,11 +3,13 @@ import {
   Component,
   effect,
   ElementRef,
+  inject,
   input,
   model,
   viewChild,
 } from '@angular/core';
 import { Icon } from './icon';
+import { I18nService } from '../i18n/i18n.service';
 
 /** Feuille qui monte du bas de l'écran (élément <dialog> natif : focus et touche retour gérés). */
 @Component({
@@ -20,7 +22,7 @@ import { Icon } from './icon';
         <span class="grip" aria-hidden="true"></span>
         <header>
           <h2>{{ title() }}</h2>
-          <button type="button" class="close" (click)="open.set(false)" aria-label="Fermer">
+          <button type="button" class="close" (click)="open.set(false)" [attr.aria-label]="i18n.t('sheet.close')">
             <b-icon name="close" [size]="22" />
           </button>
         </header>
@@ -50,8 +52,9 @@ import { Icon } from './icon';
     dialog::backdrop {
       background: var(--scrim);
     }
+    /* Marge du bas généreuse : la dernière action reste au-dessus d'une barre de navigation à boutons */
     .panel {
-      padding: 8px 20px calc(26px + env(safe-area-inset-bottom));
+      padding: 8px 20px calc(max(env(safe-area-inset-bottom), 48px) + 16px);
     }
     .grip {
       display: block;
@@ -90,6 +93,7 @@ import { Icon } from './icon';
   `,
 })
 export class Sheet {
+  protected readonly i18n = inject(I18nService);
   readonly title = input.required<string>();
   readonly open = model(false);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');

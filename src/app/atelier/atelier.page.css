@@ -3,10 +3,12 @@
   padding: 0 var(--gutter);
 }
 
-.section {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--ink-3);
+.first {
+  margin-top: 18px;
+}
+
+.save {
+  margin-top: 26px;
 }
 
 .icon-btn {
@@ -14,6 +16,7 @@
   place-items: center;
   width: 44px;
   height: 44px;
+  flex: none;
   margin-right: -10px;
   border-radius: 12px;
   color: var(--ink-2);
@@ -113,6 +116,25 @@
   color: var(--ink);
 }
 
+/* Pendant la lecture, le spectre reste visible ; un petit bouton pause, en haut à droite, dit qu'on peut l'arrêter */
+.idle.live {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 8px;
+}
+
+.badge {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink-2);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
 .layers {
   display: flex;
   flex-direction: column;
@@ -191,7 +213,8 @@
   position: fixed;
   left: 16px;
   right: 16px;
-  bottom: calc(var(--bar) + var(--tabs) + env(safe-area-inset-bottom) + 12px);
+  /* Bien au-dessus d'une éventuelle barre de navigation à boutons */
+  bottom: calc(max(env(safe-area-inset-bottom), 48px) + 16px);
   z-index: 20;
   max-width: 480px;
   margin: 0 auto;

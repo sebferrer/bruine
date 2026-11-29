@@ -1,56 +1,97 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { NoiseColor } from '../../dsp/types';
+import {
+  afterNextRender,
+  afterRenderEffect,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  untracked,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { map } from 'rxjs';
 import { LibraryService } from '../core/library.service';
 import { PlayerService } from '../core/player.service';
 import { AMBIANCES, COLOR_SOUNDS, layerColors, Sound } from '../core/sounds';
+import { DEFAULT_TABS, ListenTab, StoreService } from '../core/store.service';
 import { UiService } from '../core/ui.service';
-import { NoiseDisc } from '../ui/noise-disc';
+import { I18nService } from '../i18n/i18n.service';
 import { Icon } from '../ui/icon';
-
-/** Taille des cercles : les bruits graves prennent plus de place que les aigus. */
-const COLOR_SIZE: Record<NoiseColor, number> = {
-  brown: 116,
-  pink: 110,
-  grey: 106,
-  white: 104,
-  blue: 100,
-  violet: 96,
-};
+import { NoiseDisc } from '../ui/noise-disc';
+import { Slide } from '../ui/slide';
+import { warmTextures } from '../ui/texture';
 
 const LONG_PRESS_MS = 550;
 
 @Component({
   selector: 'b-listen',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NoiseDisc, RouterLink, NgTemplateOutlet, Icon],
+  imports: [NoiseDisc, RouterLink, NgTemplateOutlet, Icon, Slide],
   templateUrl: './listen.page.html',
   styleUrl: './listen.page.css',
 })
 export class ListenPage {
   protected readonly library = inject(LibraryService);
   protected readonly player = inject(PlayerService);
+  protected readonly i18n = inject(I18nService);
+  private readonly store = inject(StoreService);
   private readonly ui = inject(UiService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
+  /** Tous les cercles ont la même taille : seuls la teinte et le grain distinguent les sons. */
+  protected readonly discSize = 112;
   protected readonly colorSounds = COLOR_SOUNDS;
   protected readonly ambiances = AMBIANCES;
+  protected readonly tabs = this.store.tabs;
+
+  private readonly askedTab = toSignal(this.route.queryParamMap.pipe(map((q) => q.get('tab') as ListenTab | null)));
+  protected readonly tab = computed(() => this.ui.listenTab() ?? this.defaultTab());
 
   private pressTimer: ReturnType<typeof setTimeout> | null = null;
   private longPressed = false;
 
-  protected colorsOf(sound: Sound) {
-    return layerColors(sound.layers);
+  constructor() {
+    // Un onglet demandé dans l'adresse (retour de l'atelier après un enregistrement) l'emporte
+    effect(() => {
+      const asked = this.askedTab();
+      if (asked && DEFAULT_TABS.includes(asked)) untracked(() => this.ui.listenTab.set(asked));
+    });
+    // Sur un écran étroit, la rangée d'onglets défile : l'onglet choisi doit rester visible
+    afterRenderEffect(() => {
+      const row = this.host.nativeElement.querySelector<HTMLElement>('.tabs');
+      const button = row?.querySelector<HTMLElement>(`#tab-${this.tab()}`);
+      if (!row || !button) return;
+      const r = row.getBoundingClientRect();
+      const b = button.getBoundingClientRect();
+      if (b.right > r.right) row.scrollLeft += b.right - r.right + 8;
+      else if (b.left < r.left) row.scrollLeft -= r.left - b.left + 8;
+    });
+    // Les cercles des autres onglets se préparent pendant les temps morts : changer d'onglet reste instantané
+    afterNextRender(() => {
+      const sounds = [...COLOR_SOUNDS, ...AMBIANCES, ...this.library.mine()];
+      warmTextures(sounds.flatMap((s) => layerColors(s.layers).map((p) => [{ ...p, weight: 1 }])));
+    });
   }
 
-  /** Même règle pour les mélanges : la taille suit le poids de leurs couleurs, un peu réduite. */
-  protected sizeOf(sound: Sound): number {
-    const parts = layerColors(sound.layers);
-    const total = parts.reduce((s, p) => s + p.weight, 0);
-    if (!total) return 110;
-    const size = parts.reduce((s, p) => s + COLOR_SIZE[p.color] * p.weight, 0) / total;
-    if (sound.kind === 'color') return Math.round(size);
-    return Math.round((sound.kind === 'ambiance' ? 0.96 : 0.9) * size);
+  /** Le premier onglet de l'ordre choisi qui contient quelque chose. */
+  private defaultTab(): ListenTab {
+    const order = this.store.tabs();
+    return (
+      order.find((t) => (t === 'favorites' ? this.library.favorites().length > 0 : t === 'mine' ? this.library.mine().length > 0 : true)) ??
+      'colors'
+    );
+  }
+
+  protected select(tab: ListenTab): void {
+    this.ui.listenTab.set(tab);
+  }
+
+  protected colorsOf(sound: Sound) {
+    return layerColors(sound.layers);
   }
 
   protected tap(sound: Sound): void {

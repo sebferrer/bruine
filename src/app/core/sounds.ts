@@ -1,180 +1,102 @@
-import { LayerSpec, NoiseColor } from '../../dsp/types';
+import { FilterMode, LayerSpec, NOISE_COLORS, NoiseColor } from '../../dsp/types';
 
-/** Tout ce qui s'affiche d'une couleur de bruit. */
+/**
+ * Le catalogue des sons. Les textes (noms, images, explications) sont dans les traductions
+ * (src/app/i18n) : ici, seulement ce qui ne dépend pas de la langue.
+ */
 export interface ColorInfo {
   id: NoiseColor;
-  name: string;
-  /** L'image qu'on en donne dans l'article et la conférence. */
-  image: string;
   /** Teinte du cercle. */
   hue: string;
   /** Exposant de la texture 2D (amplitude ∝ f^exposant) : le grain du cercle suit la couleur du bruit. */
   grain: number;
-  slope: string;
-  lesson: string;
 }
 
 export const COLORS: Record<NoiseColor, ColorInfo> = {
-  white: {
-    id: 'white',
-    name: 'blanc',
-    image: 'la télé qui neige',
-    hue: '#f1eee8',
-    grain: 0,
-    slope: '0 dB par octave',
-    lesson: 'bruit-blanc',
-  },
-  pink: {
-    id: 'pink',
-    name: 'rose',
-    image: 'la mer calme',
-    hue: '#f2a2b3',
-    grain: -0.95,
-    slope: '-3 dB par octave',
-    lesson: 'bruit-rose',
-  },
-  brown: {
-    id: 'brown',
-    name: 'brun',
-    image: 'un orage au loin',
-    hue: '#a9693f',
-    grain: -1.7,
-    slope: '-6 dB par octave',
-    lesson: 'autres-couleurs',
-  },
-  blue: {
-    id: 'blue',
-    name: 'bleu',
-    image: 'un jet de vapeur',
-    hue: '#4f86e3',
-    grain: 0.55,
-    slope: '+3 dB par octave',
-    lesson: 'autres-couleurs',
-  },
-  violet: {
-    id: 'violet',
-    name: 'violet',
-    image: 'un spray, tout près',
-    hue: '#8e64d6',
-    grain: 1.1,
-    slope: '+6 dB par octave',
-    lesson: 'autres-couleurs',
-  },
-  grey: {
-    id: 'grey',
-    name: 'gris',
-    image: 'un souffle bien égal',
-    hue: '#a9a8a4',
-    grain: -0.35,
-    slope: "suit la courbe de l'oreille",
-    lesson: 'autres-couleurs',
-  },
+  white: { id: 'white', hue: '#f1eee8', grain: 0 },
+  pink: { id: 'pink', hue: '#f2a2b3', grain: -0.95 },
+  brown: { id: 'brown', hue: '#a9693f', grain: -1.7 },
+  black: { id: 'black', hue: '#35302d', grain: -2.3 },
+  green: { id: 'green', hue: '#86b07e', grain: -0.7 },
+  grey: { id: 'grey', hue: '#a9a8a4', grain: -0.35 },
+  blue: { id: 'blue', hue: '#4f86e3', grain: 0.55 },
+  violet: { id: 'violet', hue: '#8e64d6', grain: 1.1 },
+  velvet: { id: 'velvet', hue: '#8f3d5e', grain: 0.25 },
 };
 
 /**
- * Couleur de tracé (spectres, ondes) pour une couleur de bruit. Le blanc prend la couleur du texte :
- * sa teinte crème disparaîtrait sur le fond clair.
+ * Couleur de tracé (spectres) pour une couleur de bruit. Le blanc prend la couleur du texte : sa teinte
+ * crème disparaîtrait sur le fond clair. Le noir, lui, disparaîtrait sur le fond sombre.
  */
 export function traceColor(color: NoiseColor): string {
-  return color === 'white' ? 'ink' : COLORS[color].hue;
+  return color === 'white' || color === 'black' ? 'ink' : COLORS[color].hue;
 }
 
-export interface VariantInfo {
-  id: string;
-  name: string;
-  detail: string;
-  lesson?: string;
-}
-
-/** Libellés des variantes, dans l'ordre d'affichage. Les identifiants sont ceux de src/dsp/catalog.ts. */
-export const VARIANTS: Record<NoiseColor, VariantInfo[]> = {
-  white: [
-    {
-      id: 'uniform',
-      name: 'Tirage uniforme',
-      detail: 'Chaque échantillon est tiré au hasard entre -1 et 1.',
-      lesson: 'bruit-blanc',
-    },
-    {
-      id: 'gauss',
-      name: 'Tirage gaussien',
-      detail: "Même couleur, autre répartition des valeurs. À l'oreille, aucune différence.",
-      lesson: 'bruit-blanc',
-    },
-  ],
-  pink: [
-    { id: 'kellet', name: 'Kellet, 7 filtres', detail: 'Des filtres simples dont la somme tient la pente à 0,05 dB près.', lesson: 'bruit-rose' },
-    { id: 'kellet-eco', name: 'Kellet, 3 filtres', detail: 'La version courte des mêmes filtres, à 0,5 dB près.', lesson: 'bruit-rose' },
-    {
-      id: 'voss',
-      name: 'Voss-McCartney',
-      detail: "16 rangées de hasard qui changent de moins en moins vite. Celui de l'article.",
-      lesson: 'voss-mccartney',
-    },
-    { id: 'fft', name: 'Mise en forme par FFT', detail: 'On dessine le spectre voulu, puis on revient dans le temps.', lesson: 'bruit-rose' },
-  ],
-  brown: [
-    { id: 'leaky', name: 'Intégrateur à fuite', detail: 'Une marche au hasard qui revient doucement vers le centre.', lesson: 'autres-couleurs' },
-    {
-      id: 'walk',
-      name: 'Marche bornée',
-      detail: "Celle de l'article. Elle colle parfois aux bornes, et ça s'entend.",
-      lesson: 'autres-couleurs',
-    },
-    { id: 'fft', name: 'Mise en forme par FFT', detail: 'Le spectre en 1/f² dessiné directement.', lesson: 'bruit-rose' },
-  ],
-  blue: [
-    { id: 'diff', name: 'Dérivée du rose', detail: 'La différence entre deux échantillons de rose qui se suivent.', lesson: 'autres-couleurs' },
-    { id: 'fft', name: 'Mise en forme par FFT', detail: 'Le spectre qui monte de 3 dB par octave, dessiné directement.' },
-  ],
-  violet: [
-    { id: 'diff', name: 'Dérivée du blanc', detail: 'La différence entre deux échantillons de blanc qui se suivent.', lesson: 'autres-couleurs' },
-    { id: 'fft', name: 'Mise en forme par FFT', detail: 'Le spectre qui monte de 6 dB par octave.' },
-  ],
-  grey: [
-    {
-      id: 'iso226',
-      name: 'Courbe ISO 226',
-      detail: "Le blanc corrigé par la courbe d'égale sonie à 40 phones.",
-      lesson: 'autres-couleurs',
-    },
-    { id: 'aweight', name: 'Pondération A inversée', detail: 'Une approximation plus ancienne de la même idée.' },
-  ],
+/** Variantes de chaque couleur, dans l'ordre d'affichage (identifiants de src/dsp/catalog.ts). */
+export const VARIANTS: Record<NoiseColor, string[]> = {
+  white: ['uniform', 'gauss'],
+  pink: ['kellet', 'kellet-eco', 'voss', 'fft'],
+  brown: ['leaky', 'walk', 'fft'],
+  black: ['fft'],
+  green: ['fft'],
+  grey: ['iso226', 'aweight'],
+  blue: ['diff', 'fft'],
+  violet: ['diff', 'fft'],
+  velvet: ['sparse', 'drops'],
 };
+
+export function defaultVariant(color: NoiseColor): string {
+  return VARIANTS[color][0];
+}
 
 export interface Sound {
   id: string;
-  name: string;
-  hint: string;
   kind: 'color' | 'ambiance' | 'mine';
   layers: LayerSpec[];
+  /** Pour une couleur : laquelle. */
+  color?: NoiseColor;
+  /** Pour un mélange à soi : le nom donné. */
+  name?: string;
 }
 
 function noise(id: string, color: NoiseColor, gain: number, extra: Partial<LayerSpec> = {}): LayerSpec {
-  return { id, source: { kind: 'noise', color, variant: defaultVariant(color) }, gain, ...extra };
+  const { source, ...rest } = extra;
+  return { id, source: source ?? { kind: 'noise', color, variant: defaultVariant(color) }, gain, ...rest };
 }
 
-export function defaultVariant(color: NoiseColor): string {
-  return VARIANTS[color][0].id;
+/** Une couche de gouttes de pluie (variante du velours), `density` gouttes par seconde. */
+function drops(id: string, density: number, gain: number, extra: Partial<LayerSpec> = {}): LayerSpec {
+  return noise(id, 'velvet', gain, { source: { kind: 'noise', color: 'velvet', variant: 'drops', velvetDensity: density }, ...extra });
 }
 
-const lp = (freq: number) => ({ on: true, freq });
-const hp = (freq: number) => ({ on: true, freq });
+const lp = (freq: number, mode?: FilterMode) => ({ on: true, freq, mode });
+const hp = (freq: number, mode?: FilterMode) => ({ on: true, freq, mode });
 
-export const COLOR_SOUNDS: Sound[] = (Object.keys(COLORS) as NoiseColor[]).map((c) => ({
+export const COLOR_SOUNDS: Sound[] = NOISE_COLORS.map((c) => ({
   id: `couleur-${c}`,
-  name: COLORS[c].name,
-  hint: COLORS[c].image,
   kind: 'color',
+  color: c,
   layers: [noise(`couleur-${c}`, c, 1)],
 }));
+
+/** Coupures du « duvet », trouvées en comparant le spectre du moteur à celui de la vidéo. */
+const DUVET_HP = 215;
+const DUVET_LP = 5200;
+const DUVET_TILT = -0.5;
 
 /** Ambiances prêtes à l'emploi : des mélanges de couches, comme on en ferait dans l'atelier. */
 export const AMBIANCES: Sound[] = [
   {
+    // Reproduit le « bruit blanc » d'une vidéo de 10 heures : en fait un bruit brun dont on a coupé l'extrême
+    // grave et adouci les aigus, à 12 dB par octave des deux côtés. Spectre mesuré : écart moyen de 0,8 dB.
+    id: 'duvet',
+    kind: 'ambiance',
+    layers: [
+      noise('duvet-brun', 'brown', 1, { highpass: hp(DUVET_HP, 'svf12'), lowpass: lp(DUVET_LP, 'svf12'), tilt: DUVET_TILT }),
+    ],
+  },
+  {
     id: 'bruine',
-    name: 'bruine',
-    hint: 'la pluie fine sur le toit',
     kind: 'ambiance',
     layers: [
       noise('bruine-rose', 'pink', 0.75, { highpass: hp(450), lowpass: lp(9000) }),
@@ -183,9 +105,22 @@ export const AMBIANCES: Sound[] = [
     ],
   },
   {
+    // Réglée sur deux enregistrements de pluie sur une vitre : même spectre (à 1 ou 2 dB près par octave),
+    // à peu près autant de gouttes qui ressortent du rideau (17 par seconde contre 12 à 14), et qui
+    // ressortent d'autant (7 dB en médiane, 14 au plus)
+    id: 'pluie',
+    kind: 'ambiance',
+    layers: [
+      // Le rideau de pluie : un souffle doux, qui varie à peine
+      noise('pluie-rideau', 'pink', 0.75, { highpass: hp(120, 'svf12'), lowpass: lp(3500, 'svf12'), swell: 0.15 }),
+      // Des milliers de petites gouttes sur la vitre, qu'on ne distingue pas une à une
+      drops('pluie-gouttes', 3000, 0.36, { lowpass: lp(5000, 'svf12') }),
+      // Et de temps en temps, une goutte plus grosse
+      drops('pluie-grosses', 15, 0.4),
+    ],
+  },
+  {
     id: 'cabine',
-    name: 'cabine',
-    hint: 'un long-courrier de nuit',
     kind: 'ambiance',
     layers: [
       noise('cabine-brun', 'brown', 0.95, { lowpass: lp(900), highpass: hp(28) }),
@@ -194,8 +129,6 @@ export const AMBIANCES: Sound[] = [
   },
   {
     id: 'ventilateur',
-    name: 'ventilateur',
-    hint: 'dans un coin de la chambre',
     kind: 'ambiance',
     layers: [
       noise('ventilo-rose', 'pink', 0.85, { highpass: hp(140), lowpass: lp(1700) }),
@@ -204,8 +137,6 @@ export const AMBIANCES: Sound[] = [
   },
   {
     id: 'ressac',
-    name: 'ressac',
-    hint: 'les vagues, de loin',
     kind: 'ambiance',
     layers: [
       noise('ressac-brun', 'brown', 0.9, { lowpass: lp(650), swell: 0.85 }),
@@ -214,8 +145,6 @@ export const AMBIANCES: Sound[] = [
   },
   {
     id: 'vent',
-    name: 'vent',
-    hint: 'dans les volets',
     kind: 'ambiance',
     layers: [
       noise('vent-rose', 'pink', 0.8, { highpass: hp(260), lowpass: lp(1400), swell: 0.9, tilt: -1 }),
@@ -224,8 +153,6 @@ export const AMBIANCES: Sound[] = [
   },
   {
     id: 'torrent',
-    name: 'torrent',
-    hint: "l'eau qui dévale",
     kind: 'ambiance',
     layers: [
       noise('torrent-blanc', 'white', 0.45, { highpass: hp(400), lowpass: lp(7000) }),
@@ -235,12 +162,11 @@ export const AMBIANCES: Sound[] = [
   },
   {
     id: 'orage',
-    name: 'orage',
-    hint: 'derrière les collines',
     kind: 'ambiance',
     layers: [
-      noise('orage-brun', 'brown', 1, { lowpass: lp(260), swell: 0.9 }),
-      noise('orage-rose', 'pink', 0.18, { lowpass: lp(800) }),
+      noise('orage-noir', 'black', 0.8, { swell: 0.9 }),
+      noise('orage-brun', 'brown', 0.5, { lowpass: lp(260), swell: 0.7 }),
+      noise('orage-rose', 'pink', 0.15, { lowpass: lp(800) }),
     ],
   },
 ];

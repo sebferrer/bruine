@@ -1,14 +1,18 @@
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { LayerSpec, NoiseColor } from '../../dsp/types';
+import { LibraryService } from '../core/library.service';
 import { Playable, PlayerService } from '../core/player.service';
 import { defaultVariant, Sound } from '../core/sounds';
-import { emptyDraft, StoreService } from '../core/store.service';
+import { emptyDraft, SavedMix, StoreService } from '../core/store.service';
+import { I18nService } from '../i18n/i18n.service';
 
 /** Le mélange en cours de fabrication dans l'atelier (gardé même si on quitte l'écran). */
 @Injectable({ providedIn: 'root' })
 export class AtelierService {
   private readonly store = inject(StoreService);
   private readonly player = inject(PlayerService);
+  private readonly library = inject(LibraryService);
+  private readonly i18n = inject(I18nService);
 
   readonly draft = this.store.draft;
   readonly layers = computed(() => this.draft().layers);
@@ -29,7 +33,7 @@ export class AtelierService {
 
   readonly playable = computed<Playable>(() => ({
     id: 'atelier',
-    title: this.draft().name.trim() || 'mélange sans nom',
+    title: this.draft().name.trim() || this.i18n.t('player.untitled'),
     kind: 'atelier',
     layers: this.layers().map((l) => ({ ...l, id: `atelier/${l.id}` })),
     master: { gain: 1 },
@@ -44,8 +48,8 @@ export class AtelierService {
   }
 
   /**
-   * Dans l'atelier, ce qu'on règle doit s'entendre : si un autre son joue (un son de l'écran Écouter, une
-   * leçon), le mélange de l'atelier prend sa place dès la première modification.
+   * Dans l'atelier, ce qu'on règle doit s'entendre : si un autre son joue (un son de l'écran Écouter), le
+   * mélange de l'atelier prend sa place dès la première modification.
    */
   private takeOver(): void {
     if (!this.player.isCurrent('atelier') && this.player.playing() && this.layers().length) this.play();
@@ -58,6 +62,10 @@ export class AtelierService {
     return `c${i}`;
   }
 
+  private defaultName(): string {
+    return this.i18n.t('atelier.defaultName', { n: this.store.mixes().length + 1 });
+  }
+
   addLayer(color: NoiseColor): void {
     const layer: LayerSpec = {
       id: this.nextId(),
@@ -65,7 +73,7 @@ export class AtelierService {
       gain: this.layers().length ? 0.6 : 0.9,
     };
     // Un mélange qui commence prend un nom provisoire, qu'on peut changer
-    const name = this.draft().name.trim() ? this.draft().name : `mélange ${this.store.mixes().length + 1}`;
+    const name = this.draft().name.trim() ? this.draft().name : this.defaultName();
     this.draft.update((d) => ({ ...d, name, layers: [...d.layers, layer] }));
     // Ajouter une couche, c'est vouloir l'entendre
     if (!this.player.isPlaying('atelier')) this.play();
@@ -108,29 +116,31 @@ export class AtelierService {
   }
 
   /** Reprend un son de l'écran Écouter. Un mélange à soi se modifie ; le reste se copie. */
-  loadFrom(sound: Sound, mixId: string | null): void {
+  loadFrom(sound: Sound, mixId: string | null, label: string): void {
     this.draft.set({
       mixId,
-      name: mixId ? sound.name : `${sound.name} bis`,
+      name: mixId ? label : this.defaultName(),
       layers: sound.layers.map((l, i) => ({ ...structuredClone(l), id: `c${i + 1}` })),
     });
     this.takeOver();
   }
 
-  /** Reçoit un exemple d'une leçon (« Envoyer à l'atelier »). */
-  loadLayers(name: string, layers: LayerSpec[]): void {
-    this.draft.set({
-      mixId: null,
-      name,
-      layers: layers.map((l, i) => ({ ...structuredClone(l), id: `c${i + 1}`, seed: undefined })),
-    });
-    this.takeOver();
-  }
-
-  save(): void {
+  /**
+   * Enregistre le mélange, le range dans « Mes mélanges » et vide l'atelier pour le suivant. Si le mélange
+   * jouait, il continue de jouer, sous son nom, comme n'importe quel son de l'écran Écouter.
+   */
+  save(): SavedMix {
     const d = this.draft();
-    const name = d.name.trim() || `mélange ${this.store.mixes().length + 1}`;
+    const name = d.name.trim() || this.defaultName();
+    const wasPlaying = this.player.isPlaying('atelier');
     const mix = this.store.saveMix(name, d.layers, d.mixId);
-    this.draft.set({ mixId: mix.id, name, layers: d.layers });
+    this.draft.set(emptyDraft());
+    const sound = this.library.find(`mix-${mix.id}`);
+    if (sound) {
+      this.store.lastSoundId.set(sound.id);
+      if (wasPlaying) void this.player.play(this.library.playable(sound));
+      else if (this.player.isCurrent('atelier')) this.player.current.set(this.library.playable(sound));
+    }
+    return mix;
   }
 }

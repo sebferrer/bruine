@@ -6,6 +6,8 @@ export interface PlaybackState {
   playing: boolean;
   /** Heure de fin de la minuterie (ms depuis epoch), ou null. */
   endsAt?: number | null;
+  /** Libellés de la notification, dans la langue de l'appli. `stopsAt` contient « {time} ». */
+  labels?: { play: string; pause: string; stop: string; paused: string; stopsAt: string };
 }
 
 export type PlaybackAction = 'play' | 'pause' | 'stop';

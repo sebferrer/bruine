@@ -5,7 +5,9 @@ import {
   KelletEconomy,
   KelletRefined,
   LeakyBrown,
+  RainDrops,
   SpectralNoise,
+  VelvetNoise,
   VossMcCartney,
   WhiteGauss,
   WhiteUniform,
@@ -77,6 +79,26 @@ export const CATALOG: Record<NoiseColor, ColorDef> = {
     variants: [
       { id: 'diff', create: (rng) => new Differentiator(new WhiteUniform(rng)), norm: 0.06611 },
       { id: 'fft', create: (rng, sr) => new SpectralNoise(rng, sr, shapes.violet), norm: 0.05394 },
+    ],
+  },
+  black: {
+    id: 'black',
+    defaultVariant: 'fft',
+    variants: [{ id: 'fft', create: (rng, sr) => new SpectralNoise(rng, sr, shapes.black), norm: 0.1785 }],
+  },
+  green: {
+    id: 'green',
+    defaultVariant: 'fft',
+    variants: [{ id: 'fft', create: (rng, sr) => new SpectralNoise(rng, sr, shapes.green), norm: 0.07919 }],
+  },
+  velvet: {
+    id: 'velvet',
+    defaultVariant: 'sparse',
+    // La sonie dépend de la densité (nombre d'impulsions) : la couche la compense en temps réel
+    variants: [
+      { id: 'sparse', create: (rng, sr) => new VelvetNoise(rng, sr), norm: 0.2711 },
+      // Chaque impulsion devient une goutte sur une vitre (stéréo : chaque goutte a sa place)
+      { id: 'drops', create: (rng, sr) => new RainDrops(rng, sr), norm: 0.854 },
     ],
   },
   grey: {

@@ -240,6 +240,333 @@ export class BoundedWalk implements Generator {
   }
 }
 
+/**
+ * Bruit velours : une impulsion de signe aléatoire par case de temps, à une position aléatoire dans la
+ * case. Spectre plat comme le blanc, mais beaucoup plus doux à l'oreille quand la densité est haute ;
+ * à faible densité, on entend des gouttes ou des crépitements.
+ */
+export class VelvetNoise implements Generator {
+  private period = 1;
+  private pos = 0;
+  private next = 0;
+  private sign = 1;
+  private density = 2000;
+
+  constructor(private readonly rng: Rng, private readonly sampleRate: number) {
+    this.setDensity(2000);
+    this.plan();
+  }
+
+  setDensity(perSecond: number): void {
+    const d = Math.min(20000, Math.max(20, perSecond));
+    if (d === this.density && this.period > 1) return;
+    this.density = d;
+    this.period = Math.max(2, Math.round(this.sampleRate / d));
+  }
+
+  private plan(): void {
+    this.next = Math.floor(this.rng.unit() * this.period);
+    this.sign = this.rng.unit() < 0.5 ? -1 : 1;
+  }
+
+  fill(out: Float32Array, n: number): void {
+    for (let i = 0; i < n; i++) {
+      out[i] = this.pos === this.next ? this.sign : 0;
+      if (++this.pos >= this.period) {
+        this.pos = 0;
+        this.plan();
+      }
+    }
+  }
+}
+
+/** Un générateur qui fabrique directement ses deux canaux : des sons placés dans l'espace. */
+export interface StereoGenerator {
+  fillStereo(left: Float32Array, right: Float32Array, n: number): void;
+  /**
+   * Largeur, comme pour les bruits : 0 = la même chose dans les deux oreilles, au centre ; 1 = des sons
+   * décorrélés, étalés de gauche à droite.
+   */
+  setSpread(spread: number): void;
+}
+
+export function isStereo(gen: Generator): gen is Generator & StereoGenerator {
+  return typeof (gen as Partial<StereoGenerator>).fillStereo === 'function';
+}
+
+/** Nombre maximal de vibrations de vitre (grosses gouttes) en même temps. */
+const THUMP_VOICES = 16;
+
+/** Réglages des gouttes, mesurés sur des enregistrements de pluie sur une vitre. */
+const DROP = {
+  /** Écart de niveau entre la plus petite et la plus grosse goutte. */
+  rangeDb: 20,
+  /** Fréquences de résonance, de la plus grosse à la plus petite goutte. */
+  fLow: 500,
+  fHigh: 4000,
+  /** Nombre de résonances partagées entre fLow et fHigh (une goutte se place entre deux voisines). */
+  bands: 8,
+  /** Sélectivité des résonances : large, un « tic » plutôt qu'un bip. */
+  q: 2,
+  /** Durée de l'impact (constante de temps), en ms : environ 3 ms à -10 dB, comme une vraie goutte. */
+  tauMin: 0.4,
+  tauSize: 1.2,
+  tauRandom: 0.5,
+  /** Durées d'impact tenues par chaque bande (ms) : une goutte se place entre deux voisines. */
+  taus: [0.5, 0.85, 1.35, 2.1],
+  /** Écart maximal de place gauche-droite (en angle de panoramique, π/4 = un côté entier). */
+  pan: Math.PI / 10,
+};
+
+/**
+ * Gouttes de pluie sur une vitre.
+ * - Chaque goutte est un petit coup de bruit qui s'éteint en quelques millisecondes, coloré par une
+ *   résonance large : un « tic », pas un bip.
+ * - Les gouttes arrivent au hasard (processus de Poisson), jamais à intervalles réguliers : c'est la
+ *   régularité qui donne un grésillement électronique.
+ * - Beaucoup de petites gouttes, peu de grosses. Une grosse goutte sonne plus fort, plus grave, plus
+ *   longtemps, et fait à peine vibrer la vitre.
+ * - Chaque oreille reçoit son propre bruit, comme avec deux micros : les gouttes sont placées dans
+ *   l'espace sans sonner « dans la tête ».
+ *
+ * Pour ménager la batterie, rien n'est calculé goutte par goutte. Chaque résonance tient quelques
+ * enveloppes qui décroissent chacune à son rythme ; une nouvelle goutte s'y ajoute, puis s'éteint toute
+ * seule. Le coût ne dépend pas du nombre de gouttes, et une résonance sans rien à faire ne calcule rien.
+ * Tout l'état tient dans des tableaux préalloués : aucune allocation pendant le rendu.
+ */
+export class RainDrops implements Generator, StereoGenerator {
+  private readonly bands = DROP.bands;
+  private readonly classes = DROP.taus.length;
+  // Enveloppes : [bande × durée], gauche et droite, et leur décroissance par échantillon
+  private readonly envL: Float64Array;
+  private readonly envR: Float64Array;
+  private readonly fall: Float64Array;
+  private readonly logTaus: number[];
+  // Résonances (passe-bande, b1 = 0, b2 = -b0), un état par oreille
+  private readonly b0 = new Float64Array(DROP.bands);
+  private readonly a1 = new Float64Array(DROP.bands);
+  private readonly a2 = new Float64Array(DROP.bands);
+  private readonly xl1 = new Float64Array(DROP.bands);
+  private readonly xl2 = new Float64Array(DROP.bands);
+  private readonly yl1 = new Float64Array(DROP.bands);
+  private readonly yl2 = new Float64Array(DROP.bands);
+  private readonly xr1 = new Float64Array(DROP.bands);
+  private readonly xr2 = new Float64Array(DROP.bands);
+  private readonly yr1 = new Float64Array(DROP.bands);
+  private readonly yr2 = new Float64Array(DROP.bands);
+  /** Une résonance dort quand ses enveloppes et son état sont éteints. */
+  private readonly awake = new Uint8Array(DROP.bands);
+  // Vibrations de vitre : sinusoïdes amorties lancées par une impulsion
+  private thumps = 0;
+  private readonly c1 = new Float64Array(THUMP_VOICES);
+  private readonly c2 = new Float64Array(THUMP_VOICES);
+  private readonly kick = new Float64Array(THUMP_VOICES);
+  private readonly z1 = new Float64Array(THUMP_VOICES);
+  private readonly z2 = new Float64Array(THUMP_VOICES);
+  private readonly tl = new Float64Array(THUMP_VOICES);
+  private readonly tr = new Float64Array(THUMP_VOICES);
+  private readonly tlife = new Int32Array(THUMP_VOICES);
+  private density = 2000;
+  /** Mélange des deux bruits d'excitation : corrélation gauche-droite = 1 - largeur. */
+  private spread = 1;
+  private mid = Math.SQRT1_2;
+  private side = Math.SQRT1_2;
+  private wait: number;
+  private readonly scratchL = new Float32Array(128);
+  private readonly scratchR = new Float32Array(128);
+
+  constructor(private readonly rng: Rng, private readonly sampleRate: number) {
+    for (let b = 0; b < this.bands; b++) {
+      const fc = DROP.fLow * Math.pow(DROP.fHigh / DROP.fLow, b / (this.bands - 1));
+      const w0 = (2 * Math.PI * fc) / sampleRate;
+      const alpha = Math.sin(w0) / (2 * DROP.q);
+      const norm = 1 / (1 + alpha);
+      this.b0[b] = alpha * norm;
+      this.a1[b] = -2 * Math.cos(w0) * norm;
+      this.a2[b] = (1 - alpha) * norm;
+    }
+    this.envL = new Float64Array(this.bands * this.classes);
+    this.envR = new Float64Array(this.bands * this.classes);
+    this.fall = Float64Array.from(DROP.taus, (t) => Math.exp(-1 / ((t / 1000) * sampleRate)));
+    this.logTaus = DROP.taus.map((t) => Math.log(t));
+    this.wait = this.interval();
+  }
+
+  /** Gouttes par seconde, en moyenne. */
+  setDensity(perSecond: number): void {
+    this.density = Math.min(20000, Math.max(5, perSecond));
+  }
+
+  setSpread(spread: number): void {
+    this.spread = Math.min(1, Math.max(0, spread));
+    this.side = Math.sqrt(this.spread / 2);
+    this.mid = Math.sqrt(1 - this.spread / 2);
+  }
+
+  /** Temps jusqu'à la prochaine goutte, en échantillons : une loi exponentielle (processus de Poisson). */
+  private interval(): number {
+    return (-Math.log(1 - this.rng.unit()) * this.sampleRate) / this.density;
+  }
+
+  private spawn(): void {
+    const rng = this.rng;
+    // Taille entre 0 et 1, surtout petite
+    const size = rng.unit() * rng.unit();
+    const amp = Math.pow(10, (DROP.rangeDb * (size - 1)) / 20);
+    // Place dans l'espace, à puissance constante
+    const angle = Math.PI / 4 + this.spread * DROP.pan * (2 * rng.unit() - 1);
+    const gl = Math.cos(angle) * Math.SQRT2;
+    const gr = Math.sin(angle) * Math.SQRT2;
+
+    // Plus grosse, plus grave : une place entre deux résonances voisines
+    const pos = (0.6 * rng.unit() + 0.4 * (1 - size)) * (this.bands - 1);
+    const b = Math.min(this.bands - 2, Math.floor(pos));
+    const bf = pos - b;
+    // Plus grosse, plus longue : une place entre deux durées voisines
+    const tau = DROP.tauMin + DROP.tauSize * size + DROP.tauRandom * rng.unit();
+    const lt = Math.log(tau);
+    const taus = this.logTaus;
+    let c = 0;
+    while (c < this.classes - 2 && lt > taus[c + 1]) c++;
+    const cf = Math.min(1, Math.max(0, (lt - taus[c]) / (taus[c + 1] - taus[c])));
+
+    const C = this.classes;
+    const wb0 = Math.sqrt(1 - bf);
+    const wb1 = Math.sqrt(bf);
+    const i00 = b * C + c;
+    const i10 = (b + 1) * C + c;
+    const l0 = amp * gl;
+    const r0 = amp * gr;
+    this.envL[i00] += l0 * wb0 * (1 - cf);
+    this.envL[i00 + 1] += l0 * wb0 * cf;
+    this.envL[i10] += l0 * wb1 * (1 - cf);
+    this.envL[i10 + 1] += l0 * wb1 * cf;
+    this.envR[i00] += r0 * wb0 * (1 - cf);
+    this.envR[i00 + 1] += r0 * wb0 * cf;
+    this.envR[i10] += r0 * wb1 * (1 - cf);
+    this.envR[i10 + 1] += r0 * wb1 * cf;
+    this.awake[b] = 1;
+    this.awake[b + 1] = 1;
+
+    // Les plus grosses gouttes font à peine vibrer la vitre, entre 280 et 750 Hz
+    if (size > 0.6) {
+      let v = this.thumps;
+      if (v === THUMP_VOICES) {
+        v = 0;
+        for (let k = 1; k < THUMP_VOICES; k++) if (this.tlife[k] < this.tlife[v]) v = k;
+      } else {
+        this.thumps++;
+      }
+      const sr = this.sampleRate;
+      const fb = 280 + 470 * rng.unit();
+      const tb = (2 + 3 * rng.unit()) / 1000;
+      const r = Math.exp(-1 / (tb * sr));
+      const th = (2 * Math.PI * fb) / sr;
+      this.c1[v] = 2 * r * Math.cos(th);
+      this.c2[v] = -r * r;
+      // Une impulsion a·sin(θ) donne une sinusoïde amortie d'amplitude a
+      this.kick[v] = amp * 0.1 * ((size - 0.6) / 0.4) * Math.sin(th);
+      this.z1[v] = this.z2[v] = 0;
+      this.tl[v] = gl;
+      this.tr[v] = gr;
+      this.tlife[v] = Math.ceil(6.9 * tb * sr) + 1;
+    }
+  }
+
+  /** Libère une vibration finie : la dernière prend sa place. */
+  private releaseThump(k: number): void {
+    const last = --this.thumps;
+    if (k === last) return;
+    this.c1[k] = this.c1[last];
+    this.c2[k] = this.c2[last];
+    this.kick[k] = this.kick[last];
+    this.z1[k] = this.z1[last];
+    this.z2[k] = this.z2[last];
+    this.tl[k] = this.tl[last];
+    this.tr[k] = this.tr[last];
+    this.tlife[k] = this.tlife[last];
+  }
+
+  fillStereo(left: Float32Array, right: Float32Array, n: number): void {
+    const { rng, envL, envR, fall, b0, a1, a2, xl1, xl2, yl1, yl2, xr1, xr2, yr1, yr2, awake, bands, classes } = this;
+    const { c1, c2, kick, z1, z2, tl, tr, tlife } = this;
+    for (let i = 0; i < n; i++) {
+      this.wait -= 1;
+      while (this.wait <= 0) {
+        this.spawn();
+        this.wait += this.interval();
+      }
+      // Un bruit par oreille (corrélés selon la largeur), modulé par les enveloppes de chaque résonance
+      const n1 = rng.uniform();
+      const n2 = rng.uniform();
+      const nl = this.mid * n1 + this.side * n2;
+      const nr = this.mid * n1 - this.side * n2;
+      let l = 0;
+      let r = 0;
+      for (let b = 0; b < bands; b++) {
+        if (!awake[b]) continue;
+        let gL = 0;
+        let gR = 0;
+        const base = b * classes;
+        for (let c = 0; c < classes; c++) {
+          const el = envL[base + c];
+          const er = envR[base + c];
+          gL += el;
+          gR += er;
+          envL[base + c] = el * fall[c];
+          envR[base + c] = er * fall[c];
+        }
+        const xl = gL * nl;
+        const yl = b0[b] * (xl - xl2[b]) - a1[b] * yl1[b] - a2[b] * yl2[b];
+        xl2[b] = xl1[b];
+        xl1[b] = xl;
+        yl2[b] = yl1[b];
+        yl1[b] = yl;
+        const xr = gR * nr;
+        const yr = b0[b] * (xr - xr2[b]) - a1[b] * yr1[b] - a2[b] * yr2[b];
+        xr2[b] = xr1[b];
+        xr1[b] = xr;
+        yr2[b] = yr1[b];
+        yr1[b] = yr;
+        l += yl;
+        r += yr;
+        // Enveloppes et résonance éteintes (sous -140 dB) : la bande s'endort, tout remis à zéro
+        if (gL + gR < 1e-7 && Math.abs(yl) + Math.abs(yr) + Math.abs(yl2[b]) + Math.abs(yr2[b]) < 1e-7) {
+          awake[b] = 0;
+          for (let c = 0; c < classes; c++) envL[base + c] = envR[base + c] = 0;
+          xl1[b] = xl2[b] = yl1[b] = yl2[b] = 0;
+          xr1[b] = xr2[b] = yr1[b] = yr2[b] = 0;
+        }
+      }
+      let k = 0;
+      while (k < this.thumps) {
+        const z = kick[k] + c1[k] * z1[k] + c2[k] * z2[k];
+        kick[k] = 0;
+        z2[k] = z1[k];
+        z1[k] = z;
+        l += z * tl[k];
+        r += z * tr[k];
+        if (--tlife[k] <= 0) {
+          this.releaseThump(k);
+          continue;
+        }
+        k++;
+      }
+      left[i] = l;
+      right[i] = r;
+    }
+  }
+
+  /** Version mono (outil de calibrage) : la somme des deux canaux. */
+  fill(out: Float32Array, n: number): void {
+    for (let done = 0; done < n; done += 128) {
+      const m = Math.min(128, n - done);
+      this.fillStereo(this.scratchL, this.scratchR, m);
+      for (let i = 0; i < m; i++) out[done + i] = (this.scratchL[i] + this.scratchR[i]) * Math.SQRT1_2;
+    }
+  }
+}
+
 /** Dérivée discrète d'un autre générateur : +6 dB/octave. Blanc dérivé = violet, rose dérivé = bleu. */
 export class Differentiator implements Generator {
   private last = 0;

@@ -18,6 +18,24 @@ export const shapes = {
   brown: (f: number) => (f <= 0 ? 0 : lowRolloff(f, 1 / Math.max(f, LOW_CORNER))),
   blue: (f: number) => (f <= 0 ? 0 : Math.sqrt(f)),
   violet: (f: number) => (f <= 0 ? 0 : f),
+  /**
+   * Vert, au sens de Wisniewski (« le bruit de fond du monde ») : un rose avec plus d'énergie
+   * vers 500 Hz. Bosse de +9 dB, large d'environ une octave de part et d'autre.
+   */
+  green: (f: number) => {
+    if (f <= 0) return 0;
+    const octaves = Math.log2(Math.max(f, LOW_CORNER) / 500);
+    return lowRolloff(f, dbToGain(9 * Math.exp(-(octaves * octaves) / 2)) / Math.sqrt(Math.max(f, LOW_CORNER)));
+  },
+  /**
+   * Noir, au sens « 1/f^β avec β > 2 » : ici 1/f³ (−9 dB par octave), un grondement plus sourd que le
+   * brun. Coupé sous 25 Hz, sinon toute l'énergie partirait dans l'inaudible.
+   */
+  black: (f: number) => {
+    if (f <= 0) return 0;
+    const g = Math.pow(Math.max(f, 25), -1.5);
+    return f >= 25 ? g : g * Math.pow(f / 25, 2);
+  },
   greyIso226: (f: number) => (f <= 0 ? 0 : lowRolloff(f, dbToGain(greyGainIso226(Math.max(f, LOW_CORNER))))),
   greyAWeighting: (f: number) =>
     f <= 0 ? 0 : lowRolloff(f, dbToGain(highTaper(f, clampGrey(-aWeightingDb(Math.min(Math.max(f, LOW_CORNER), TAPER_START)))))),

@@ -4,6 +4,8 @@ import {
   Engine,
   EngineEvent,
   equalLoudnessDb,
+  FILTER_MODES,
+  FilterMode,
   findVariant,
   Generator,
   kWeightedLoudness,
@@ -53,7 +55,7 @@ function renderEngine(engine: Engine, frames: number, blockSizes: number[] | num
   return [left, right];
 }
 
-const EXPECTED_SLOPE: Record<Exclude<NoiseColor, 'grey'>, number> = {
+const EXPECTED_SLOPE: Record<'white' | 'pink' | 'brown' | 'blue' | 'violet', number> = {
   white: 0,
   pink: -3,
   brown: -6,
@@ -137,12 +139,13 @@ test('Voss-McCartney : couper les rangées lentes retire des graves', () => {
 /** Une scène qui sollicite tout : variantes, filtres lissés, pente, houle, largeur, inversion. */
 function busyScene(): Scene {
   const layers: LayerSpec[] = [
-    { id: 'a', source: { kind: 'noise', color: 'pink', variant: 'voss' }, gain: 0.8, lowpass: { on: true, freq: 3000 } },
-    { id: 'b', source: { kind: 'noise', color: 'brown', variant: 'leaky' }, gain: 0.6, highpass: { on: true, freq: 60 }, swell: 0.7 },
+    { id: 'a', source: { kind: 'noise', color: 'pink', variant: 'voss' }, gain: 0.8, lowpass: { on: true, freq: 3000, mode: 'svf12' } },
+    { id: 'b', source: { kind: 'noise', color: 'brown', variant: 'leaky' }, gain: 0.6, highpass: { on: true, freq: 60, mode: 'onepole' }, swell: 0.7 },
     { id: 'c', source: { kind: 'noise', color: 'grey', variant: 'iso226' }, gain: 0.4, tilt: -1.5, width: 0.3 },
     { id: 'd', source: { kind: 'noise', color: 'white', variant: 'gauss' }, gain: 0.3, invert: true, hold: 8000 },
     { id: 'e', source: { kind: 'noise', color: 'blue', variant: 'fft' }, gain: 0.3, lowpass: { on: true, freq: 900, mode: 'onepole' } },
     { id: 'f', source: { kind: 'tone', freq: 440 }, gain: 0.2 },
+    { id: 'g', source: { kind: 'noise', color: 'velvet', variant: 'drops', velvetDensity: 500 }, gain: 0.5, width: 0.6, highpass: { on: true, freq: 300, mode: 'svf12' } },
   ];
   return { layers, master: { gain: 0.9, lowpass: { on: true, freq: 12000 }, highpass: { on: true, freq: 30 } } };
 }
@@ -260,4 +263,167 @@ test('deux couches de même graine, dont une inversée, s\'annulent', () => {
   e.play(10);
   const [l] = renderEngine(e, SR, 128);
   expect(peak(l)).toBeLessThan(1e-6);
+});
+
+test.describe('couleurs supplémentaires (Wikipédia, « Colors of noise »)', () => {
+  test('noir : 1/f³, environ -9 dB par octave', () => {
+    const signal = renderGenerator(findVariant('black', 'fft').create(new Rng(12), SR), 30);
+    const slope = spectralSlope(welch(signal, 8192), SR, 50, 5000);
+    expect(Math.abs(slope + 9), `${slope.toFixed(2)} dB/oct`).toBeLessThan(0.7);
+  });
+
+  test('vert : un rose avec une bosse vers 500 Hz', () => {
+    const psd = welch(renderGenerator(findVariant('green', 'fft').create(new Rng(13), SR), 20), 8192);
+    const pinkPsd = welch(renderGenerator(findVariant('pink', 'fft').create(new Rng(13), SR), 20), 8192);
+    const band = (p: Float64Array, f: number) => {
+      const k = Math.round((f / SR) * 8192);
+      let s = 0;
+      for (let i = k - 10; i <= k + 10; i++) s += p[i];
+      return 10 * Math.log10(s);
+    };
+    // Par rapport au rose, 500 Hz ressort nettement plus que 4 kHz
+    const lift500 = band(psd, 500) - band(pinkPsd, 500);
+    const lift4k = band(psd, 4000) - band(pinkPsd, 4000);
+    expect(lift500 - lift4k).toBeGreaterThan(6);
+  });
+
+  test('velours : spectre plat, et même sonie quelle que soit la densité', () => {
+    const signal = renderGenerator(findVariant('velvet', 'sparse').create(new Rng(14), SR), 30);
+    const slope = spectralSlope(welch(signal, 8192), SR, 50, 10000);
+    expect(Math.abs(slope), `${slope.toFixed(2)} dB/oct`).toBeLessThan(0.5);
+    const loudnessAt = (density: number) => {
+      const e = new Engine(SR, 4);
+      e.setScene({
+        layers: [{ id: 'v', source: { kind: 'noise', color: 'velvet', variant: 'sparse', velvetDensity: density }, gain: 1 }],
+        master: { gain: 1 },
+      });
+      e.play(1);
+      return kWeightedLoudness(renderEngine(e, SR * 10, 128)[0]);
+    };
+    expect(Math.abs(loudnessAt(300) - loudnessAt(2000))).toBeLessThan(1.5);
+  });
+});
+
+test.describe('pente des filtres : nette (24 dB/octave), moyenne (12), progressive (6)', () => {
+  const EXPECTED: Record<FilterMode, number> = { svf: 24, svf12: 12, onepole: 6 };
+  const whiteThrough = (filter: Partial<LayerSpec>) => {
+    const e = new Engine(SR, 5);
+    e.setScene({ layers: [{ id: 'w', source: { kind: 'noise', color: 'white', variant: 'uniform' }, gain: 1, ...filter }], master: { gain: 1 } });
+    e.play(1);
+    return welch(renderEngine(e, SR * 10, 128)[0], 8192);
+  };
+  for (const mode of FILTER_MODES) {
+    test(`${mode} : ${EXPECTED[mode]} dB par octave, en passe-bas comme en passe-haut`, () => {
+      // Bien au-delà de la coupure, la pente du spectre est celle du filtre
+      const low = spectralSlope(whiteThrough({ lowpass: { on: true, freq: 300, mode } }), SR, 1500, 6000);
+      const high = spectralSlope(whiteThrough({ highpass: { on: true, freq: 3000, mode } }), SR, 250, 1000);
+      expect(Math.abs(low + EXPECTED[mode]), `passe-bas : ${low.toFixed(2)} dB/oct`).toBeLessThan(1.5);
+      expect(Math.abs(high - EXPECTED[mode]), `passe-haut : ${high.toFixed(2)} dB/oct`).toBeLessThan(1.5);
+    });
+  }
+});
+
+test("changer la pente d'un filtre en cours de lecture ne fait pas de clic", () => {
+  // Un passe-bas très bas donne un signal lisse : la moindre remise à zéro d'un filtre ferait un saut
+  const scene = (mode: FilterMode): Scene => ({
+    layers: [{ id: 'w', source: { kind: 'noise', color: 'white', variant: 'uniform' }, gain: 1, lowpass: { on: true, freq: 150, mode } }],
+    master: { gain: 1 },
+  });
+  const jump = (x: Float32Array) => {
+    let m = 0;
+    for (let i = 1; i < x.length; i++) m = Math.max(m, Math.abs(x[i] - x[i - 1]));
+    return m;
+  };
+  const e = new Engine(SR, 6);
+  e.setScene(scene('svf'));
+  e.play(1);
+  let [before] = renderEngine(e, SR, 128);
+  for (const next of ['svf12', 'onepole', 'svf'] as FilterMode[]) {
+    e.setScene(scene(next));
+    const [after] = renderEngine(e, SR / 2, 128);
+    // Pendant le fondu, on entend l'ancien filtre puis le nouveau : la référence est le plus rugueux des deux
+    const steady = Math.max(jump(before.subarray(before.length / 2)), jump(after.subarray(SR / 5)));
+    // Le dernier échantillon d'avant compte : c'est là qu'une remise à zéro ferait son saut
+    const across = Float32Array.of(before[before.length - 1], ...after.subarray(0, SR / 10));
+    expect(jump(across), `vers ${next}`).toBeLessThan(2 * steady);
+    before = after;
+  }
+});
+
+test('changer de pente et jouer des gouttes : le rendu ne dépend toujours pas de la taille des blocs', () => {
+  const scene = (mode: FilterMode): Scene => ({
+    layers: [
+      { id: 'g', source: { kind: 'noise', color: 'velvet', variant: 'drops', velvetDensity: 800 }, gain: 0.8, width: 0.7, lowpass: { on: true, freq: 5000, mode } },
+      { id: 'p', source: { kind: 'noise', color: 'pink', variant: 'kellet' }, gain: 0.5, highpass: { on: true, freq: 200, mode } },
+    ],
+    master: { gain: 1 },
+  });
+  const run = (blocks: number[] | number) => {
+    const e = new Engine(SR, 21);
+    e.setScene(scene('svf'));
+    e.play(50);
+    const [a] = renderEngine(e, SR, blocks);
+    e.setScene(scene('svf12'));
+    const [b] = renderEngine(e, SR / 2, blocks);
+    e.setScene(scene('onepole'));
+    const [c] = renderEngine(e, SR / 2, blocks);
+    return [...a, ...b, ...c];
+  };
+  const ref = run(128);
+  const odd = run([1, 7, 128, 333, 5, 1024, 64, 31]);
+  expect(peak(Float32Array.from(ref))).toBeGreaterThan(0.01);
+  expect(odd.findIndex((v, i) => v !== ref[i])).toBe(-1);
+});
+
+test.describe('gouttes de pluie', () => {
+  const render = (variant: string, density: number, width = 1) => {
+    const e = new Engine(SR, 8);
+    e.setScene({ layers: [{ id: 'g', source: { kind: 'noise', color: 'velvet', variant, velvetDensity: density }, gain: 1, width }], master: { gain: 1 } });
+    e.play(1);
+    return renderEngine(e, SR * 20, 128);
+  };
+  /** Énergie par fenêtre de 50 ms. */
+  const windows = (x: Float32Array) => {
+    const out: number[] = [];
+    for (let i = 0; i + 2400 <= x.length; i += 2400) {
+      let s = 0;
+      for (let j = i; j < i + 2400; j++) s += x[j] * x[j];
+      out.push(s);
+    }
+    return out;
+  };
+  const cv = (v: number[]) => {
+    const m = v.reduce((a, b) => a + b, 0) / v.length;
+    return Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / v.length) / m;
+  };
+
+  test("elles tombent au hasard et pas toutes pareilles, contrairement aux impulsions régulières du velours", () => {
+    const [drops] = render('drops', 300);
+    const [sparse] = render('sparse', 300);
+    // Impulsions éparses : une par case de temps, toutes de même force, donc une énergie presque constante
+    expect(cv(windows(drops))).toBeGreaterThan(3 * cv(windows(sparse)));
+  });
+
+  test('chacune a sa place entre la gauche et la droite ; à largeur nulle, tout est au centre', () => {
+    const balance = (l: Float32Array, r: Float32Array) => {
+      const wl = windows(l);
+      const wr = windows(r);
+      // Les fenêtres sans goutte ne disent rien de la place des gouttes
+      const d = wl.flatMap((v, i) => (v > 1e-12 && wr[i] > 1e-12 ? [10 * Math.log10(v / wr[i])] : []));
+      const m = d.reduce((a, b) => a + b, 0) / d.length;
+      return Math.sqrt(d.reduce((a, b) => a + (b - m) ** 2, 0) / d.length);
+    };
+    const [l, r] = render('drops', 60, 1);
+    expect(balance(l, r)).toBeGreaterThan(2);
+    const [cl, cr] = render('drops', 60, 0);
+    expect(balance(cl, cr)).toBeLessThan(0.01);
+  });
+
+  test('pas de saturation, même très clairsemées', () => {
+    for (const density of [20, 300, 10000]) {
+      const [l, r] = render('drops', density);
+      expect(l.every(Number.isFinite) && r.every(Number.isFinite)).toBe(true);
+      expect(Math.max(peak(l), peak(r))).toBeLessThanOrEqual(1);
+    }
+  });
 });

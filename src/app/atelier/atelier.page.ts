@@ -1,12 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { LayerSpec, NOISE_COLORS, NoiseColor } from '../../dsp/types';
-import { PlayerService, sceneOf } from '../core/player.service';
-import { AMBIANCES, COLORS, defaultVariant, layerColors, Sound, traceColor, VARIANTS } from '../core/sounds';
-import { typo } from '../core/typo';
+import { LibraryService } from '../core/library.service';
+import { PlayerService } from '../core/player.service';
+import { AMBIANCES, defaultVariant, layerColors, Sound, traceColor, VARIANTS } from '../core/sounds';
+import { UiService } from '../core/ui.service';
+import { I18nService } from '../i18n/i18n.service';
 import { Icon } from '../ui/icon';
 import { NoiseDisc } from '../ui/noise-disc';
 import { Sheet } from '../ui/sheet';
+import { Slide } from '../ui/slide';
 import { Spectrum } from '../ui/spectrum';
 import { AtelierService } from './atelier.service';
 import { EXPORT_RATE, ExportService, exportSize } from './export.service';
@@ -17,20 +20,22 @@ const DURATIONS = [1, 5, 10, 20];
 @Component({
   selector: 'b-atelier',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [LayerEditor, NoiseDisc, Spectrum, Sheet, RouterLink, Icon],
+  imports: [LayerEditor, NoiseDisc, Spectrum, Sheet, Icon, Slide],
   templateUrl: './atelier.page.html',
   styleUrl: './atelier.page.css',
 })
 export class AtelierPage {
   protected readonly atelier = inject(AtelierService);
   protected readonly player = inject(PlayerService);
+  protected readonly library = inject(LibraryService);
+  protected readonly i18n = inject(I18nService);
   private readonly exporter = inject(ExportService);
+  private readonly ui = inject(UiService);
+  private readonly router = inject(Router);
 
   protected readonly colors = NOISE_COLORS;
-  protected readonly colorInfo = COLORS;
   protected readonly durations = DURATIONS;
   protected readonly ambiances = AMBIANCES;
-  protected readonly typo = typo;
 
   protected readonly live = computed(() => this.player.isPlaying('atelier'));
   protected readonly mixColors = computed(() => layerColors(this.atelier.layers()));
@@ -44,11 +49,12 @@ export class AtelierPage {
   protected readonly exportMinutes = signal(5);
   protected readonly exportProgress = signal<number | null>(null);
   protected readonly exportError = signal<string | null>(null);
-  protected readonly justSaved = signal(false);
   protected readonly confirmReset = signal(false);
   /** Couche dont on choisit la couleur et la façon. */
   protected readonly picking = signal<string | null>(null);
   protected readonly pickedLayer = computed(() => this.atelier.layers().find((l) => l.id === this.picking()));
+
+  protected readonly rateText = `${EXPORT_RATE / 1000} kHz`;
 
   protected disc(color: NoiseColor) {
     return [{ color, weight: 1 }];
@@ -66,7 +72,7 @@ export class AtelierPage {
     return layer.source.kind === 'noise' ? layer.source.variant : '';
   }
 
-  protected variantsOf(layer: LayerSpec) {
+  protected variantsOf(layer: LayerSpec): string[] {
     return VARIANTS[this.colorOf(layer)];
   }
 
@@ -75,15 +81,14 @@ export class AtelierPage {
   }
 
   protected setVariant(id: string, color: NoiseColor, variant: string): void {
-    this.atelier.updateLayer(id, { source: { kind: 'noise', color, variant } });
+    const current = this.pickedLayer()?.source;
+    const density = current?.kind === 'noise' ? current.velvetDensity : undefined;
+    this.atelier.updateLayer(id, { source: { kind: 'noise', color, variant, velvetDensity: density } });
   }
 
   protected size(minutes: number): string {
-    const mb = exportSize(minutes * 60) / 1e6;
-    return mb < 10 ? `${mb.toFixed(1).replace('.', ',')} Mo` : `${Math.round(mb)} Mo`;
+    return this.i18n.megabytes(exportSize(minutes * 60));
   }
-
-  protected rateText = `${EXPORT_RATE / 1000} kHz`;
 
   protected togglePlay(): void {
     if (this.player.isCurrent('atelier')) this.player.toggle();
@@ -91,14 +96,15 @@ export class AtelierPage {
   }
 
   protected startFrom(sound: Sound): void {
-    this.atelier.loadFrom(sound, null);
+    this.atelier.loadFrom(sound, null, this.library.label(sound));
     this.atelier.play();
   }
 
+  /** Enregistrer renvoie sur « Mes mélanges » ; l'atelier est vide, prêt pour le mélange suivant. */
   protected save(): void {
     this.atelier.save();
-    this.justSaved.set(true);
-    setTimeout(() => this.justSaved.set(false), 2500);
+    this.ui.listenTab.set('mine');
+    void this.router.navigateByUrl('/');
   }
 
   protected reset(): void {
@@ -112,10 +118,12 @@ export class AtelierPage {
     this.exportProgress.set(0);
     try {
       await this.exporter.export(
-        sceneOf(this.atelier.playable()),
+        // Le fichier garde le niveau de référence : le volume général ne s'applique qu'à l'écoute
+        { layers: this.atelier.playable().layers, master: { gain: 1 } },
         this.exportMinutes() * 60,
         this.atelier.playable().title,
         (p) => this.exportProgress.set(p),
+        this.i18n.t('export.share'),
       );
       this.exportOpen.set(false);
     } catch (err) {

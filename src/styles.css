@@ -197,27 +197,93 @@ input[type='text'] {
   color: var(--danger);
 }
 
-/* Durées, couleurs : une grille de puces, la puce choisie en plein */
+/* Durées : une rangée de puces sur un même fond, la puce choisie en plein (pastille qui glisse) */
 .chips {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--panel);
+  --slide-bg: var(--primary);
+  --slide-shadow: none;
+  --slide-radius: 10px;
 }
 
 .chips > button {
   min-height: 52px;
-  border-radius: 12px;
-  background: var(--panel);
+  border-radius: 10px;
   color: var(--ink);
   font-size: 15px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
+  transition: color 0.2s;
 }
 
 .chips > button[aria-checked='true'] {
-  background: var(--primary);
   color: var(--on-primary);
   font-weight: 600;
+}
+
+.chips:not(.slide-host) > button[aria-checked='true'] {
+  background: var(--primary);
+}
+
+/*
+ * Indicateur qui glisse sous l'élément actif d'un groupe (directive bSlide, src/app/ui/slide.ts).
+ * Couleurs réglables par groupe : --slide-bg, --slide-shadow, --slide-radius.
+ */
+.slide-host {
+  position: relative;
+  isolation: isolate;
+}
+
+.slide-host > :not(.slide-indicator) {
+  position: relative;
+  z-index: 1;
+}
+
+.slide-indicator {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  pointer-events: none;
+  transition:
+    transform 0.3s cubic-bezier(0.3, 0.7, 0.2, 1),
+    width 0.3s cubic-bezier(0.3, 0.7, 0.2, 1),
+    height 0.3s cubic-bezier(0.3, 0.7, 0.2, 1),
+    opacity 0.2s;
+}
+
+.slide-pill {
+  border-radius: var(--slide-radius, 9px);
+  background: var(--slide-bg, var(--surface));
+  box-shadow: var(--slide-shadow, 0 0 0 1px var(--line-strong));
+}
+
+/* Le trait mesure 100 px et prend la largeur de l'onglet par scaleX (voir slide.ts) */
+.slide-line {
+  top: auto;
+  bottom: 0;
+  width: 100px;
+  height: 2px;
+  transform-origin: 0 0;
+  background: var(--ink);
+}
+
+.slide-still {
+  transition: none;
+}
+
+.slide-none {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slide-indicator {
+    transition: opacity 0.2s;
+  }
 }
 
 /* En-tête commun à tous les écrans : une barre (logo ou retour, action), puis le titre */
@@ -264,14 +330,18 @@ input[type='text'] {
   border-radius: 9px;
   font-size: 14px;
   color: var(--ink-2);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  transition: color 0.2s;
 }
 
 .segmented > button[aria-checked='true'] {
-  background: var(--surface);
   color: var(--ink);
-  font-weight: 600;
+}
+
+.segmented:not(.slide-host) > button[aria-checked='true'] {
+  background: var(--surface);
   box-shadow: 0 0 0 1px var(--line-strong);
 }
 

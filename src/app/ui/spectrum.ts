@@ -44,7 +44,7 @@ export class Spectrum {
   /** Analyseur à lire (par défaut, la sortie du moteur). */
   readonly source = input<AnalyserNode | null>(null);
   /** Texte affiché quand rien ne joue (vide : rien, le parent affiche déjà quelque chose). */
-  readonly hint = input('Lance le son pour voir son spectre.');
+  readonly hint = input('');
 
   private readonly audio = inject(AudioEngineService);
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');

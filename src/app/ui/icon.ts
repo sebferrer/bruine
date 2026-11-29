@@ -16,7 +16,12 @@ export type IconName =
   | 'settings'
   | 'chevron'
   | 'edit'
-  | 'check';
+  | 'check'
+  | 'star'
+  | 'starFilled'
+  | 'minus'
+  | 'up'
+  | 'down';
 
 /** Quelques icônes dessinées à la main, rien de plus. */
 @Component({
@@ -78,6 +83,21 @@ export type IconName =
         @case ('edit') {
           <path d="M5 19l1-4.2L15.6 5.2a1.8 1.8 0 0 1 2.5 0l.7.7a1.8 1.8 0 0 1 0 2.5L9.2 18z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
           <path d="M13.8 7l3.2 3.2" stroke="currentColor" stroke-width="1.6" />
+        }
+        @case ('star') {
+          <path d="M12 3.6l2.5 5.3 5.7.7-4.2 3.9 1.1 5.7L12 16.4l-5.1 2.8 1.1-5.7-4.2-3.9 5.7-.7z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+        }
+        @case ('starFilled') {
+          <path d="M12 3.6l2.5 5.3 5.7.7-4.2 3.9 1.1 5.7L12 16.4l-5.1 2.8 1.1-5.7-4.2-3.9 5.7-.7z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+        }
+        @case ('minus') {
+          <path d="M5.5 12h13" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+        }
+        @case ('up') {
+          <path d="M6 14.5l6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+        }
+        @case ('down') {
+          <path d="M6 9.5l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
         }
         @case ('check') {
           <path d="M5.5 12.5l4 4 9-9.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />

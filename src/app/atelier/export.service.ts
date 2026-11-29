@@ -19,7 +19,7 @@ export function fileName(name: string): string {
     .replace(/[^a-zA-Z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
     .toLowerCase();
-  return `bruine-${base || 'melange'}.wav`;
+  return `bruine-${base || 'mix'}.wav`;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -28,7 +28,13 @@ export class ExportService {
    * Rend la scène en WAV puis la propose : téléchargement dans le navigateur, feuille de partage
    * sur Android (Drive, Fichiers, messagerie). Le fichier ne quitte le téléphone que si on le partage.
    */
-  async export(scene: Scene, seconds: number, name: string, onProgress: (p: number) => void): Promise<void> {
+  async export(
+    scene: Scene,
+    seconds: number,
+    name: string,
+    onProgress: (p: number) => void,
+    dialogTitle: string,
+  ): Promise<void> {
     const native = isNative();
     const file = fileName(name);
     const worker = new Worker(new URL('./export.worker', import.meta.url), { type: 'module' });
@@ -70,7 +76,7 @@ export class ExportService {
     if (native) {
       await writes;
       const { uri } = await Filesystem.getUri({ path: file, directory: Directory.Cache });
-      await Share.share({ title: file, url: uri, dialogTitle: 'Enregistrer ou envoyer le fichier' });
+      await Share.share({ title: file, url: uri, dialogTitle });
     } else {
       const blob = new Blob(parts, { type: 'audio/wav' });
       const url = URL.createObjectURL(blob);

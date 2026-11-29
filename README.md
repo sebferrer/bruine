@@ -1,6 +1,6 @@
 # Bruine
 
-Appli Android gratuite pour écouter et composer des bruits colorés, et comprendre ce qu'ils sont. Le son est calculé en direct sur le téléphone (aucun fichier qui boucle), rien ne sort de l'appareil.
+Appli Android gratuite pour écouter et composer des bruits colorés. Anglais par défaut, français dans les réglages. Le son est calculé en direct sur le téléphone (aucun fichier qui boucle), rien ne sort de l'appareil.
 
 ## Prérequis
 
@@ -15,7 +15,7 @@ Appli Android gratuite pour écouter et composer des bruits colorés, et compren
 | `npm start` | Serveur de dev sur http://localhost:4200, AudioWorklet recompilé à chaque modification |
 | `npm run build` | Build de production dans `dist/bruine/browser` |
 | `npm run test:unit` | Tests du moteur audio, dans Node (pentes, invariance aux blocs, saturation, sonie) |
-| `npm run test:e2e` | Build puis parcours dans Chrome (écouter, atelier, export, leçons) |
+| `npm run test:e2e` | Build puis parcours dans Chrome (écouter, favoris, minuterie, atelier, export, réglages) |
 | `npm run build:android` | Build puis copie dans le projet Android |
 | `npm run android` | Idem, puis ouvre Android Studio |
 
@@ -27,15 +27,27 @@ Playwright est limité à 3 navigateurs et 7 threads sur 12 (voir `playwright.co
 src/dsp/            Moteur audio en TypeScript pur (aucune dépendance) : générateurs, filtres, mixage
 src/worklet/        AudioWorkletProcessor minimal qui appelle le moteur (compilé par scripts/build-worklet.mjs)
 src/app/core/       Services : moteur Web Audio, lecteur, stockage local, plugin natif
-src/app/listen/     Écran « écouter » (les cercles) et réglages rapides d'un son
+src/app/i18n/       Traductions (Transloco) : en.ts fait référence, fr.ts doit avoir les mêmes clés
+src/app/player/     Bandeau de lecture en haut (volume général) et minuterie
+src/app/listen/     Écran « écouter » (onglets favoris, couleurs, ambiances, mes mélanges) et réglages rapides d'un son
 src/app/atelier/    L'atelier (couches, variantes, filtres) et l'export WAV (Web Worker)
-src/app/learn/      Le volet « comprendre », chargé à la demande. Textes dans lessons/*.md
+src/app/about/      Réglages : thème, langue, ordre des onglets, conseils pour la nuit
 android/            Projet Capacitor, avec PlaybackService.java (lecture écran éteint)
 tests/unit/         Tests du moteur
 tests/e2e/          Tests de l'interface
 ```
 
-Une leçon est un fichier Markdown. Une ligne `::demo nom clé=valeur` y insère une démo interactive (voir `src/app/learn/lesson.page.html` pour la liste).
+Pour ajouter un texte : la clé dans `src/app/i18n/en.ts`, puis la même dans `fr.ts` (le typage `Translation` signale les oublis). Les libellés de la notification Android sont envoyés par l'appli à chaque mise à jour ; seul le nom du canal de notification vient de `android/app/src/main/res/values*/strings.xml`.
+
+Sept langues sont prévues, les mêmes que Life Notes. Les drapeaux de `public/flags` sont des copies exactes de ceux de Life Notes (`src/assets/svg`, dessinés pour le projet, sans pack d'icônes) : pour les mettre à jour, les recopier en les renommant par code de langue (`united-kingdom.svg` → `en.svg`, `brazil.svg` → `pt.svg`…). Seuls l'anglais et le français sont traduits ; les autres apparaissent dans le menu avec « bientôt ». Pour en ouvrir une : un dictionnaire `xx.ts` typé `Translation`, son chargement dans `i18n.service.ts`, puis `ready: true` dans `LANGUAGES`.
+
+Les groupes de boutons exclusifs (onglets, sélecteur de page, cases segmentées, durées d'export) portent la directive `bSlide` (`src/app/ui/slide.ts`) : l'indicateur glisse d'un choix à l'autre.
+
+Les filtres de chaque couche (passe-bas et passe-haut) ont trois pentes : nette (24 dB/octave), moyenne (12) et progressive (6, le filtre à un pôle de l'article). Changer de pente se fait en fondu enchaîné.
+
+Deux ambiances sont réglées par mesure, pas à l'oreille :
+- **duvet** reproduit le spectre d'un « bruit blanc » de vidéo (en fait un brun coupé à 215 Hz et 5,2 kHz, à 12 dB/octave), avec un écart moyen de 0,8 dB ;
+- **pluie** utilise la variante « gouttes de pluie » du velours (`RainDrops`, `src/dsp/generators.ts`) : des gouttes au hasard, de tailles variées, placées en stéréo, réglées sur deux enregistrements de pluie sur une vitre (spectre, nombre de gouttes qui ressortent et de combien).
 
 ## Étape 0 : la nuit écran éteint
 
@@ -44,7 +56,7 @@ C'est le risque principal du projet. Pour le tester :
 1. `npm run android`, puis lancer sur un vrai téléphone (idéalement d'entrée de gamme).
 2. Lancer un son, mettre une minuterie de 8 heures ou aucune, éteindre l'écran, débrancher le chargeur.
 3. Le matin : le son tourne-t-il encore ? Y a-t-il eu des coupures ou des grésillements ? Noter la batterie consommée (Réglages > Batterie > Bruine).
-4. Recommencer avec l'optimisation de batterie active puis désactivée (bouton dans « à propos »).
+4. Recommencer avec l'optimisation de batterie active puis désactivée (bouton dans les réglages).
 
 Ce qui est en place pour que ça tienne : service au premier plan de type `mediaPlayback` avec notification et session média, verrou de veille partiel pendant la lecture, WebView gardée en priorité haute (`setRendererPriorityPolicy`), Capacitor qui ne met pas la WebView en pause en arrière-plan, gros tampons audio (`latencyHint: 'playback'`), et minuterie calculée dans le fil audio (pas de `setTimeout`, ralenti en arrière-plan).
 

@@ -23,6 +23,13 @@ export interface Draft {
   layers: LayerSpec[];
 }
 
+export type Theme = 'dark' | 'light';
+export type Lang = 'en' | 'fr';
+export type ListenTab = 'favorites' | 'colors' | 'ambiances' | 'mine';
+
+/** Ordre par défaut : les favoris avant les couleurs, l'appli s'ouvrant sur le premier onglet non vide. */
+export const DEFAULT_TABS: ListenTab[] = ['favorites', 'colors', 'ambiances', 'mine'];
+
 interface Persisted {
   version: 1;
   mixes: SavedMix[];
@@ -31,10 +38,12 @@ interface Persisted {
   lastSoundId: string | null;
   lastTimer: number | null;
   theme: Theme;
-  read: string[];
+  lang: Lang;
+  favorites: string[];
+  tabs: ListenTab[];
+  volume: number;
+  showVolume: boolean;
 }
-
-export type Theme = 'dark' | 'light';
 
 const KEY = 'bruine.v1';
 
@@ -57,10 +66,19 @@ export class StoreService {
   readonly tweaks = signal<Record<string, SoundTweak>>({});
   readonly draft = signal<Draft>(emptyDraft());
   readonly lastSoundId = signal<string | null>(null);
+  /** Dernière durée de minuterie choisie, en minutes. */
   readonly lastTimer = signal<number | null>(30);
   readonly theme = signal<Theme>('light');
-  /** Leçons déjà ouvertes (pour la coche du sommaire). */
-  readonly read = signal<string[]>([]);
+  /** L'anglais par défaut. */
+  readonly lang = signal<Lang>('en');
+  /** Sons en favori (identifiants de couleurs, d'ambiances ou de mélanges). */
+  readonly favorites = signal<string[]>([]);
+  /** Ordre des onglets d'Écouter. */
+  readonly tabs = signal<ListenTab[]>(DEFAULT_TABS);
+  /** Volume général de l'appli, par-dessus le volume de chaque son. Ne compte que si son curseur est affiché. */
+  readonly volume = signal(1);
+  /** Curseur de volume sous la barre de lecture : masqué par défaut, les boutons du téléphone suffisent. */
+  readonly showVolume = signal(false);
 
   private timer: ReturnType<typeof setTimeout> | null = null;
   private pending: Persisted | null = null;
@@ -84,7 +102,11 @@ export class StoreService {
         lastSoundId: this.lastSoundId(),
         lastTimer: this.lastTimer(),
         theme: this.theme(),
-        read: this.read(),
+        lang: this.lang(),
+        favorites: this.favorites(),
+        tabs: this.tabs(),
+        volume: this.volume(),
+        showVolume: this.showVolume(),
       };
       this.pending = data;
       if (this.timer) clearTimeout(this.timer);
@@ -103,7 +125,15 @@ export class StoreService {
       if (typeof data.lastSoundId === 'string') this.lastSoundId.set(data.lastSoundId);
       if (data.lastTimer === null || typeof data.lastTimer === 'number') this.lastTimer.set(data.lastTimer);
       if (data.theme === 'dark' || data.theme === 'light') this.theme.set(data.theme);
-      if (Array.isArray(data.read)) this.read.set(data.read.filter((x) => typeof x === 'string'));
+      if (data.lang === 'en' || data.lang === 'fr') this.lang.set(data.lang);
+      if (Array.isArray(data.favorites)) this.favorites.set(data.favorites.filter((x) => typeof x === 'string'));
+      if (Array.isArray(data.tabs)) {
+        // On garde l'ordre enregistré, en complétant avec les onglets qui n'existaient pas encore
+        const known = data.tabs.filter((t): t is ListenTab => DEFAULT_TABS.includes(t as ListenTab));
+        this.tabs.set([...new Set([...known, ...DEFAULT_TABS])]);
+      }
+      if (typeof data.volume === 'number') this.volume.set(Math.min(1, Math.max(0, data.volume)));
+      if (typeof data.showVolume === 'boolean') this.showVolume.set(data.showVolume);
     } catch {
       // Stockage illisible : on repart de zéro plutôt que de planter
     }
@@ -133,6 +163,25 @@ export class StoreService {
     });
   }
 
+  isFavorite(soundId: string): boolean {
+    return this.favorites().includes(soundId);
+  }
+
+  toggleFavorite(soundId: string): void {
+    this.favorites.update((all) => (all.includes(soundId) ? all.filter((id) => id !== soundId) : [...all, soundId]));
+  }
+
+  moveTab(tab: ListenTab, delta: -1 | 1): void {
+    this.tabs.update((all) => {
+      const i = all.indexOf(tab);
+      const j = i + delta;
+      if (i < 0 || j < 0 || j >= all.length) return all;
+      const next = [...all];
+      [next[i], next[j]] = [next[j], next[i]];
+      return next;
+    });
+  }
+
   saveMix(name: string, layers: LayerSpec[], id: string | null): SavedMix {
     const now = Date.now();
     const existing = id ? this.mixes().find((m) => m.id === id) : undefined;
@@ -145,6 +194,7 @@ export class StoreService {
 
   deleteMix(id: string): void {
     this.mixes.update((all) => all.filter((m) => m.id !== id));
+    this.favorites.update((all) => all.filter((f) => f !== `mix-${id}`));
     if (this.draft().mixId === id) this.draft.update((d) => ({ ...d, mixId: null }));
   }
 }

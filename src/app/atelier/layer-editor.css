@@ -115,3 +115,10 @@
 .segmented {
   margin: -2px 0 6px;
 }
+
+.help {
+  margin: -2px 0 8px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink-3);
+}

@@ -1,23 +1,27 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router } from '@angular/router';
-import { filter } from 'rxjs';
+import { Router } from '@angular/router';
 import { PlayerService } from '../core/player.service';
 import { layerColors } from '../core/sounds';
-import { formatClock, formatDuration, UiService } from '../core/ui.service';
+import { StoreService } from '../core/store.service';
+import { UiService } from '../core/ui.service';
+import { I18nService } from '../i18n/i18n.service';
 import { Icon } from '../ui/icon';
 import { NoiseDisc } from '../ui/noise-disc';
+import { Slider } from '../ui/slider';
 import { TimerSheet } from './timer-sheet';
 
-/** La barre du bas : ce qui joue, la minuterie, lecture/pause. */
+/**
+ * La barre de lecture, en haut de l'écran sur toutes les pages : ce qui joue, la minuterie, lecture/pause,
+ * et le volume général de l'appli.
+ */
 @Component({
   selector: 'b-player-bar',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NoiseDisc, Icon, TimerSheet],
+  imports: [NoiseDisc, Icon, TimerSheet, Slider],
   template: `
     <div class="bar">
       @if (player.current(); as item) {
-        <button type="button" class="what" (click)="openSettings()" [attr.aria-label]="'Réglages de ' + item.title">
+        <button type="button" class="what" (click)="openSettings()" [attr.aria-label]="i18n.t('player.settingsOf', { name: item.title })">
           <b-disc [colors]="colors()" [size]="40" [live]="player.playing()" />
           <span class="text">
             <span class="title">{{ item.title }}</span>
@@ -25,35 +29,57 @@ import { TimerSheet } from './timer-sheet';
           </span>
         </button>
       } @else {
-        <p class="empty">{{ home() ? "Touche un cercle pour l'écouter, garde le doigt dessus pour le régler." : 'Rien en cours.' }}</p>
+        <p class="empty">{{ i18n.t('player.empty') }}</p>
       }
       <button
         type="button"
         class="timer"
         [class.active]="remaining() !== null"
         (click)="ui.timerSheet.set(true)"
-        [attr.aria-label]="remaining() === null ? 'Minuterie' : 'Minuterie, encore ' + remainingText()"
+        [attr.aria-label]="remaining() === null ? i18n.t('player.timer') : i18n.t('player.timerLeft', { left: remainingText() })"
       >
         <b-icon name="moon" [size]="18" />
-        <span>{{ remaining() === null ? 'Minuterie' : remainingText() }}</span>
+        <span>{{ remaining() === null ? i18n.t('player.timer') : remainingText() }}</span>
       </button>
       @if (player.current()) {
-        <button type="button" class="play" (click)="player.toggle()" [attr.aria-label]="player.playing() ? 'Pause' : 'Lecture'">
+        <button
+          type="button"
+          class="play"
+          (click)="player.toggle()"
+          [attr.aria-label]="player.playing() ? i18n.t('player.pause') : i18n.t('player.play')"
+        >
           <b-icon [name]="player.playing() ? 'pause' : 'play'" [size]="24" />
         </button>
       }
     </div>
+    @if (store.showVolume()) {
+      <div class="volume">
+        <b-icon [name]="player.volume() < 0.01 ? 'mute' : 'sound'" [size]="20" />
+        <b-slider
+          [compact]="true"
+          [label]="i18n.t('player.volume')"
+          [value]="player.volume()"
+          (valueChange)="player.volume.set($event)"
+          [min]="0"
+          [max]="1"
+          [format]="percent"
+        />
+      </div>
+    }
     <b-timer-sheet />
   `,
   styles: `
+    :host {
+      display: block;
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 0 8px 2px 16px;
+    }
     .bar {
       display: flex;
       align-items: center;
       gap: 4px;
-      height: var(--bar);
-      max-width: 640px;
-      margin: 0 auto;
-      padding: 0 12px 0 16px;
+      height: 62px;
     }
     .what {
       flex: 1;
@@ -109,35 +135,42 @@ import { TimerSheet } from './timer-sheet';
       color: var(--ink);
     }
     .play {
-      width: 48px;
-      height: 48px;
+      width: 46px;
+      height: 46px;
       margin-left: 4px;
       border-radius: 50%;
       display: grid;
       place-items: center;
       background: var(--primary);
       color: var(--on-primary);
+      flex: none;
+    }
+    .volume {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 10px 4px 0;
+      color: var(--ink-3);
+    }
+    .volume b-slider {
+      flex: 1;
     }
   `,
 })
 export class PlayerBar {
   protected readonly player = inject(PlayerService);
+  protected readonly store = inject(StoreService);
   protected readonly ui = inject(UiService);
+  protected readonly i18n = inject(I18nService);
   private readonly router = inject(Router);
-  private readonly url = toSignal(this.router.events.pipe(filter((e) => e instanceof NavigationEnd)), {
-    initialValue: null,
-  });
-  protected readonly home = computed(() => {
-    this.url();
-    return this.router.url.split('?')[0] === '/';
-  });
 
   protected readonly colors = computed(() => layerColors(this.player.current()?.layers ?? []));
+  protected readonly percent = (v: number) => this.i18n.percent(v);
 
   protected readonly remaining = computed(() => this.player.timerRemaining(this.ui.now()));
   protected readonly remainingText = computed(() => {
     const r = this.remaining();
-    return r === null ? '' : formatDuration(r);
+    return r === null ? '' : this.i18n.duration(r);
   });
 
   protected readonly state = computed(() => {
@@ -145,16 +178,15 @@ export class PlayerBar {
     if (!item) return '';
     const playing = this.player.playing();
     const end = this.player.timerEnd();
-    if (playing && end !== null) return `Arrêt vers ${formatClock(end)}`;
-    if (item.kind === 'atelier') return playing ? 'Atelier, en cours' : 'Atelier, en pause';
-    if (item.kind === 'demo') return playing ? 'Leçon, en cours' : 'Leçon, en pause';
-    return playing ? 'En cours' : 'En pause';
+    if (playing && end !== null) return this.i18n.t('player.stopsAt', { time: this.i18n.clock(end) });
+    if (item.kind === 'atelier') return this.i18n.t(playing ? 'player.atelierPlaying' : 'player.atelierPaused');
+    return this.i18n.t(playing ? 'player.playing' : 'player.paused');
   });
 
   protected openSettings(): void {
     const item = this.player.current();
     if (!item) return;
     if (item.kind === 'sound') this.ui.soundSheet.set(item.id);
-    else if (item.kind === 'atelier') void this.router.navigateByUrl('/atelier');
+    else void this.router.navigateByUrl('/atelier');
   }
 }

@@ -127,7 +127,26 @@ export function textureUrl(parts: TexturePart[]): string {
     img.data[i * 4 + 3] = 255;
   }
   ctx.putImageData(img, 0, 0);
-  const url = canvas.toDataURL('image/png');
+  // JPEG plutôt que PNG : du grain se compresse mal sans perte (≈ 150 Ko par texture en PNG), et l'encodage est plus rapide
+  const url = canvas.toDataURL('image/jpeg', 0.9);
   urls.set(key, url);
   return url;
+}
+
+/**
+ * Prépare des textures à l'avance, une par temps mort du navigateur. Sans ça, ouvrir un onglet plein de
+ * cercles (les ambiances) calcule une vingtaine de textures d'un coup et fige l'écran un instant.
+ */
+export function warmTextures(list: TexturePart[][]): void {
+  if (typeof document === 'undefined') return;
+  const queue = [...list];
+  const idle: (cb: () => void) => void =
+    'requestIdleCallback' in window ? (cb) => requestIdleCallback(cb, { timeout: 2000 }) : (cb) => setTimeout(cb, 50);
+  const next = () => {
+    const parts = queue.shift();
+    if (!parts) return;
+    textureUrl(parts);
+    idle(next);
+  };
+  idle(next);
 }

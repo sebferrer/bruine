@@ -91,29 +91,6 @@ export class AudioEngineService {
     this.running.set(this.ctx?.state === 'running');
   }
 
-  /**
-   * Un analyseur à part, branché sur la sortie du moteur (pas vers les haut-parleurs). Le spectrogramme
-   * veut une fenêtre courte et peu de lissage, à l'inverse du spectre : lettres nettes plutôt que courbe calme.
-   */
-  tap(fftSize: number, smoothing: number): AnalyserNode | null {
-    if (!this.ctx || !this.node) return null;
-    const analyser = this.ctx.createAnalyser();
-    analyser.fftSize = fftSize;
-    analyser.smoothingTimeConstant = smoothing;
-    analyser.minDecibels = -120;
-    analyser.maxDecibels = -20;
-    this.node.connect(analyser);
-    return analyser;
-  }
-
-  untap(analyser: AnalyserNode): void {
-    try {
-      this.node?.disconnect(analyser);
-    } catch {
-      // Déjà débranché
-    }
-  }
-
   setSleep(seconds: number | null, fadeSeconds?: number): void {
     this.post({ type: 'sleep', seconds, fadeSeconds });
   }

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60">
+<!-- Drawn for Life Notes from the official proportions and colors of the flag (3:2 frame), not taken from an icon pack. -->
+<g transform="translate(0 10)">
+<clipPath id="br-globe"><circle cx="30" cy="20" r="10"/></clipPath>
+<rect width="60" height="40" fill="#009C3B"/>
+<polygon points="30,4.9 54.9,20 30,35.1 5.1,20" fill="#FFDF00"/>
+<circle cx="30" cy="20" r="10" fill="#002776"/>
+<circle cx="24" cy="46" r="26.75" fill="none" stroke="#FFFFFF" stroke-width="1.5" clip-path="url(#br-globe)"/>
+<rect x="0.5" y="0.5" width="59" height="39" fill="none" stroke="#000" stroke-opacity="0.15"/>
+</g>
+</svg>

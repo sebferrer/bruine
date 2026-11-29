@@ -110,6 +110,15 @@ public class PlaybackPlugin extends Plugin {
         intent.putExtra(PlaybackService.EXTRA_PLAYING, Boolean.TRUE.equals(call.getBoolean("playing", true)));
         Double endsAt = call.getDouble("endsAt");
         intent.putExtra(PlaybackService.EXTRA_ENDS_AT, endsAt == null ? 0L : endsAt.longValue());
+        // Libellés de la notification, dans la langue choisie dans l'appli
+        JSObject labels = call.getObject("labels");
+        if (labels != null) {
+            intent.putExtra(PlaybackService.EXTRA_LABEL_PLAY, labels.getString("play"));
+            intent.putExtra(PlaybackService.EXTRA_LABEL_PAUSE, labels.getString("pause"));
+            intent.putExtra(PlaybackService.EXTRA_LABEL_STOP, labels.getString("stop"));
+            intent.putExtra(PlaybackService.EXTRA_LABEL_PAUSED, labels.getString("paused"));
+            intent.putExtra(PlaybackService.EXTRA_LABEL_STOPS_AT, labels.getString("stopsAt"));
+        }
         return intent;
     }
 }

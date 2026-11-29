@@ -94,6 +94,40 @@ export class OnePoleLowpass {
   }
 }
 
+/**
+ * Passe-haut à un pôle (6 dB/octave) : ce que le passe-bas à un pôle retire, soit x - passe-bas(x).
+ */
+export class OnePoleHighpass {
+  private y = 0;
+  private a = 0;
+
+  constructor(private readonly sampleRate: number) {}
+
+  setFrequency(freq: number): void {
+    this.a = onePoleCoefficient(freq, this.sampleRate);
+  }
+
+  process(buf: Float32Array, n: number, offset = 0): void {
+    const a = this.a;
+    const b = 1 - a;
+    let y = this.y;
+    for (let i = offset; i < offset + n; i++) {
+      const x = buf[i];
+      y = a * y + b * x;
+      buf[i] = x - y;
+    }
+    this.y = y;
+  }
+
+  reset(): void {
+    this.y = 0;
+  }
+
+  isFinite(): boolean {
+    return Number.isFinite(this.y);
+  }
+}
+
 export function onePoleCoefficient(freq: number, sampleRate: number): number {
   return Math.exp((-2 * Math.PI * freq) / sampleRate);
 }
