@@ -1,0 +1,109 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  effect,
+  ElementRef,
+  input,
+  model,
+  viewChild,
+} from '@angular/core';
+import { Icon } from './icon';
+
+/** Feuille qui monte du bas de l'écran (élément <dialog> natif : focus et touche retour gérés). */
+@Component({
+  selector: 'b-sheet',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Icon],
+  template: `
+    <dialog #dialog (close)="open.set(false)" (click)="onBackdrop($event)" [attr.aria-label]="title()">
+      <div class="panel">
+        <span class="grip" aria-hidden="true"></span>
+        <header>
+          <h2>{{ title() }}</h2>
+          <button type="button" class="close" (click)="open.set(false)" aria-label="Fermer">
+            <b-icon name="close" [size]="22" />
+          </button>
+        </header>
+        <ng-content />
+      </div>
+    </dialog>
+  `,
+  styles: `
+    dialog {
+      position: fixed;
+      inset: auto 0 0 0;
+      margin: 0 auto;
+      width: 100%;
+      max-width: 560px;
+      max-height: 88dvh;
+      padding: 0;
+      border: 0;
+      border-radius: 20px 20px 0 0;
+      background: var(--surface);
+      color: var(--ink);
+      overflow: auto;
+      overscroll-behavior: contain;
+    }
+    dialog[open] {
+      animation: rise 0.22s cubic-bezier(0.2, 0.7, 0.3, 1);
+    }
+    dialog::backdrop {
+      background: var(--scrim);
+    }
+    .panel {
+      padding: 8px 20px calc(26px + env(safe-area-inset-bottom));
+    }
+    .grip {
+      display: block;
+      width: 36px;
+      height: 4px;
+      margin: 0 auto;
+      border-radius: 2px;
+      background: var(--line-strong);
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 0 10px;
+    }
+    h2 {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 600;
+    }
+    .close {
+      width: 44px;
+      height: 44px;
+      margin-right: -12px;
+      display: grid;
+      place-items: center;
+      color: var(--ink-2);
+    }
+    @keyframes rise {
+      from { transform: translateY(40px); opacity: 0.4; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      dialog[open] { animation: none; }
+    }
+  `,
+})
+export class Sheet {
+  readonly title = input.required<string>();
+  readonly open = model(false);
+  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+
+  constructor() {
+    effect(() => {
+      const el = this.dialog().nativeElement;
+      if (this.open() && !el.open) el.showModal();
+      else if (!this.open() && el.open) el.close();
+    });
+  }
+
+  protected onBackdrop(e: MouseEvent): void {
+    // Un clic sur le fond (hors du panneau) ferme la feuille
+    if (e.target === this.dialog().nativeElement) this.open.set(false);
+  }
+}

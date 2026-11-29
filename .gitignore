@@ -1,0 +1,77 @@
+# Notes de travail locales
+CLAUDE.md
+.claude/
+
+# Dépendances
+node_modules/
+
+# Builds Angular
+/dist/
+/out-tsc/
+/.angular/
+/bazel-out/
+# Généré par scripts/build-worklet.mjs à chaque build
+/public/worklet/
+
+# Tests Playwright
+/tests/report/
+/tests/results/
+/test-results/
+/playwright-report/
+/playwright/.cache/
+/blob-report/
+/coverage/
+
+# Journaux
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.log
+
+# Éditeurs et systèmes
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.idea/
+*.iml
+*.swp
+*~
+.history/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Environnement et secrets
+.env
+.env.*
+*.keystore
+*.jks
+keystore.properties
+
+# Android (Capacitor)
+android/.gradle/
+android/.idea/
+android/local.properties
+android/build/
+android/app/build/
+android/capacitor-cordova-android-plugins/build/
+android/app/release/
+android/app/debug/
+android/captures/
+android/.externalNativeBuild/
+android/.cxx/
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+android/app/src/main/res/xml/config.xml
+*.apk
+*.aab
+*.ap_
+*.hprof
+
+# iOS, si un jour
+ios/App/Pods/
+ios/App/App/public/
+ios/DerivedData/

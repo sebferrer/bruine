@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#15120F</color>
+    <!-- Fond de l'appli au lancement : le thème clair par défaut -->
+    <color name="window_background">#FFFFFF</color>
+</resources>

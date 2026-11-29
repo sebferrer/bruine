@@ -1,0 +1,191 @@
+<header class="page-bar">
+  <span class="section">Atelier</span>
+  @if (atelier.layers().length) {
+    <button type="button" class="icon-btn" (click)="optionsOpen.set(true)" aria-label="Plus d'options">
+      <b-icon name="more" [size]="24" />
+    </button>
+  }
+</header>
+
+@if (atelier.layers().length === 0) {
+  <h1 class="page-title">Composer un mélange</h1>
+  <p class="intro">Superpose des bruits, choisis comment chacun est fabriqué, filtre-les. Commence par une couleur.</p>
+} @else {
+  <div class="title-row">
+    <label class="name-field">
+      <span class="visually-hidden">Nom du mélange</span>
+      <input
+        class="name"
+        type="text"
+        placeholder="sans nom"
+        autocomplete="off"
+        maxlength="40"
+        [value]="atelier.draft().name"
+        (input)="atelier.setName($any($event.target).value)"
+      />
+      <b-icon name="edit" [size]="18" class="pencil" />
+    </label>
+    <button type="button" class="save" (click)="save()" [disabled]="atelier.saved()">
+      @if (justSaved() || atelier.saved()) {
+        <b-icon name="check" [size]="18" /> Enregistré
+      } @else {
+        Enregistrer
+      }
+    </button>
+  </div>
+  <p class="status">
+    {{ atelier.layers().length === 1 ? 'Une couche' : atelier.layers().length + ' couches' }},
+    @if (atelier.saved()) {
+      dans <a routerLink="/" class="link">les tiens</a>
+    } @else if (atelier.draft().mixId) {
+      modifié depuis la dernière fois
+    } @else {
+      pas encore enregistré
+    }
+  </p>
+}
+
+@if (atelier.layers().length) {
+  <div class="scope">
+    <b-spectrum [height]="116" [color]="hue()" label="Spectre du mélange" hint="" />
+    @if (!live()) {
+      <button type="button" class="idle" (click)="togglePlay()">Écouter ce mélange</button>
+    }
+  </div>
+
+  <div class="layers">
+    @for (layer of atelier.layers(); track layer.id; let i = $index) {
+      <b-layer-editor
+        [layer]="layer"
+        [index]="i"
+        [live]="live()"
+        (change)="atelier.updateLayer(layer.id, $event)"
+        (remove)="atelier.removeLayer(layer.id)"
+        (pick)="picking.set(layer.id)"
+      />
+    }
+  </div>
+}
+
+<section class="add" aria-labelledby="h-add">
+  <h2 class="section-title" id="h-add">{{ atelier.layers().length ? 'Ajouter une couche' : 'Une couleur' }}</h2>
+  <div class="palette" [class.big]="!atelier.layers().length">
+    @for (c of colors; track c) {
+      <button type="button" (click)="atelier.addLayer(c)" [attr.aria-label]="'Ajouter du ' + colorInfo[c].name">
+        <b-disc [colors]="disc(c)" [size]="atelier.layers().length ? 44 : 52" />
+        <span>{{ colorInfo[c].name }}</span>
+      </button>
+    }
+  </div>
+</section>
+
+@if (!atelier.layers().length) {
+  <section class="start" aria-labelledby="h-start">
+    <h2 class="section-title" id="h-start">Ou partir d'une ambiance</h2>
+    <ul>
+      @for (a of ambiances; track a.id) {
+        <li>
+          <button type="button" (click)="startFrom(a)">
+            <b-disc [colors]="colorsOf(a)" [size]="40" />
+            <span class="t">
+              <span class="n">{{ a.name }}</span>
+              <span class="h">{{ a.hint }}</span>
+            </span>
+            <b-icon name="chevron" [size]="18" class="go" />
+          </button>
+        </li>
+      }
+    </ul>
+  </section>
+}
+
+@if (atelier.removed()) {
+  <div class="toast" role="status">
+    <span>Couche retirée</span>
+    <button type="button" (click)="atelier.undoRemove()">Annuler</button>
+  </div>
+}
+
+<b-sheet title="Mélange" [(open)]="optionsOpen">
+  <div class="options">
+    <button type="button" class="option" (click)="optionsOpen.set(false); exportOpen.set(true)">
+      <span>
+        <span class="t">Exporter en WAV</span>
+        <span class="d">Un fichier à garder ou à partager</span>
+      </span>
+      <b-icon name="chevron" [size]="18" />
+    </button>
+    @if (confirmReset()) {
+      <div class="option confirm">
+        <span class="t">Tout effacer de l'atelier&nbsp;?</span>
+        <span class="row">
+          <button type="button" class="tertiary danger" (click)="reset()">Oui</button>
+          <button type="button" class="tertiary" (click)="confirmReset.set(false)">Non</button>
+        </span>
+      </div>
+    } @else {
+      <button type="button" class="option" (click)="atelier.saved() ? reset() : confirmReset.set(true)">
+        <span>
+          <span class="t">Repartir de zéro</span>
+          <span class="d">{{ atelier.saved() ? 'Le mélange enregistré reste dans les tiens' : "Ce mélange n'est pas enregistré" }}</span>
+        </span>
+      </button>
+    }
+  </div>
+</b-sheet>
+
+<b-sheet title="Couleur et façon" [open]="picking() !== null" (openChange)="$event || picking.set(null)">
+  @if (pickedLayer(); as layer) {
+    <div class="colors" role="radiogroup" aria-label="Couleur">
+      @for (c of colors; track c) {
+        <button type="button" role="radio" [attr.aria-checked]="colorOf(layer) === c" (click)="setColor(layer.id, c)">
+          <span class="disc-ring"><b-disc [colors]="disc(c)" [size]="40" /></span>
+          <span>{{ colorInfo[c].name }}</span>
+        </button>
+      }
+    </div>
+    <h3 class="section-title how">Comment le fabriquer</h3>
+    <ul class="variants" role="radiogroup" aria-label="Façon de le fabriquer">
+      @for (v of variantsOf(layer); track v.id) {
+        <li>
+          <button type="button" role="radio" [attr.aria-checked]="variantOf(layer) === v.id" (click)="setVariant(layer.id, colorOf(layer), v.id)">
+            <span class="dot" aria-hidden="true"></span>
+            <span class="t">
+              <span class="n">{{ v.name }}</span>
+              <span class="d">{{ typo(v.detail) }}</span>
+            </span>
+          </button>
+          @if (v.lesson) {
+            <a class="more-link" [routerLink]="['/comprendre', v.lesson]" (click)="picking.set(null)">En savoir plus</a>
+          }
+        </li>
+      }
+    </ul>
+  }
+</b-sheet>
+
+<b-sheet title="Exporter en WAV" [(open)]="exportOpen">
+  <p class="sheet-text">
+    Le mélange est calculé d'un coup, plus vite que la lecture, en stéréo à {{ rateText }}. Le début et la fin se
+    font en fondu.
+  </p>
+  <div class="chips" role="radiogroup" aria-label="Durée">
+    @for (m of durations; track m) {
+      <button type="button" role="radio" [attr.aria-checked]="exportMinutes() === m" (click)="exportMinutes.set(m)">
+        <span class="n">{{ m }} min</span>
+        <span class="s">{{ size(m) }}</span>
+      </button>
+    }
+  </div>
+  @if (exportProgress() !== null) {
+    <div class="progress" role="progressbar" [attr.aria-valuenow]="exportProgress()! * 100" aria-valuemin="0" aria-valuemax="100">
+      <span [style.width.%]="exportProgress()! * 100"></span>
+    </div>
+  }
+  @if (exportError(); as err) {
+    <p class="error">L'export n'a pas abouti&nbsp;: {{ err }}</p>
+  }
+  <button type="button" class="btn solid wide go" (click)="runExport()" [disabled]="exportProgress() !== null">
+    {{ exportProgress() !== null ? 'Calcul en cours' : 'Exporter' }}
+  </button>
+</b-sheet>

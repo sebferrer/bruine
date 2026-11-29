@@ -1,0 +1,100 @@
+<div class="head">
+  <button type="button" class="pick" (click)="pick.emit()" [attr.aria-label]="'Changer la couleur ou la façon : ' + colorInfo[color()].name + ', ' + variant().name">
+    <b-disc [colors]="disc()" [size]="44" [live]="live()" />
+    <span class="names">
+      <span class="color">{{ colorInfo[color()].name }}</span>
+      <span class="variant">{{ variant().name }}</span>
+    </span>
+    <b-icon name="chevron" [size]="18" class="go" />
+  </button>
+  <button
+    type="button"
+    class="icon-btn"
+    [class.on]="layer().muted"
+    (click)="change.emit({ muted: !layer().muted })"
+    [attr.aria-pressed]="!!layer().muted"
+    [attr.aria-label]="layer().muted ? 'Remettre le son de cette couche' : 'Couper le son de cette couche'"
+  >
+    <b-icon [name]="layer().muted ? 'mute' : 'sound'" [size]="22" />
+  </button>
+  <button type="button" class="icon-btn" (click)="remove.emit()" [attr.aria-label]="'Retirer la couche ' + (index() + 1)">
+    <b-icon name="close" [size]="22" />
+  </button>
+</div>
+
+<div class="sliders" [style.--fill]="fill()">
+  <b-slider
+    label="Volume"
+    [value]="layer().gain"
+    (valueChange)="change.emit({ gain: $event })"
+    [min]="0"
+    [max]="1"
+    [format]="percent"
+  />
+
+  <button type="button" class="more" (click)="open.set(!open())" [attr.aria-expanded]="open()">
+    <span>Filtres et effets</span>
+    @if (!open()) {
+      <span class="sum">{{ summary() }}</span>
+    }
+    <b-icon name="chevron" [size]="18" [class.down]="open()" />
+  </button>
+
+  @if (open()) {
+    <div class="effects">
+      <b-slider
+        label="Adoucir les aigus"
+        [value]="soften()"
+        (valueChange)="setSoften($event)"
+        offAt="min"
+        offLabel="aucun"
+        [format]="describeSoften"
+      />
+      @if (layer().lowpass?.on) {
+        <div class="segmented" role="radiogroup" aria-label="Pente du filtre">
+          <button type="button" role="radio" [attr.aria-checked]="(layer().lowpass?.mode ?? 'svf') === 'svf'" (click)="setMode('svf')">
+            Net
+          </button>
+          <button type="button" role="radio" [attr.aria-checked]="layer().lowpass?.mode === 'onepole'" (click)="setMode('onepole')">
+            Progressif
+          </button>
+        </div>
+      }
+      <b-slider
+        label="Alléger les graves"
+        [value]="lighten()"
+        (valueChange)="change.emit({ highpass: fromAmount($event, lightenRange) })"
+        offAt="min"
+        offLabel="aucun"
+        [format]="describeLighten"
+      />
+      <b-slider
+        label="Plus grave ou plus aigu"
+        [value]="layer().tilt ?? 0"
+        (valueChange)="change.emit({ tilt: Math.abs($event) < 0.15 ? 0 : $event })"
+        [min]="-6"
+        [max]="6"
+        [centered]="true"
+        [format]="db"
+      />
+      <b-slider
+        label="Largeur stéréo"
+        [value]="layer().width ?? 1"
+        (valueChange)="change.emit({ width: $event })"
+        [min]="0"
+        [max]="1"
+        [format]="percent"
+      />
+      <b-slider
+        label="Houle"
+        [value]="layer().swell ?? 0"
+        (valueChange)="change.emit({ swell: $event < 0.02 ? 0 : $event })"
+        [min]="0"
+        [max]="1"
+        offAt="min"
+        offLabel="aucune"
+        [format]="percent"
+      />
+    </div>
+  }
+</div>

@@ -1,0 +1,53 @@
+@if (parsed(); as p) {
+  <nav class="page-bar">
+    <a routerLink="/comprendre" class="back"><b-icon name="back" [size]="20" /> Sommaire</a>
+  </nav>
+  <article>
+    <header>
+      <p class="num">Leçon {{ number() }}@if (lesson().bonus) {, en plus}</p>
+      <h1 class="page-title">{{ p.title }}</h1>
+    </header>
+    @for (block of p.blocks; track $index) {
+      @if (block.kind === 'html') {
+        <div class="prose" [innerHTML]="block.html"></div>
+      } @else {
+        @switch (block.name) {
+          @case ('son') { <b-demo-tone /> }
+          @case ('echantillonnage') { <b-demo-sampling /> }
+          @case ('fourier') { <b-demo-fourier /> }
+          @case ('bruits') {
+            <b-demo-noise
+              [colors]="colors(block.params['couleurs'])"
+              [wave]="block.params['onde'] === 'oui'"
+              [scaleToggle]="block.params['echelle'] === 'choix'"
+              [startScale]="block.params['depart'] === 'lineaire' ? 'linear' : 'log'"
+              [octaves]="block.params['octaves'] === 'oui'"
+            />
+          }
+          @case ('spectrogramme') { <b-demo-spectrogram /> }
+          @case ('voss') { <b-demo-voss /> }
+          @case ('passe-bas') { <b-demo-onepole /> }
+          @case ('marche') { <b-demo-walk /> }
+          @case ('anti-bruit') { <b-demo-anc /> }
+          @case ('steganographie') { <b-demo-stego /> }
+          @case ('micro') { <b-demo-mic /> }
+        }
+      }
+    }
+  </article>
+  <footer>
+    @if (next(); as n) {
+      <a class="next" [routerLink]="['/comprendre', n.slug]">
+        <span class="label">Ensuite</span>
+        <span class="t">{{ title(n) }}</span>
+      </a>
+    } @else {
+      <a class="next" routerLink="/comprendre">
+        <span class="label">C'était la dernière</span>
+        <span class="t">Retour au sommaire</span>
+      </a>
+    }
+  </footer>
+} @else {
+  <p class="missing">Cette leçon n'existe pas. <a routerLink="/comprendre" class="link">Retour au sommaire</a></p>
+}

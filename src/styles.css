@@ -1,0 +1,289 @@
+/*
+ * Bruine. Clair par défaut, sombre en option (Réglages). Une interface neutre, noir sur blanc :
+ * la couleur vient des sons eux-mêmes (les cercles).
+ */
+
+/*
+ * Atkinson Hyperlegible barre ses zéros, ce qui donne un air d'outil de développeur aux chiffres
+ * (« 44Ø Hz »). On emprunte donc les seuls chiffres à Source Sans 3.
+ */
+@font-face {
+  font-family: 'Bruine Chiffres';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 900;
+  size-adjust: 106%;
+  src: url('../node_modules/@fontsource-variable/source-sans-3/files/source-sans-3-latin-wght-normal.woff2')
+    format('woff2-variations');
+  unicode-range: U+0030-0039;
+}
+
+:root {
+  --bg: #fbfaf7;
+  --surface: #ffffff;
+  --panel: #f3f0eb;
+  --ink: #221c18;
+  --ink-2: #594f48;
+  --ink-3: #7a7068;
+  --ink-4: #b5aca3;
+  --line: #ebe7e1;
+  --line-strong: #dbd5cd;
+  --danger: #b4452a;
+  /* Brun très sombre plutôt que noir : le clin d'œil de « bruine » (brun, en néerlandais) */
+  --primary: #2a211c;
+  --on-primary: #ffffff;
+  --track: #e6e1da;
+  --disc-edge: rgb(28 26 24 / 0.12);
+  --scrim: rgb(20 18 16 / 0.36);
+  --spectro-bg: #0d0d14;
+
+  --text: 'Bruine Chiffres', 'Atkinson Hyperlegible Next Variable', 'Atkinson Hyperlegible', system-ui, sans-serif;
+  --mono: var(--text);
+
+  --gutter: 20px;
+  --bar: 64px;
+  --tabs: 60px;
+
+  color-scheme: light;
+}
+
+/* Le thème du coucher : rien ne doit faire lampe dans une chambre noire */
+:root[data-theme='dark'] {
+  --bg: #131211;
+  --surface: #1c1b19;
+  --panel: #272523;
+  --ink: #ebe7e0;
+  --ink-2: #b9b3aa;
+  --ink-3: #928b82;
+  --ink-4: #5f5a54;
+  --line: #2e2c2a;
+  --line-strong: #3d3a37;
+  --danger: #e08a70;
+  --primary: #cfc8bd;
+  --on-primary: #161412;
+  --track: #3a3734;
+  --disc-edge: rgb(255 255 255 / 0.06);
+  --scrim: rgb(0 0 0 / 0.55);
+  --spectro-bg: #08080c;
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--text);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+button:focus-visible,
+a:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--ink-2);
+  outline-offset: 2px;
+}
+
+a {
+  color: inherit;
+}
+
+select,
+input[type='text'] {
+  font: inherit;
+  color: inherit;
+}
+
+.mono {
+  font-variant-numeric: tabular-nums;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.link {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--ink-4);
+}
+
+/*
+ * Trois niveaux de boutons, pas un de plus :
+ * principal (plein), secondaire (fond doux), tertiaire (texte avec chevron).
+ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.btn.solid {
+  min-height: 52px;
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.btn.wide {
+  width: 100%;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.tertiary {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 44px;
+  color: var(--ink-2);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.tertiary.danger {
+  color: var(--danger);
+}
+
+/* Durées, couleurs : une grille de puces, la puce choisie en plein */
+.chips {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.chips > button {
+  min-height: 52px;
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.chips > button[aria-checked='true'] {
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 600;
+}
+
+/* En-tête commun à tous les écrans : une barre (logo ou retour, action), puis le titre */
+.page-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+}
+
+.page-title {
+  margin: 0 0 4px;
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: -10px;
+  min-height: 44px;
+  padding: 0 10px 0 4px;
+  color: var(--ink-2);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* Choix exclusifs : une rangée de cases, la case choisie ressort */
+.segmented {
+  display: flex;
+  padding: 3px;
+  gap: 3px;
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.segmented > button {
+  flex: 1;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 9px;
+  font-size: 14px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.segmented > button[aria-checked='true'] {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 0 0 1px var(--line-strong);
+}
+
+.section-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-3);
+}
+
+.muted {
+  color: var(--ink-3);
+}

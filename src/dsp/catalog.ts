@@ -1,0 +1,95 @@
+import {
+  BoundedWalk,
+  Differentiator,
+  Generator,
+  KelletEconomy,
+  KelletRefined,
+  LeakyBrown,
+  SpectralNoise,
+  VossMcCartney,
+  WhiteGauss,
+  WhiteUniform,
+} from './generators';
+import { Rng } from './rng';
+import { shapes } from './spectra';
+import { NoiseColor } from './types';
+
+export interface VariantDef {
+  id: string;
+  create(rng: Rng, sampleRate: number): Generator;
+  /**
+   * Gain qui ramène la variante à la sonie de référence (pondération K de l'UIT-R BS.1770),
+   * mesuré par tests/unit/calibrate.spec.ts. À réglage égal, toutes les couleurs sonnent
+   * à peu près aussi fort.
+   */
+  norm: number;
+}
+
+export interface ColorDef {
+  id: NoiseColor;
+  defaultVariant: string;
+  variants: VariantDef[];
+}
+
+/** Sonie de référence d'une couche à gain 1, par canal. */
+export const REFERENCE_LOUDNESS = -22;
+
+export const CATALOG: Record<NoiseColor, ColorDef> = {
+  white: {
+    id: 'white',
+    defaultVariant: 'uniform',
+    variants: [
+      { id: 'uniform', create: (rng) => new WhiteUniform(rng), norm: 0.09578 },
+      { id: 'gauss', create: (rng) => new WhiteGauss(rng), norm: 0.0553 },
+    ],
+  },
+  pink: {
+    id: 'pink',
+    defaultVariant: 'kellet',
+    variants: [
+      { id: 'kellet', create: (rng, sr) => new KelletRefined(rng, sr), norm: 0.04909 },
+      { id: 'kellet-eco', create: (rng, sr) => new KelletEconomy(rng, sr), norm: 0.04921 },
+      { id: 'voss', create: (rng) => new VossMcCartney(rng), norm: 0.6562 },
+      { id: 'fft', create: (rng, sr) => new SpectralNoise(rng, sr, shapes.pink), norm: 0.07459 },
+    ],
+  },
+  brown: {
+    id: 'brown',
+    defaultVariant: 'leaky',
+    variants: [
+      { id: 'leaky', create: (rng, sr) => new LeakyBrown(rng, sr), norm: 0.4155 },
+      // La marche bornée colle aux bornes : à sonie égale elle saturerait, on la laisse ~5 dB plus bas
+      { id: 'walk', create: (rng) => new BoundedWalk(rng), norm: 0.6 },
+      { id: 'fft', create: (rng, sr) => new SpectralNoise(rng, sr, shapes.brown), norm: 0.1637 },
+    ],
+  },
+  blue: {
+    id: 'blue',
+    defaultVariant: 'diff',
+    variants: [
+      { id: 'diff', create: (rng, sr) => new Differentiator(new KelletRefined(rng, sr)), norm: 0.05433 },
+      { id: 'fft', create: (rng, sr) => new SpectralNoise(rng, sr, shapes.blue), norm: 0.05405 },
+    ],
+  },
+  violet: {
+    id: 'violet',
+    defaultVariant: 'diff',
+    variants: [
+      { id: 'diff', create: (rng) => new Differentiator(new WhiteUniform(rng)), norm: 0.06611 },
+      { id: 'fft', create: (rng, sr) => new SpectralNoise(rng, sr, shapes.violet), norm: 0.05394 },
+    ],
+  },
+  grey: {
+    id: 'grey',
+    defaultVariant: 'iso226',
+    variants: [
+      { id: 'iso226', create: (rng, sr) => new SpectralNoise(rng, sr, shapes.greyIso226), norm: 0.05647 },
+      { id: 'aweight', create: (rng, sr) => new SpectralNoise(rng, sr, shapes.greyAWeighting), norm: 0.06266 },
+    ],
+  },
+};
+
+export function findVariant(color: NoiseColor, variant: string): VariantDef {
+  const def = CATALOG[color] ?? CATALOG.pink;
+  return def.variants.find((v) => v.id === variant) ?? def.variants.find((v) => v.id === def.defaultVariant)!;
+}

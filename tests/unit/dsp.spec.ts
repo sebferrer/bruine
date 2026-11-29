@@ -1,0 +1,263 @@
+import { expect, test } from '@playwright/test';
+import {
+  CATALOG,
+  Engine,
+  EngineEvent,
+  equalLoudnessDb,
+  findVariant,
+  Generator,
+  kWeightedLoudness,
+  LayerSpec,
+  NoiseColor,
+  onePoleCutoff,
+  peak,
+  REFERENCE_LOUDNESS,
+  Rng,
+  Scene,
+  spectralSlope,
+  Tilt,
+  VossMcCartney,
+  welch,
+  WhiteUniform,
+} from '../../src/dsp';
+
+const SR = 48000;
+
+function renderGenerator(gen: Generator, seconds: number, block = 128): Float32Array {
+  const n = Math.round(seconds * SR);
+  const out = new Float32Array(n);
+  const tmp = new Float32Array(block);
+  for (let i = 0; i < n; i += block) {
+    const m = Math.min(block, n - i);
+    gen.fill(tmp, m);
+    out.set(tmp.subarray(0, m), i);
+  }
+  return out;
+}
+
+function renderEngine(engine: Engine, frames: number, blockSizes: number[] | number): [Float32Array, Float32Array] {
+  const left = new Float32Array(frames);
+  const right = new Float32Array(frames);
+  let done = 0;
+  let k = 0;
+  while (done < frames) {
+    const size = Array.isArray(blockSizes) ? blockSizes[k++ % blockSizes.length] : blockSizes;
+    const m = Math.min(size, frames - done);
+    const l = new Float32Array(m);
+    const r = new Float32Array(m);
+    engine.render(l, r, m);
+    left.set(l, done);
+    right.set(r, done);
+    done += m;
+  }
+  return [left, right];
+}
+
+const EXPECTED_SLOPE: Record<Exclude<NoiseColor, 'grey'>, number> = {
+  white: 0,
+  pink: -3,
+  brown: -6,
+  blue: 3,
+  violet: 6,
+};
+
+test.describe('pente spectrale de chaque couleur (50 Hz à 10 kHz, ±0,5 dB/octave)', () => {
+  for (const color of Object.keys(EXPECTED_SLOPE) as (keyof typeof EXPECTED_SLOPE)[]) {
+    for (const variant of CATALOG[color].variants) {
+      test(`${color} / ${variant.id}`, () => {
+        const signal = renderGenerator(variant.create(new Rng(42), SR), 30);
+        const slope = spectralSlope(welch(signal, 8192), SR, 50, 10000);
+        const tolerance = variant.id === 'walk' ? 1 : 0.5;
+        expect(Math.abs(slope - EXPECTED_SLOPE[color]), `pente mesurée ${slope.toFixed(2)} dB/oct`).toBeLessThan(
+          tolerance,
+        );
+      });
+    }
+  }
+
+  test('le rose de Paul Kellet garde sa pente à 44,1 et à 96 kHz', () => {
+    for (const sr of [44100, 96000]) {
+      const gen = findVariant('pink', 'kellet').create(new Rng(7), sr);
+      const n = sr * 20;
+      const buf = new Float32Array(n);
+      for (let i = 0; i < n; i += 128) gen.fill(buf.subarray(i), Math.min(128, n - i));
+      const slope = spectralSlope(welch(buf, 8192), sr, 50, 10000);
+      expect(Math.abs(slope + 3), `${sr} Hz : ${slope.toFixed(2)}`).toBeLessThan(0.5);
+    }
+  });
+
+  test('le gris relève les graves et creuse vers 3-4 kHz', () => {
+    for (const variant of CATALOG.grey.variants) {
+      const psd = welch(renderGenerator(variant.create(new Rng(3), SR), 20), 8192);
+      const band = (f: number) => {
+        const k = Math.round((f / SR) * 8192);
+        let s = 0;
+        for (let i = k - 20; i <= k + 20; i++) s += psd[i];
+        return 10 * Math.log10(s);
+      };
+      expect(band(200) - band(1000), variant.id).toBeGreaterThan(6);
+      expect(band(3500) - band(1000), variant.id).toBeLessThan(0);
+    }
+  });
+});
+
+test('courbe ISO 226 : 40 dB à 1 kHz, ~99,9 dB à 20 Hz pour 40 phones', () => {
+  expect(equalLoudnessDb(1000, 40)).toBeCloseTo(40, 0);
+  expect(equalLoudnessDb(20, 40)).toBeCloseTo(99.85, 0);
+});
+
+test("passe-bas à un pôle : a = 0,8 à 44,1 kHz coupe vers 1,6 kHz, comme dans l'article", () => {
+  const fc = onePoleCutoff(0.8, 44100);
+  expect(fc).toBeGreaterThan(1500);
+  expect(fc).toBeLessThan(1650);
+});
+
+test('la pente réglable donne la pente demandée sur du blanc', () => {
+  for (const target of [-3, -1.5, 2]) {
+    const tilt = new Tilt(SR);
+    tilt.setSlope(target);
+    const signal = renderGenerator(new WhiteUniform(new Rng(11)), 20);
+    tilt.process(signal, signal.length);
+    const slope = spectralSlope(welch(signal, 8192), SR, 50, 10000);
+    expect(Math.abs(slope - target), `${target} → ${slope.toFixed(2)}`).toBeLessThan(0.5);
+  }
+});
+
+test('Voss-McCartney : couper les rangées lentes retire des graves', () => {
+  const full = new VossMcCartney(new Rng(5));
+  const cut = new VossMcCartney(new Rng(5));
+  // Ne garder que les rangées 0 à 3 (les plus rapides)
+  cut.setMask(0x000f);
+  const psdFull = welch(renderGenerator(full, 10), 8192);
+  const psdCut = welch(renderGenerator(cut, 10), 8192);
+  const low = (psd: Float64Array) => psd.slice(2, 12).reduce((a, b) => a + b, 0);
+  expect(low(psdCut)).toBeLessThan(low(psdFull) * 0.2);
+});
+
+/** Une scène qui sollicite tout : variantes, filtres lissés, pente, houle, largeur, inversion. */
+function busyScene(): Scene {
+  const layers: LayerSpec[] = [
+    { id: 'a', source: { kind: 'noise', color: 'pink', variant: 'voss' }, gain: 0.8, lowpass: { on: true, freq: 3000 } },
+    { id: 'b', source: { kind: 'noise', color: 'brown', variant: 'leaky' }, gain: 0.6, highpass: { on: true, freq: 60 }, swell: 0.7 },
+    { id: 'c', source: { kind: 'noise', color: 'grey', variant: 'iso226' }, gain: 0.4, tilt: -1.5, width: 0.3 },
+    { id: 'd', source: { kind: 'noise', color: 'white', variant: 'gauss' }, gain: 0.3, invert: true, hold: 8000 },
+    { id: 'e', source: { kind: 'noise', color: 'blue', variant: 'fft' }, gain: 0.3, lowpass: { on: true, freq: 900, mode: 'onepole' } },
+    { id: 'f', source: { kind: 'tone', freq: 440 }, gain: 0.2 },
+  ];
+  return { layers, master: { gain: 0.9, lowpass: { on: true, freq: 12000 }, highpass: { on: true, freq: 30 } } };
+}
+
+test('invariance à la taille de bloc : 128, un seul bloc, ou des tailles au hasard donnent les mêmes échantillons', () => {
+  const frames = SR * 3;
+  const make = () => {
+    const e = new Engine(SR, 99);
+    e.setScene(busyScene());
+    e.play(200);
+    return e;
+  };
+  const [l128, r128] = renderEngine(make(), frames, 128);
+  const [lAll, rAll] = renderEngine(make(), frames, frames);
+  const [lOdd, rOdd] = renderEngine(make(), frames, [1, 7, 128, 333, 5, 1024, 64, 31]);
+  expect(peak(l128)).toBeGreaterThan(0.01);
+  for (const [a, b] of [
+    [l128, lAll],
+    [r128, rAll],
+    [l128, lOdd],
+    [r128, rOdd],
+  ]) {
+    let firstDiff = -1;
+    for (let i = 0; i < a.length; i++) {
+      if (a[i] !== b[i]) {
+        firstDiff = i;
+        break;
+      }
+    }
+    expect(firstDiff, `premier écart à l'échantillon ${firstDiff}`).toBe(-1);
+  }
+});
+
+test('pas de saturation, même avec six couches poussées au maximum', () => {
+  const e = new Engine(SR, 1);
+  const scene = busyScene();
+  scene.layers.forEach((l) => (l.gain = 2));
+  scene.master.gain = 2;
+  e.setScene(scene);
+  e.play(10);
+  const [l, r] = renderEngine(e, SR * 5, 128);
+  expect(peak(l)).toBeLessThanOrEqual(1);
+  expect(peak(r)).toBeLessThanOrEqual(1);
+  expect(l.every(Number.isFinite) && r.every(Number.isFinite)).toBe(true);
+});
+
+test.describe('à réglage égal, toutes les variantes sonnent à peu près aussi fort (±1,5 LU)', () => {
+  for (const color of Object.keys(CATALOG) as NoiseColor[]) {
+    for (const variant of CATALOG[color].variants) {
+      if (variant.id === 'walk') continue;
+      test(`${color} / ${variant.id}`, () => {
+        const e = new Engine(SR, 4);
+        e.setScene({ layers: [{ id: 'x', source: { kind: 'noise', color, variant: variant.id }, gain: 1 }], master: { gain: 1 } });
+        e.play(1);
+        const [l] = renderEngine(e, SR * 10, 128);
+        const loud = kWeightedLoudness(l);
+        expect(Math.abs(loud - REFERENCE_LOUDNESS), `${loud.toFixed(2)} LUFS`).toBeLessThan(1.5);
+      });
+    }
+  }
+});
+
+test('minuterie : fondu puis silence, et un événement « ended »', () => {
+  const e = new Engine(SR, 2);
+  const events: EngineEvent[] = [];
+  e.onEvent = (ev) => events.push(ev);
+  e.setScene({ layers: [{ id: 'p', source: { kind: 'noise', color: 'pink', variant: 'kellet' }, gain: 1 }], master: { gain: 1 } });
+  e.play(10);
+  e.setSleepTimer(4, 2);
+  const [l] = renderEngine(e, SR * 5, 128);
+  const window = (from: number, to: number) => peak(l.subarray(Math.round(from * SR), Math.round(to * SR)));
+  expect(window(0.5, 1.5)).toBeGreaterThan(0.05);
+  expect(window(3.0, 3.5)).toBeLessThan(window(0.5, 1.5));
+  expect(window(4.01, 5)).toBe(0);
+  expect(events.some((ev) => ev.type === 'ended')).toBe(true);
+});
+
+test('pause : le son s\'éteint en fondu et le moteur le signale', () => {
+  const e = new Engine(SR, 2);
+  const events: EngineEvent[] = [];
+  e.onEvent = (ev) => events.push(ev);
+  e.setScene({ layers: [{ id: 'p', source: { kind: 'noise', color: 'white', variant: 'uniform' }, gain: 1 }], master: { gain: 1 } });
+  e.play(10);
+  renderEngine(e, SR, 128);
+  e.pause(300);
+  const [l] = renderEngine(e, SR, 128);
+  expect(peak(l.subarray(0, 64))).toBeGreaterThan(0.01);
+  expect(peak(l.subarray(SR * 0.31))).toBe(0);
+  expect(events.at(-1)?.type).toBe('paused');
+});
+
+test("changer de variante en cours de lecture ne fait pas de trou ni de pic", () => {
+  const e = new Engine(SR, 8);
+  const spec = (variant: string): Scene => ({
+    layers: [{ id: 'p', source: { kind: 'noise', color: 'pink', variant }, gain: 1 }],
+    master: { gain: 1 },
+  });
+  e.setScene(spec('kellet'));
+  e.play(10);
+  renderEngine(e, SR, 128);
+  e.setScene(spec('voss'));
+  const [l] = renderEngine(e, SR / 2, 128);
+  // Fenêtres de 10 ms : le niveau ne doit ni tomber à zéro ni exploser pendant le fondu
+  for (let start = 0; start + 480 <= l.length; start += 480) {
+    const p = peak(l.subarray(start, start + 480));
+    expect(p).toBeGreaterThan(0.005);
+    expect(p).toBeLessThan(0.9);
+  }
+});
+
+test('deux couches de même graine, dont une inversée, s\'annulent', () => {
+  const e = new Engine(SR, 3);
+  const base: LayerSpec = { id: 'a', source: { kind: 'noise', color: 'pink', variant: 'kellet' }, gain: 1, seed: 1234 };
+  e.setScene({ layers: [base, { ...base, id: 'b', invert: true }], master: { gain: 1 } });
+  e.play(10);
+  const [l] = renderEngine(e, SR, 128);
+  expect(peak(l)).toBeLessThan(1e-6);
+});

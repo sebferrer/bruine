@@ -1,0 +1,51 @@
+{
+  "name": "bruine",
+  "version": "0.1.0",
+  "scripts": {
+    "ng": "ng",
+    "start": "node scripts/dev.mjs",
+    "worklet": "node scripts/build-worklet.mjs --minify",
+    "build": "node scripts/build-worklet.mjs --minify && ng build",
+    "build:android": "npm run build && npx cap sync android",
+    "android": "npm run build:android && npx cap open android",
+    "test": "npm run build && playwright test",
+    "test:unit": "playwright test --project=unit",
+    "test:e2e": "npm run build && playwright test --project=e2e",
+    "test:report": "playwright show-report tests/report"
+  },
+  "private": true,
+  "packageManager": "npm@11.20.0",
+  "dependencies": {
+    "@angular/common": "^22.3.0",
+    "@angular/compiler": "^22.3.0",
+    "@angular/core": "^22.3.0",
+    "@angular/forms": "^22.3.0",
+    "@angular/platform-browser": "^22.3.0",
+    "@angular/router": "^22.3.0",
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/filesystem": "^8.1.6",
+    "@capacitor/share": "^8.0.3",
+    "@fontsource-variable/atkinson-hyperlegible-mono": "^5.3.0",
+    "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.0",
+    "@fontsource-variable/source-sans-3": "^5.3.1",
+    "marked": "^18.3.0",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0"
+  },
+  "devDependencies": {
+    "@angular/build": "^22.3.0",
+    "@angular/cli": "^22.3.0",
+    "@angular/compiler-cli": "^22.3.0",
+    "@capacitor/cli": "^8.6.3",
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^26.6.11",
+    "esbuild": "^0.28.2",
+    "prettier": "^3.8.1",
+    "typescript": "~6.0.2"
+  },
+  "description": "Bruine : composer son bruit coloré, et comprendre ce que c'est.",
+  "engines": {
+    "node": ">=22.22.3 <23 || >=24.15.0"
+  }
+}

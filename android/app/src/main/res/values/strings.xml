@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Bruine</string>
+    <string name="title_activity_main">Bruine</string>
+    <string name="package_name">app.bruine</string>
+    <string name="custom_url_scheme">app.bruine</string>
+</resources>
