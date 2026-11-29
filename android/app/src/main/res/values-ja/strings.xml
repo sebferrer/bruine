@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_name">再生</string>
+    <string name="channel_description">再生中の音と、再生・一時停止・スリープタイマーの操作</string>
+</resources>

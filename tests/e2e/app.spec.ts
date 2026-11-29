@@ -1,4 +1,11 @@
 import { expect, Page, test } from '@playwright/test';
+import { de } from '../../src/app/i18n/de';
+import { en } from '../../src/app/i18n/en';
+import { es } from '../../src/app/i18n/es';
+import { fr } from '../../src/app/i18n/fr';
+import { it } from '../../src/app/i18n/it';
+import { ja } from '../../src/app/i18n/ja';
+import { pt } from '../../src/app/i18n/pt';
 
 /** Niveau crête de ce qui sort du moteur, lu sur l'AnalyserNode (crochet exposé sous automatisation). */
 async function outputPeak(page: Page): Promise<number> {
@@ -272,17 +279,44 @@ test.describe('settings', () => {
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   });
 
-  test('the language menu lists the seven planned languages, two of them ready', async ({ page }) => {
+  test('the language menu lists the seven languages, all ready', async ({ page }) => {
     await page.goto('/reglages');
     await page.getByRole('button', { name: 'Language, English' }).click();
     const sheet = page.getByRole('dialog', { name: 'Language' });
     await expect(sheet.getByRole('radio')).toHaveCount(7);
     await expect(sheet.getByRole('radio', { name: 'English' })).toHaveAttribute('aria-checked', 'true');
-    await expect(sheet.getByRole('radio', { name: /Deutsch/ })).toBeDisabled();
+    for (const radio of await sheet.getByRole('radio').all()) await expect(radio).toBeEnabled();
     await expect(sheet.locator('img.flag')).toHaveCount(7);
     // Les drapeaux se chargent vraiment
     const loaded = await sheet.locator('img.flag').evaluateAll((imgs) => imgs.every((i) => (i as HTMLImageElement).naturalWidth > 0));
     expect(loaded).toBe(true);
+  });
+
+  test('every language can be chosen, and the Listen tabs fit on a small phone', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 760 });
+    const all = [
+      ['English', 'en', en],
+      ['Français', 'fr', fr],
+      ['Deutsch', 'de', de],
+      ['Español', 'es', es],
+      ['Italiano', 'it', it],
+      ['Português', 'pt', pt],
+      ['日本語', 'ja', ja],
+    ] as const;
+    let current = 'English';
+    for (const [name, id, dict] of all) {
+      await page.goto('/reglages');
+      await page.getByRole('button', { name: new RegExp(`, ${current}$`) }).click();
+      await page.getByRole('dialog').getByRole('radio', { name }).click();
+      current = name;
+      await expect(page.locator('html')).toHaveAttribute('lang', id);
+      await expect(page.getByRole('heading', { name: dict.settings.title })).toBeVisible();
+      await page.waitForTimeout(400);
+      await page.goto('/');
+      await expect(tab(page, dict.listen.tabs.colors)).toBeVisible();
+      const fits = await page.locator('[role=tablist]').evaluate((el) => el.scrollWidth <= el.clientWidth + 1);
+      expect(fits, `les onglets tiennent en ${id}`).toBe(true);
+    }
   });
 
   test('French, everywhere, and kept after a reload', async ({ page }) => {

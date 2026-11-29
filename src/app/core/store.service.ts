@@ -24,7 +24,9 @@ export interface Draft {
 }
 
 export type Theme = 'dark' | 'light';
-export type Lang = 'en' | 'fr';
+export type Lang = 'en' | 'fr' | 'de' | 'es' | 'it' | 'pt' | 'ja';
+
+export const LANG_IDS: readonly Lang[] = ['en', 'fr', 'de', 'es', 'it', 'pt', 'ja'];
 export type ListenTab = 'favorites' | 'colors' | 'ambiances' | 'mine';
 
 /** Ordre par défaut : les favoris avant les couleurs, l'appli s'ouvrant sur le premier onglet non vide. */
@@ -125,7 +127,7 @@ export class StoreService {
       if (typeof data.lastSoundId === 'string') this.lastSoundId.set(data.lastSoundId);
       if (data.lastTimer === null || typeof data.lastTimer === 'number') this.lastTimer.set(data.lastTimer);
       if (data.theme === 'dark' || data.theme === 'light') this.theme.set(data.theme);
-      if (data.lang === 'en' || data.lang === 'fr') this.lang.set(data.lang);
+      if (data.lang && LANG_IDS.includes(data.lang)) this.lang.set(data.lang);
       if (Array.isArray(data.favorites)) this.favorites.set(data.favorites.filter((x) => typeof x === 'string'));
       if (Array.isArray(data.tabs)) {
         // On garde l'ordre enregistré, en complétant avec les onglets qui n'existaient pas encore

@@ -25,7 +25,7 @@ const SLOPES: Partial<Record<NoiseColor, number>> = { white: 0, pink: -3, brown:
     <b-sheet [title]="sound() ? library.label(sound()!) : ''" [open]="open()" (openChange)="onOpen($event)">
       @if (sound(); as s) {
         <div class="intro">
-          <p class="hint">{{ library.hint(s) }}@if (s.color) {<span class="slope">, {{ i18n.t('colors.' + s.color + '.slope') }}</span>}</p>
+          <p class="hint">{{ library.hint(s) }}@if (s.color) {<span class="slope">{{ i18n.comma() }}{{ i18n.t('colors.' + s.color + '.slope') }}</span>}</p>
           <button
             type="button"
             class="fav"

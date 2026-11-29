@@ -354,6 +354,11 @@ input[type='text'] {
   color: var(--ink-3);
 }
 
+/* Les capitales espacées ne vont qu'à l'alphabet latin : en japonais, l'espacement écarte les caractères */
+html:lang(ja) .section-title {
+  letter-spacing: normal;
+}
+
 .muted {
   color: var(--ink-3);
 }

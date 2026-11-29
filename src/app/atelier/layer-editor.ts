@@ -74,7 +74,7 @@ export class LayerEditor {
     if (l.tilt) parts.push(l.tilt < 0 ? t('darker') : t('brighter'));
     if ((l.width ?? 1) < 0.99) parts.push(t('width', { value: this.i18n.percent(l.width ?? 1) }));
     if (l.swell) parts.push(t('swell'));
-    return parts.join(', ');
+    return this.i18n.list(parts);
   });
 
   protected readonly Math = Math;

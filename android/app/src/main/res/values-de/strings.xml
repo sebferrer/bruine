@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_name">Wiedergabe</string>
+    <string name="channel_description">Das laufende Geräusch, mit Wiedergabe, Pause und Schlaftimer</string>
+</resources>

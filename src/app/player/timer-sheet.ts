@@ -86,6 +86,9 @@ const MAX_MINUTES = 12 * 60;
       letter-spacing: 0.08em;
       color: var(--ink-3);
     }
+    :host-context(html:lang(ja)) .label {
+      letter-spacing: normal;
+    }
     .picker {
       display: flex;
       align-items: center;

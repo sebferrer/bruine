@@ -11,7 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { isNative, Playback } from '../core/native-playback';
-import { Lang, ListenTab, StoreService, Theme } from '../core/store.service';
+import { ListenTab, StoreService, Theme } from '../core/store.service';
 import { I18nService, Language, LANGUAGES } from '../i18n/i18n.service';
 import { Icon } from '../ui/icon';
 import { Sheet } from '../ui/sheet';
@@ -246,7 +246,7 @@ export class AboutPage implements OnInit {
 
   protected pick(language: Language): void {
     if (!language.ready) return;
-    this.store.lang.set(language.id as Lang);
+    this.store.lang.set(language.id);
     this.langOpen.set(false);
   }
 

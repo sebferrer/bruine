@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_name">Reproducción</string>
+    <string name="channel_description">El sonido en curso, con reproducción, pausa y temporizador</string>
+</resources>

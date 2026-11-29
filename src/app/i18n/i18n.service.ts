@@ -3,36 +3,50 @@ import { provideTransloco, Translation as TranslocoTranslation, TranslocoLoader,
 import { firstValueFrom, forkJoin, Observable, of } from 'rxjs';
 import { Lang, StoreService } from '../core/store.service';
 import { typo } from '../core/typo';
-import { en } from './en';
+import { de } from './de';
+import { en, Translation } from './en';
+import { es } from './es';
 import { fr } from './fr';
+import { it } from './it';
+import { ja } from './ja';
+import { pt } from './pt';
 
 /** Une langue du menu des réglages. Son nom est écrit dans la langue elle-même. */
 export interface Language {
-  id: string;
+  id: Lang;
   name: string;
   /** Drapeau dans public/flags (repris de Life Notes, mêmes langues). */
   flag: string;
-  /** Traduction disponible. Les autres sont affichées, mais pas encore choisissables. */
+  /** Pour les heures (Intl). */
+  locale: string;
+  /** Traduction disponible. Une langue pas encore prête est affichée, mais pas choisissable. */
   ready: boolean;
 }
 
-/** Les sept langues prévues, comme Life Notes. Pour en ouvrir une : son dictionnaire, puis `ready: true`. */
+/** Les sept langues, comme Life Notes. Pour en ajouter une : son dictionnaire, ici, puis dans `Lang`. */
 export const LANGUAGES: Language[] = [
-  { id: 'en', name: 'English', flag: 'flags/en.svg', ready: true },
-  { id: 'fr', name: 'Français', flag: 'flags/fr.svg', ready: true },
-  { id: 'de', name: 'Deutsch', flag: 'flags/de.svg', ready: false },
-  { id: 'es', name: 'Español', flag: 'flags/es.svg', ready: false },
-  { id: 'it', name: 'Italiano', flag: 'flags/it.svg', ready: false },
-  { id: 'pt', name: 'Português', flag: 'flags/pt.svg', ready: false },
-  { id: 'ja', name: '日本語', flag: 'flags/ja.svg', ready: false },
+  { id: 'en', name: 'English', flag: 'flags/en.svg', locale: 'en-US', ready: true },
+  { id: 'fr', name: 'Français', flag: 'flags/fr.svg', locale: 'fr-FR', ready: true },
+  { id: 'de', name: 'Deutsch', flag: 'flags/de.svg', locale: 'de-DE', ready: true },
+  { id: 'es', name: 'Español', flag: 'flags/es.svg', locale: 'es-ES', ready: true },
+  { id: 'it', name: 'Italiano', flag: 'flags/it.svg', locale: 'it-IT', ready: true },
+  { id: 'pt', name: 'Português', flag: 'flags/pt.svg', locale: 'pt-BR', ready: true },
+  { id: 'ja', name: '日本語', flag: 'flags/ja.svg', locale: 'ja-JP', ready: true },
 ];
 
-export const LANGS = LANGUAGES.filter((l): l is Language & { id: Lang } => l.ready);
+export const LANGS = LANGUAGES.filter((l) => l.ready);
+
+const DICTIONARIES: Record<Lang, Translation> = { en, fr, de, es, it, pt, ja };
+
+/** Virgule décimale (« 3,26 kHz ») dans ces langues, point dans les autres. */
+const DECIMAL_COMMA: ReadonlySet<Lang> = new Set<Lang>(['fr', 'de', 'es', 'it', 'pt']);
+/** Une espace avant le signe % (« 42 % ») dans ces langues, collé dans les autres. */
+const SPACED_PERCENT: ReadonlySet<Lang> = new Set<Lang>(['fr', 'de', 'es']);
 
 /** Les traductions sont dans le code : rien à télécharger, disponibles dès le démarrage, même hors ligne. */
 class BundledLoader implements TranslocoLoader {
   getTranslation(lang: string): Observable<TranslocoTranslation> {
-    return of((lang === 'fr' ? fr : en) as unknown as TranslocoTranslation);
+    return of((DICTIONARIES[lang as Lang] ?? en) as unknown as TranslocoTranslation);
   }
 }
 
@@ -49,10 +63,10 @@ export function provideI18n(): (Provider | EnvironmentProviders)[] {
       },
       loader: BundledLoader,
     }),
-    // Les deux langues sont chargées avant le premier affichage : translate() répond tout de suite
+    // Toutes les langues sont chargées avant le premier affichage : translate() répond tout de suite
     provideAppInitializer(() => {
       const transloco = inject(TranslocoService);
-      return firstValueFrom(forkJoin([transloco.load('en'), transloco.load('fr')]));
+      return firstValueFrom(forkJoin(LANGS.map((l) => transloco.load(l.id))));
     }),
   ];
 }
@@ -83,7 +97,16 @@ export class I18nService {
 
   private decimal(value: number, digits: number): string {
     const s = value.toFixed(digits).replace(/\.?0+$/, '');
-    return this.lang() === 'fr' ? s.replace('.', ',') : s;
+    return DECIMAL_COMMA.has(this.lang()) ? s.replace('.', ',') : s;
+  }
+
+  /** Séparateur de liste : « , » ou la virgule japonaise « 、 ». */
+  comma(): string {
+    return this.lang() === 'ja' ? '、' : ', ';
+  }
+
+  list(parts: string[]): string {
+    return parts.join(this.comma());
   }
 
   hz(f: number): string {
@@ -92,7 +115,7 @@ export class I18nService {
   }
 
   percent(v: number): string {
-    return this.lang() === 'fr' ? `${Math.round(v * 100)} %` : `${Math.round(v * 100)}%`;
+    return SPACED_PERCENT.has(this.lang()) ? `${Math.round(v * 100)} %` : `${Math.round(v * 100)}%`;
   }
 
   db(v: number): string {
@@ -111,11 +134,10 @@ export class I18nService {
     return m === 0 ? this.t('units.hours', { h }) : this.t('units.hoursMinutes', { h, m: String(m).padStart(2, '0') });
   }
 
-  /** Heure du jour, à la façon de la langue (« 23:40 », « 11:40 PM »). */
+  /** Heure du jour, à la façon de la langue (« 23:40 », « 11:40 PM », « 23時40分 »...). */
   clock(epoch: number): string {
-    return new Intl.DateTimeFormat(this.lang() === 'fr' ? 'fr-FR' : 'en-US', { hour: 'numeric', minute: '2-digit' }).format(
-      new Date(epoch),
-    );
+    const locale = LANGUAGES.find((l) => l.id === this.lang())?.locale ?? 'en-US';
+    return new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(new Date(epoch));
   }
 
   megabytes(bytes: number): string {

@@ -1,6 +1,6 @@
 # Bruine
 
-Appli Android gratuite pour écouter et composer des bruits colorés. Anglais par défaut, français dans les réglages. Le son est calculé en direct sur le téléphone (aucun fichier qui boucle), rien ne sort de l'appareil.
+Appli Android gratuite pour écouter et composer des bruits colorés. Anglais par défaut ; français, allemand, espagnol, italien, portugais du Brésil et japonais dans les réglages. Le son est calculé en direct sur le téléphone (aucun fichier qui boucle), rien ne sort de l'appareil.
 
 ## Prérequis
 
@@ -37,9 +37,9 @@ tests/unit/         Tests du moteur
 tests/e2e/          Tests de l'interface
 ```
 
-Pour ajouter un texte : la clé dans `src/app/i18n/en.ts`, puis la même dans `fr.ts` (le typage `Translation` signale les oublis). Les libellés de la notification Android sont envoyés par l'appli à chaque mise à jour ; seul le nom du canal de notification vient de `android/app/src/main/res/values*/strings.xml`.
+Pour ajouter un texte : la clé dans `src/app/i18n/en.ts`, puis la même dans les six autres dictionnaires (`fr`, `de`, `es`, `it`, `pt`, `ja` ; le typage `Translation` signale les oublis). Les libellés de la notification Android sont envoyés par l'appli à chaque mise à jour ; seul le nom du canal de notification vient de `android/app/src/main/res/values*/strings.xml`.
 
-Sept langues sont prévues, les mêmes que Life Notes. Les drapeaux de `public/flags` sont des copies exactes de ceux de Life Notes (`src/assets/svg`, dessinés pour le projet, sans pack d'icônes) : pour les mettre à jour, les recopier en les renommant par code de langue (`united-kingdom.svg` → `en.svg`, `brazil.svg` → `pt.svg`…). Seuls l'anglais et le français sont traduits ; les autres apparaissent dans le menu avec « bientôt ». Pour en ouvrir une : un dictionnaire `xx.ts` typé `Translation`, son chargement dans `i18n.service.ts`, puis `ready: true` dans `LANGUAGES`.
+Sept langues, les mêmes que Life Notes. Les drapeaux de `public/flags` sont des copies exactes de ceux de Life Notes (`src/assets/svg`, dessinés pour le projet, sans pack d'icônes) : pour les mettre à jour, les recopier en les renommant par code de langue (`united-kingdom.svg` → `en.svg`, `brazil.svg` → `pt.svg`, etc.). Pour ajouter une langue : un dictionnaire `xx.ts` typé `Translation`, son entrée dans `LANGUAGES` et `DICTIONARIES` (`i18n.service.ts`), son code dans `Lang` (`store.service.ts`), et le nom du canal de notification dans `android/app/src/main/res/values-xx/strings.xml`. Un test d'interface vérifie, pour chaque langue, que les quatre onglets d'Écouter tiennent sur un écran de 360 px.
 
 Les groupes de boutons exclusifs (onglets, sélecteur de page, cases segmentées, durées d'export) portent la directive `bSlide` (`src/app/ui/slide.ts`) : l'indicateur glisse d'un choix à l'autre.
 
