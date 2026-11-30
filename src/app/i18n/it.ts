@@ -7,6 +7,7 @@ export const it: Translation = {
     atelier: 'Studio',
     settings: 'Impostazioni',
     main: 'Pagine',
+    home: 'Home',
   },
   player: {
     empty: 'Tocca un suono per ascoltarlo. Tienilo premuto per regolarlo.',
@@ -171,6 +172,7 @@ export const it: Translation = {
     volume: 'Volume',
     volumeShow: 'Mostra un cursore del volume',
     volumeHelp: 'I tasti del telefono regolano già il volume. Questo cursore ne aggiunge uno nell\'app, sotto il lettore. Se è nascosto, l\'app suona al volume massimo.',
+    ceiling: 'Per proteggere le tue orecchie, il suono ha un limite. I rumori più acuti (bianco, grigio, blu, viola) suonano più piano degli altri, e gli strati sovrapposti nello studio non diventano molto più forti di un solo colore.',
     tabs: 'Ordine delle schede di Ascolta',
     tabsHelp: 'All\'avvio, l\'app si apre sulla prima scheda che contiene qualcosa.',
     moveUp: 'Sposta {{tab}} su',
@@ -263,6 +265,92 @@ export const it: Translation = {
     prairie: { name: 'prato', hint: 'il vento tra l\'erba alta' },
     torrent: { name: 'torrente', hint: 'l\'acqua che scende veloce' },
     orage: { name: 'temporale', hint: 'dietro le colline' },
+  },
+  home: {
+    title: 'Bruine – Rumori colorati',
+    description: 'Rumore bianco, rosa o marrone generato dal vivo, per dormire o concentrarti. Gratis e senza account.',
+    getApp: 'Scarica l\'app',
+    soon: 'L\'app sarà presto disponibile su Google Play.',
+    tryIt: 'Prova nel browser',
+    heroTitle: 'Componi il tuo rumore colorato',
+    heroLead: 'Rumore bianco, rosa o marrone, calcolato dal vivo per aiutarti a dormire o a concentrarti. Scegli un colore o un\'atmosfera, poi regolala a tuo gusto.',
+    heroNote: 'Gratis e senza account.',
+    heroTap: 'Premi il cerchio per ascoltare il rumore rosa.',
+    colorsTitle: 'I colori del rumore',
+    colorsIntro: 'Un rumore colorato contiene tutte le frequenze insieme. Il suo colore dice come l\'energia si divide tra bassi e acuti: il bianco ne mette ovunque la stessa quantità, il rosa e il marrone pendono verso i bassi, il blu e il viola verso gli acuti. Premi un colore per ascoltarlo.',
+    more: 'Altri {{colors}} colori e {{ambiances}} atmosfere nell\'app',
+    colors: {
+      white: {
+        title: 'Rumore bianco',
+        use: 'La stessa energia su tutte le frequenze. È quello che copre di più, ma molti lo trovano troppo brillante per dormire.',
+      },
+      pink: {
+        title: 'Rumore rosa',
+        use: 'Ogni ottava riceve la stessa energia, e l\'orecchio lo sente equilibrato. Il più usato per dormire o lavorare.',
+      },
+      brown: {
+        title: 'Rumore marrone',
+        use: 'Dominano i bassi e gli acuti si spengono: un brontolio profondo, scelto spesso per addormentarsi. Detto anche rumore rosso.',
+      },
+      grey: {
+        title: 'Rumore grigio',
+        use: 'Un bianco corretto per l\'orecchio, che sente meno i bassi e gli acuti estremi. Suona perfettamente piatto.',
+      },
+      blue: {
+        title: 'Rumore blu',
+        use: 'L\'energia sale con la frequenza. Un soffio chiaro, senza bassi, che copre bene i piccoli rumori acuti.',
+      },
+      violet: {
+        title: 'Rumore viola',
+        use: 'Il più acuto di tutti, un fruscio sottilissimo. Meno comune, aiuta soprattutto a sentire cosa distingue i colori.',
+      },
+    },
+    usesTitle: 'A cosa serve',
+    usesIntro: 'L\'orecchio si abitua in pochi minuti a un rumore continuo. Sopra, una porta che sbatte o una conversazione spiccano molto meno, e finisci per non notarle più.',
+    uses: {
+      sleep: {
+        title: 'Dormire',
+        text: 'Coprire la strada o i vicini, e tenere lo stesso suono fino al mattino.',
+      },
+      focus: {
+        title: 'Concentrarsi',
+        text: 'Uno sfondo uniforme in ufficio o in treno, che copre le conversazioni.',
+      },
+      rest: {
+        title: 'Rilassarsi',
+        text: 'Qualche minuto di pioggia o di onde, a occhi chiusi.',
+      },
+      learn: {
+        title: 'Capire',
+        text: 'Sentire cosa distingue il rosa dal marrone, e vederne lo spettro dal vivo.',
+      },
+    },
+    appTitle: 'Nell\'app',
+    app: {
+      ambiances: {
+        title: 'Atmosfere',
+        text: 'Pioggia, camino, onde, vento: {{count}} atmosfere fatte solo di rumore filtrato e sovrapposto.',
+      },
+      atelier: {
+        title: 'Uno studio',
+        text: 'Sovrapponi strati, scegli come viene fatto ogni rumore, filtralo, poi salva il tuo mix o esportalo in WAV.',
+      },
+      night: {
+        title: 'Tutta la notte',
+        text: 'Un timer che abbassa il suono con dolcezza. Nell\'app Android, il suono continua a schermo spento.',
+      },
+      loop: {
+        title: 'Mai un loop',
+        text: 'Il suono è calcolato dal vivo sul tuo dispositivo. Non si ripete mai, quindi non c\'è nessuna giuntura da sentire.',
+      },
+      privacy: {
+        title: 'Niente esce dal tuo dispositivo',
+        text: 'Nessun account e nessuna pubblicità. Le tue impostazioni restano con te.',
+      },
+    },
+    ctaTitle: 'Bruine è gratis',
+    ctaText: 'L\'app Android arriva presto. Nel frattempo puoi provare tutto qui, nel browser.',
+    madeBy: 'Fatta da Kimida, uno sviluppatore volontario.',
   },
   units: {
     seconds: '{{n}} s',

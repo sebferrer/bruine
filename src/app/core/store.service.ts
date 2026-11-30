@@ -71,7 +71,7 @@ export class StoreService {
   /** Dernière durée de minuterie choisie, en minutes. */
   readonly lastTimer = signal<number | null>(30);
   readonly theme = signal<Theme>('light');
-  /** L'anglais par défaut. */
+  /** L'anglais par défaut ; les autres langues se choisissent dans les réglages (et en bas de l'accueil du site). */
   readonly lang = signal<Lang>('en');
   /** Sons en favori (identifiants de couleurs, d'ambiances ou de mélanges). */
   readonly favorites = signal<string[]>([]);

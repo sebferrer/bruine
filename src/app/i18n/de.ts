@@ -7,6 +7,7 @@ export const de: Translation = {
     atelier: 'Studio',
     settings: 'Einstellungen',
     main: 'Seiten',
+    home: 'Startseite',
   },
   player: {
     empty: 'Tippe auf ein Geräusch, um es abzuspielen. Halte es gedrückt, um es einzustellen.',
@@ -171,6 +172,7 @@ export const de: Translation = {
     volume: 'Lautstärke',
     volumeShow: 'Lautstärkeregler anzeigen',
     volumeHelp: 'Mit den Tasten am Handy stellst du die Lautstärke schon ein. Dieser Regler kommt in der App dazu, unter der Wiedergabe. Ist er ausgeblendet, spielt die App mit voller Lautstärke.',
+    ceiling: 'Um deine Ohren zu schonen, ist der Klang begrenzt. Die schärfsten Rauscharten (weiß, grau, blau, violett) spielen leiser als die anderen, und im Studio gestapelte Schichten werden kaum lauter als eine einzelne Farbe.',
     tabs: 'Reihenfolge der Tabs unter „Hören“',
     tabsHelp: 'Beim Start öffnet die App den ersten Tab, in dem etwas ist.',
     moveUp: '{{tab}} nach oben verschieben',
@@ -263,6 +265,92 @@ export const de: Translation = {
     prairie: { name: 'Wiese', hint: 'Wind im hohen Gras' },
     torrent: { name: 'Wildbach', hint: 'rauschendes Wasser' },
     orage: { name: 'Gewitter', hint: 'hinter den Hügeln' },
+  },
+  home: {
+    title: 'Bruine – Farbiges Rauschen',
+    description: 'Weißes, rosa oder braunes Rauschen, live erzeugt, zum Einschlafen oder Konzentrieren. Kostenlos und ohne Konto.',
+    getApp: 'App holen',
+    soon: 'Die App gibt es bald bei Google Play.',
+    tryIt: 'Im Browser ausprobieren',
+    heroTitle: 'Dein eigenes farbiges Rauschen',
+    heroLead: 'Weißes, rosa oder braunes Rauschen, live berechnet, damit du besser einschläfst oder dich konzentrieren kannst. Wähl eine Farbe oder eine Stimmung und stell sie nach deinem Geschmack ein.',
+    heroNote: 'Kostenlos und ohne Konto.',
+    heroTap: 'Drück auf den Kreis, um rosa Rauschen zu hören.',
+    colorsTitle: 'Die Farben des Rauschens',
+    colorsIntro: 'Farbiges Rauschen enthält alle Frequenzen zugleich. Seine Farbe sagt, wie sich die Energie auf Tiefen und Höhen verteilt: Weiß gibt überall gleich viel, Rosa und Braun neigen zu den Tiefen, Blau und Violett zu den Höhen. Drück auf eine Farbe, um sie zu hören.',
+    more: '{{colors}} weitere Farben und {{ambiances}} Stimmungen in der App',
+    colors: {
+      white: {
+        title: 'Weißes Rauschen',
+        use: 'Gleich viel Energie auf allen Frequenzen. Es überdeckt am meisten, aber vielen ist es zum Schlafen zu hell.',
+      },
+      pink: {
+        title: 'Rosa Rauschen',
+        use: 'Jede Oktave bekommt gleich viel Energie, was das Ohr als ausgewogen hört. Am beliebtesten zum Schlafen und Arbeiten.',
+      },
+      brown: {
+        title: 'Braunes Rauschen',
+        use: 'Die Tiefen dominieren, die Höhen treten zurück: ein tiefes Grollen, oft zum Einschlafen gewählt. Auch rotes Rauschen genannt.',
+      },
+      grey: {
+        title: 'Graues Rauschen',
+        use: 'Weißes Rauschen, angepasst an das Ohr, das sehr tiefe und sehr hohe Töne schlechter hört. Es klingt vollkommen gleichmäßig.',
+      },
+      blue: {
+        title: 'Blaues Rauschen',
+        use: 'Die Energie steigt mit der Frequenz. Ein klares Zischen ohne Bass, das kleine hohe Geräusche gut überdeckt.',
+      },
+      violet: {
+        title: 'Violettes Rauschen',
+        use: 'Das höchste von allen, ein sehr feines Zischen. Seltener genutzt, hilft es vor allem, die Farben auseinanderzuhören.',
+      },
+    },
+    usesTitle: 'Wofür es gut ist',
+    usesIntro: 'An ein gleichmäßiges Rauschen gewöhnt sich das Ohr in wenigen Minuten. Darüber fallen eine zuschlagende Tür oder ein Gespräch viel weniger auf, und irgendwann bemerkst du sie nicht mehr.',
+    uses: {
+      sleep: {
+        title: 'Schlafen',
+        text: 'Die Straße oder die Nachbarn überdecken und bis zum Morgen denselben Klang behalten.',
+      },
+      focus: {
+        title: 'Konzentrieren',
+        text: 'Ein gleichmäßiger Hintergrund im Großraumbüro oder im Zug, der Gespräche übertönt.',
+      },
+      rest: {
+        title: 'Entspannen',
+        text: 'Ein paar Minuten Regen oder Brandung, mit geschlossenen Augen.',
+      },
+      learn: {
+        title: 'Verstehen',
+        text: 'Hören, was Rosa von Braun unterscheidet, und ihr Spektrum live sehen.',
+      },
+    },
+    appTitle: 'In der App',
+    app: {
+      ambiances: {
+        title: 'Stimmungen',
+        text: 'Regen, Kaminfeuer, Brandung, Wind: {{count}} Stimmungen, nur aus gefiltertem und geschichtetem Rauschen.',
+      },
+      atelier: {
+        title: 'Ein Studio',
+        text: 'Schichte Rauschen, wähl, wie jedes entsteht, filtere es und speichere deinen Mix oder exportiere ihn als WAV-Datei.',
+      },
+      night: {
+        title: 'Die ganze Nacht',
+        text: 'Ein Schlaftimer, der den Klang sanft leiser macht. In der Android-App läuft der Klang auch bei ausgeschaltetem Bildschirm weiter.',
+      },
+      loop: {
+        title: 'Nie eine Schleife',
+        text: 'Der Klang wird live auf deinem Gerät berechnet. Er wiederholt sich nie, also gibt es keine Nahtstelle zu hören.',
+      },
+      privacy: {
+        title: 'Nichts verlässt dein Gerät',
+        text: 'Kein Konto und keine Werbung. Deine Einstellungen bleiben bei dir.',
+      },
+    },
+    ctaTitle: 'Bruine ist kostenlos',
+    ctaText: 'Die Android-App kommt bald. Bis dahin kannst du hier im Browser alles ausprobieren.',
+    madeBy: 'Gemacht von Kimida, einem ehrenamtlichen Entwickler.',
   },
   units: {
     seconds: '{{n}} s',

@@ -293,6 +293,6 @@ export class NightScreen {
     this.ui.night.set(false);
     if (!item) return;
     if (item.kind === 'sound') this.ui.soundSheet.set(item.id);
-    else void this.router.navigateByUrl('/atelier');
+    else void this.router.navigateByUrl('/studio');
   }
 }

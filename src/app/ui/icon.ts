@@ -21,7 +21,8 @@ export type IconName =
   | 'starFilled'
   | 'minus'
   | 'up'
-  | 'down';
+  | 'down'
+  | 'phone';
 
 /** Quelques icônes dessinées à la main, rien de plus. */
 @Component({
@@ -101,6 +102,10 @@ export type IconName =
         }
         @case ('check') {
           <path d="M5.5 12.5l4 4 9-9.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+        }
+        @case ('phone') {
+          <rect x="6.8" y="2.8" width="10.4" height="18.4" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.6" />
+          <path d="M10.6 18h2.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
         }
         @case ('sound') {
           <path d="M4.5 9.5h3l4.5-3.8v12.6l-4.5-3.8h-3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />

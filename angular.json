@@ -75,6 +75,26 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
+            },
+            "web": {
+              "outputPath": {
+                "base": "dist/web",
+                "browser": ""
+              },
+              "index": {
+                "input": "src/index.web.html",
+                "output": "index.html"
+              },
+              "fileReplacements": [
+                {
+                  "replace": "src/app/platform.ts",
+                  "with": "src/app/platform.web.ts"
+                },
+                {
+                  "replace": "src/app/start.routes.ts",
+                  "with": "src/app/start.routes.web.ts"
+                }
+              ]
             }
           },
           "defaultConfiguration": "production"
@@ -87,6 +107,9 @@
             },
             "development": {
               "buildTarget": "bruine:build:development"
+            },
+            "web": {
+              "buildTarget": "bruine:build:development,web"
             }
           },
           "defaultConfiguration": "development"

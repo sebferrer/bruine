@@ -1,0 +1,366 @@
+:host {
+  display: block;
+  padding-bottom: calc(env(safe-area-inset-bottom) + 24px);
+}
+
+.wrap {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding-left: var(--gutter);
+  padding-right: var(--gutter);
+}
+
+h2 {
+  margin: 0;
+  font-family: var(--display);
+  font-variation-settings: 'SOFT' 100;
+  font-size: clamp(28px, 4.6vw, 40px);
+  font-weight: 560;
+  letter-spacing: -0.015em;
+}
+
+h3 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.intro {
+  max-width: 62ch;
+  margin: 12px 0 0;
+  color: var(--ink-2);
+  font-size: 17px;
+}
+
+/* Barre du haut : le nom, et l'appli à portée de main */
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 12px) var(--gutter) 12px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--display);
+  font-variation-settings: 'SOFT' 100;
+  font-size: 23px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.brand img {
+  border-radius: 9px;
+}
+
+/* En haut : le titre, les deux boutons, et un bruit rose à écouter tout de suite */
+.hero {
+  display: grid;
+  gap: 28px;
+  align-items: center;
+  padding-top: 20px;
+  padding-bottom: 44px;
+}
+
+h1 {
+  margin: 0;
+  font-family: var(--display);
+  font-variation-settings: 'SOFT' 100;
+  font-size: clamp(38px, 8vw, 62px);
+  font-weight: 560;
+  line-height: 1.04;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.lead {
+  max-width: 38ch;
+  margin: 18px 0 24px;
+  color: var(--ink-2);
+  font-size: 18px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* Sur un téléphone, les deux boutons empilés prennent toute la largeur */
+@media (max-width: 519px) {
+  .actions > * {
+    flex: 1 1 100%;
+  }
+}
+
+.note {
+  margin: 14px 0 0;
+  color: var(--ink-3);
+  font-size: 14px;
+}
+
+.hero-art {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+
+.disc-button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+}
+
+/* --d : taille du cercle ; la place autour est celle de son halo */
+.hero-disc {
+  width: calc(var(--d) * 1.22);
+  height: calc(var(--d) * 1.22);
+}
+
+.disc-button b-disc {
+  transition: transform 0.15s;
+}
+
+.disc-button:active b-disc {
+  transform: scale(0.96);
+}
+
+/* Lecture ou pause, posé sur le bord du cercle */
+.badge {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 0 0 1px var(--line-strong);
+}
+
+/* Sur le bord du cercle, en bas à droite (45°) */
+.badge.big {
+  left: calc(50% + var(--d) * 0.354 - 25px);
+  top: calc(50% + var(--d) * 0.354 - 25px);
+  right: auto;
+  bottom: auto;
+  width: 50px;
+  height: 50px;
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: none;
+}
+
+.hero-caption {
+  min-height: 1.5em;
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 15px;
+  text-align: center;
+}
+
+.caption-name {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.caption-name::after {
+  content: ', ';
+}
+
+@media (min-width: 820px) {
+  .hero {
+    grid-template-columns: 1.2fr 1fr;
+    padding-top: 48px;
+    padding-bottom: 72px;
+  }
+}
+
+/* Les couleurs : une carte par couleur, le cercle se touche pour écouter */
+.colors {
+  padding-top: 16px;
+  padding-bottom: 40px;
+}
+
+.cards {
+  display: grid;
+  gap: 12px;
+  margin: 26px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 640px) {
+  .cards {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (min-width: 980px) {
+  .cards {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.card {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px 16px 16px 10px;
+  border-radius: 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  transition: border-color 0.3s;
+}
+
+.card.current {
+  border-color: var(--line-strong);
+}
+
+.card h3 {
+  margin-top: 6px;
+  font-family: var(--display);
+  font-variation-settings: 'SOFT' 100;
+  font-size: 21px;
+  font-weight: 560;
+}
+
+.card p {
+  margin: 0;
+}
+
+.image {
+  color: var(--ink-3);
+  font-size: 14px;
+}
+
+.use {
+  margin-top: 8px !important;
+  color: var(--ink-2);
+  font-size: 15px;
+}
+
+.slope {
+  margin-top: 8px !important;
+  color: var(--ink-3);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.more {
+  margin-top: 14px;
+}
+
+/* À quoi ça sert : une bande de fond doux, pour couper la page */
+.band {
+  padding: 44px 0;
+  background: var(--panel);
+}
+
+.grid {
+  display: grid;
+  gap: 22px 28px;
+  margin: 26px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.grid p {
+  margin: 6px 0 0;
+  color: var(--ink-2);
+  font-size: 15px;
+}
+
+@media (min-width: 640px) {
+  .grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (min-width: 980px) {
+  .grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .grid.four {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.app {
+  padding-top: 48px;
+  padding-bottom: 24px;
+}
+
+/* La fin : l'appli, encore une fois */
+.cta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 40px;
+  padding-bottom: 40px;
+  text-align: center;
+}
+
+.cta img {
+  border-radius: 14px;
+  margin-bottom: 16px;
+}
+
+.cta p {
+  max-width: 46ch;
+  margin: 10px 0 22px;
+  color: var(--ink-2);
+}
+
+.cta .actions {
+  justify-content: center;
+  width: 100%;
+}
+
+.foot {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--ink-2);
+  font-size: 15px;
+  text-align: center;
+}
+
+.langs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  margin: 16px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.langs button {
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  color: var(--ink-3);
+  font-size: 14px;
+}
+
+.langs button[aria-pressed='true'] {
+  background: var(--panel);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.small {
+  color: var(--ink-3);
+  font-size: 13px;
+}

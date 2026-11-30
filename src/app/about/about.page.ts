@@ -13,6 +13,8 @@ import {
 import { isNative, Playback } from '../core/native-playback';
 import { ListenTab, StoreService, Theme } from '../core/store.service';
 import { I18nService, Language, LANGUAGES } from '../i18n/i18n.service';
+import { WEB_SITE } from '../platform';
+import { GetApp } from '../ui/get-app';
 import { Icon } from '../ui/icon';
 import { Sheet } from '../ui/sheet';
 import { Slide } from '../ui/slide';
@@ -23,7 +25,7 @@ export const VERSION = '0.1.0';
 @Component({
   selector: 'b-about',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon, Sheet, Slide],
+  imports: [GetApp, Icon, Sheet, Slide],
   template: `
     <h1 class="page-title">{{ i18n.t('settings.title') }}</h1>
 
@@ -54,6 +56,7 @@ export const VERSION = '0.1.0';
         <span class="switch" aria-hidden="true"><span class="knob"></span></span>
       </button>
       <p class="small">{{ i18n.t('settings.volumeHelp') }}</p>
+      <p class="small">{{ i18n.t('settings.ceiling') }}</p>
     </section>
 
     <section>
@@ -97,6 +100,9 @@ export const VERSION = '0.1.0';
         }
       } @else {
         <p>{{ i18n.t('settings.nightBrowser') }}</p>
+        @if (web) {
+          <b-get-app />
+        }
       }
     </section>
 
@@ -227,6 +233,7 @@ export class AboutPage implements OnInit {
   private readonly orderList = viewChild<ElementRef<HTMLOListElement>>('order');
 
   protected readonly native = isNative();
+  protected readonly web = WEB_SITE;
   protected readonly version = VERSION;
   protected readonly languages = LANGUAGES;
   protected readonly themes: Theme[] = ['light', 'dark'];

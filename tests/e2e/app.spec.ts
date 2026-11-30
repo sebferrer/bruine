@@ -179,7 +179,7 @@ test.describe('listen', () => {
 
 test.describe('studio', () => {
   test('compose, save: back to My mixes, and the studio is ready for a new mix', async ({ page }) => {
-    await page.goto('/atelier');
+    await page.goto('/studio');
     await page.getByRole('button', { name: 'Add pink' }).click();
     await page.getByRole('button', { name: 'Add brown' }).click();
     await expect(page.locator('b-layer-editor')).toHaveCount(2);
@@ -223,7 +223,7 @@ test.describe('studio', () => {
   });
 
   test('touching the spectrum plays the mix, touching it again pauses it', async ({ page }) => {
-    await page.goto('/atelier');
+    await page.goto('/studio');
     await page.getByRole('button', { name: 'Add pink' }).click();
     await page.getByRole('button', { name: 'Pause this mix' }).click();
     await expect(player(page)).toContainText('Studio, paused');
@@ -233,13 +233,13 @@ test.describe('studio', () => {
   });
 
   test('velvet layers have a density setting', async ({ page }) => {
-    await page.goto('/atelier');
+    await page.goto('/studio');
     await page.getByRole('button', { name: 'Add velvet' }).click();
     await expect(page.locator('b-layer-editor').first().getByLabel('Density')).toBeVisible();
   });
 
   test('both filters offer three slopes: sharp, medium, gentle', async ({ page }) => {
-    await page.goto('/atelier');
+    await page.goto('/studio');
     await page.getByRole('button', { name: 'Add pink' }).click();
     const editor = page.locator('b-layer-editor').first();
     await editor.getByRole('button', { name: /Filters and effects/ }).click();
@@ -258,7 +258,7 @@ test.describe('studio', () => {
   });
 
   test('velvet can turn into raindrops', async ({ page }) => {
-    await page.goto('/atelier');
+    await page.goto('/studio');
     await page.getByRole('button', { name: 'Add velvet' }).click();
     await page.getByRole('button', { name: /Change color or method: velvet/ }).click();
     await page.getByRole('dialog', { name: 'Color and method' }).getByRole('radio', { name: /Raindrops/ }).click();
@@ -268,7 +268,7 @@ test.describe('studio', () => {
   });
 
   test('remove a layer, then undo', async ({ page }) => {
-    await page.goto('/atelier');
+    await page.goto('/studio');
     await page.getByRole('button', { name: 'Add pink' }).click();
     await page.getByRole('button', { name: 'Add grey' }).click();
     await page.getByRole('button', { name: 'Remove layer 2' }).click();
@@ -278,7 +278,7 @@ test.describe('studio', () => {
   });
 
   test('export one minute as WAV', async ({ page }) => {
-    await page.goto('/atelier');
+    await page.goto('/studio');
     await page.getByRole('button', { name: 'Add pink' }).click();
     await page.getByRole('button', { name: 'More options' }).click();
     await page.getByRole('button', { name: /Export as WAV/ }).click();
@@ -307,7 +307,7 @@ test.describe('settings', () => {
   });
 
   test('the language menu lists the seven languages, all ready', async ({ page }) => {
-    await page.goto('/reglages');
+    await page.goto('/settings');
     await page.getByRole('button', { name: 'Language, English' }).click();
     const sheet = page.getByRole('dialog', { name: 'Language' });
     await expect(sheet.getByRole('radio')).toHaveCount(7);
@@ -332,7 +332,7 @@ test.describe('settings', () => {
     ] as const;
     let current = 'English';
     for (const [name, id, dict] of all) {
-      await page.goto('/reglages');
+      await page.goto('/settings');
       await page.getByRole('button', { name: new RegExp(`, ${current}$`) }).click();
       await page.getByRole('dialog').getByRole('radio', { name }).click();
       current = name;
@@ -347,7 +347,7 @@ test.describe('settings', () => {
   });
 
   test('French, everywhere, and kept after a reload', async ({ page }) => {
-    await page.goto('/reglages');
+    await page.goto('/settings');
     await page.getByRole('button', { name: 'Language, English' }).click();
     await page.getByRole('radio', { name: 'Français' }).click();
     await expect(page.getByRole('dialog', { name: 'Langue' })).toBeHidden();
@@ -361,7 +361,7 @@ test.describe('settings', () => {
   });
 
   test('order of the Listen tabs', async ({ page }) => {
-    await page.goto('/reglages');
+    await page.goto('/settings');
     await page.getByRole('button', { name: 'Move My mixes up' }).click();
     await page.getByRole('button', { name: 'Move My mixes up' }).click();
     await page.getByRole('button', { name: 'Move My mixes up' }).click();

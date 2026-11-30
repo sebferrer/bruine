@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import {
+  butterworthHighpass4,
   CATALOG,
   Engine,
   EngineEvent,
@@ -10,6 +11,7 @@ import {
   Generator,
   kWeightedLoudness,
   LayerSpec,
+  LOUDNESS_CEILING,
   NoiseColor,
   onePoleCutoff,
   peak,
@@ -18,6 +20,8 @@ import {
   Scene,
   spectralSlope,
   Tilt,
+  TREBLE_CEILING,
+  TREBLE_FROM,
   VossMcCartney,
   welch,
   WhiteUniform,
@@ -193,7 +197,7 @@ test('pas de saturation, même avec six couches poussées au maximum', () => {
   expect(l.every(Number.isFinite) && r.every(Number.isFinite)).toBe(true);
 });
 
-test.describe('à réglage égal, toutes les variantes sonnent à peu près aussi fort (±1,5 LU)', () => {
+test.describe('à réglage égal, toutes les variantes sont calibrées à la même sonie (±1,5 LU, avant le plafond de sécurité)', () => {
   for (const color of Object.keys(CATALOG) as NoiseColor[]) {
     for (const variant of CATALOG[color].variants) {
       if (variant.id === 'walk') continue;
@@ -202,7 +206,8 @@ test.describe('à réglage égal, toutes les variantes sonnent à peu près auss
         e.setScene({ layers: [{ id: 'x', source: { kind: 'noise', color, variant: variant.id }, gain: 1 }], master: { gain: 1 } });
         e.play(1);
         const [l] = renderEngine(e, SR * 10, 128);
-        const loud = kWeightedLoudness(l);
+        // Pour un bruit stable, le plafond est un gain fixe : on le retire pour lire le calibrage
+        const loud = kWeightedLoudness(l) - 20 * Math.log10(e.safetyGain);
         expect(Math.abs(loud - REFERENCE_LOUDNESS), `${loud.toFixed(2)} LUFS`).toBeLessThan(1.5);
       });
     }
@@ -443,4 +448,87 @@ test.describe('ambiances : même sonie (à 2 LU près), sans saturation', () => 
       expect(Math.abs(loud + 27), `${loud.toFixed(1)} LUFS`).toBeLessThan(2);
     });
   }
+});
+
+/** Niveau, par canal, de ce qui est au-dessus de TREBLE_FROM (dBFS), mesuré comme le plafond. */
+function trebleLevel(x: Float32Array): number {
+  const [a, b] = butterworthHighpass4(TREBLE_FROM, SR);
+  let ms = 0;
+  const skip = SR / 2;
+  for (let i = 0; i < x.length; i++) {
+    const y = b.process(a.process(x[i]));
+    if (i >= skip) ms += y * y;
+  }
+  return 10 * Math.log10(ms / (x.length - skip));
+}
+
+/** Rend une scène et renvoie aussi le gain le plus bas appliqué par le plafond (après la mise en route). */
+function renderWithCeiling(scene: Scene, seconds: number): { l: Float32Array; minGain: number } {
+  const e = new Engine(SR, 21);
+  e.setScene(scene);
+  e.play(1);
+  const frames = Math.round(seconds * SR);
+  const out = new Float32Array(frames);
+  const tmp = new Float32Array(128);
+  const tmpR = new Float32Array(128);
+  let minGain = 1;
+  for (let i = 0; i < frames; i += 128) {
+    const m = Math.min(128, frames - i);
+    e.render(tmp.subarray(0, m), tmpR.subarray(0, m), m);
+    out.set(tmp.subarray(0, m), i);
+    if (i >= SR) minGain = Math.min(minGain, e.safetyGain);
+  }
+  return { l: out, minGain };
+}
+
+const color = (c: NoiseColor, gain = 1): LayerSpec => ({ id: c, source: { kind: 'noise', color: c, variant: CATALOG[c].variants[0].id }, gain });
+
+test.describe('plafond de sécurité', () => {
+  test('les bruits aigus (blanc, gris, bleu, violet, velours) sont baissés sous le plafond des aigus', () => {
+    for (const c of ['white', 'grey', 'blue', 'violet', 'velvet'] as const) {
+      const { l } = renderWithCeiling({ layers: [color(c)], master: { gain: 1 } }, 8);
+      const treble = trebleLevel(l.subarray(SR * 2));
+      const loud = kWeightedLoudness(l.subarray(SR * 2));
+      expect(treble, `${c} : aigus à ${treble.toFixed(1)} dBFS`).toBeLessThan(TREBLE_CEILING + 0.5);
+      // Au moins 4 dB plus bas qu'avant : au niveau des ambiances
+      expect(loud, `${c} : ${loud.toFixed(1)} LUFS`).toBeLessThan(REFERENCE_LOUDNESS - 4);
+    }
+  });
+
+  test('le brun, le noir, le vert et toutes les ambiances ne sont pas touchés ; le rose à peine', () => {
+    for (const c of ['brown', 'black', 'green'] as const) {
+      expect(renderWithCeiling({ layers: [color(c)], master: { gain: 1 } }, 6).minGain, c).toBe(1);
+    }
+    const pink = renderWithCeiling({ layers: [color('pink')], master: { gain: 1 } }, 6).minGain;
+    expect(20 * Math.log10(pink)).toBeGreaterThan(-1.5);
+    for (const a of AMBIANCES) {
+      expect(renderWithCeiling({ layers: a.layers, master: { gain: 1 } }, 12).minGain, a.id).toBe(1);
+    }
+  });
+
+  test('empiler des couches ne dépasse ni le plafond de sonie, ni celui des aigus', () => {
+    const many = (c: NoiseColor) => Array.from({ length: 6 }, (_, i) => ({ ...color(c), id: `${c}${i}` }));
+    const brown = renderWithCeiling({ layers: many('brown'), master: { gain: 1 } }, 8).l.subarray(SR * 3);
+    expect(kWeightedLoudness(brown)).toBeLessThan(LOUDNESS_CEILING + 0.5);
+    const white = renderWithCeiling({ layers: many('white'), master: { gain: 1 } }, 8).l.subarray(SR * 3);
+    expect(trebleLevel(white)).toBeLessThan(TREBLE_CEILING + 0.5);
+    expect(kWeightedLoudness(white)).toBeLessThan(LOUDNESS_CEILING + 0.5);
+  });
+
+  test("pas de bouffée au démarrage : le blanc ne dépasse jamais le niveau où il s'installe", () => {
+    const e = new Engine(SR, 22);
+    e.setScene({ layers: [color('white')], master: { gain: 1 } });
+    e.play(400);
+    const [l] = renderEngine(e, SR * 4, 128);
+    const settled = kWeightedLoudness(l.subarray(SR * 2));
+    const meanSquareDb = (x: Float32Array) => 10 * Math.log10(x.reduce((a, v) => a + v * v, 0) / x.length + 1e-20);
+    const settledRms = meanSquareDb(l.subarray(SR * 2));
+    // Fenêtres de 100 ms sur les deux premières secondes
+    const win = SR / 10;
+    for (let start = 0; start + win <= SR * 2; start += win) {
+      const rmsDb = meanSquareDb(l.subarray(start, start + win));
+      expect(rmsDb - settledRms, `à ${(start / SR).toFixed(1)} s`).toBeLessThan(1);
+    }
+    expect(settled).toBeLessThan(REFERENCE_LOUDNESS - 4);
+  });
 });

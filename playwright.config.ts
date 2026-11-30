@@ -5,6 +5,8 @@ import { cpus } from 'os';
 // Même règles que Life Notes : 3 navigateurs en parallèle au plus, et 7 threads sur 12 pour tout
 // ce que lance le runner (environ 80 % du processeur avec le reste de la machine).
 const PORT = 4310;
+/** Le site web (dist/web, npm run build:web). */
+const WEB_PORT = 4312;
 const UNIT_ONLY = process.argv.some((a) => a === '--project=unit') ||
   process.argv.join(' ').includes('--project unit');
 export const TEST_WORKERS = Number(process.env['PW_WORKERS']) || 3;
@@ -56,14 +58,24 @@ export default defineConfig({
     { name: 'unit', testDir: './tests/unit' },
     // Parcours dans l'appli, sur le build de production
     { name: 'e2e', testDir: './tests/e2e', use: phone },
+    // Le site web : page d'accueil, puis l'appli dans le navigateur
+    { name: 'web', testDir: './tests/web', use: { ...phone, baseURL: `http://localhost:${WEB_PORT}` } },
   ],
   // Les tests du moteur n'ont pas besoin du build
   webServer: UNIT_ONLY
     ? undefined
-    : {
-        command: `node tests/support/serve.mjs ${PORT}`,
-        url: `http://localhost:${PORT}`,
-        reuseExistingServer: !process.env['CI'],
-        timeout: 30_000,
-      },
+    : [
+        {
+          command: `node tests/support/serve.mjs ${PORT}`,
+          url: `http://localhost:${PORT}`,
+          reuseExistingServer: !process.env['CI'],
+          timeout: 30_000,
+        },
+        {
+          command: `node tests/support/serve.mjs ${WEB_PORT} dist/web`,
+          url: `http://localhost:${WEB_PORT}`,
+          reuseExistingServer: !process.env['CI'],
+          timeout: 30_000,
+        },
+      ],
 });

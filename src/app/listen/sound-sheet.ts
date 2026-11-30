@@ -244,7 +244,7 @@ export class SoundSheet {
   protected toAtelier(s: Sound): void {
     this.atelier.loadFrom(s, this.library.mixIdOf(s), this.library.label(s));
     this.ui.soundSheet.set(null);
-    void this.router.navigateByUrl('/atelier');
+    void this.router.navigateByUrl('/studio');
   }
 
   protected remove(s: Sound): void {

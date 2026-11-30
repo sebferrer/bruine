@@ -1,0 +1,131 @@
+<header class="bar">
+  <a class="brand" routerLink="/" [attr.aria-label]="i18n.t('home.title')">
+    <img src="logo.svg" alt="" width="34" height="34" />
+    <span>Bruine</span>
+  </a>
+  <b-get-app [compact]="true" />
+</header>
+
+<section class="hero wrap">
+  <div class="hero-text">
+    <h1>{{ i18n.t('home.heroTitle') }}</h1>
+    <p class="lead">{{ i18n.t('home.heroLead') }}</p>
+    <div class="actions">
+      <b-get-app [solid]="true" />
+      <a class="btn" [routerLink]="listenUrl">
+        {{ i18n.t('home.tryIt') }}
+        <b-icon name="chevron" [size]="18" />
+      </a>
+    </div>
+    <p class="note">{{ i18n.t('home.heroNote') }}</p>
+  </div>
+
+  <div class="hero-art">
+    <button
+      type="button"
+      class="disc-button hero-disc"
+      [style.--d]="heroSize + 'px'"
+      (click)="tap(hero)"
+      [attr.aria-pressed]="player.isPlaying(hero.sound.id)"
+      [attr.aria-label]="label(hero)"
+    >
+      <b-disc [colors]="hero.parts" [size]="heroSize" [live]="player.isPlaying(hero.sound.id)" [halo]="player.isCurrent(hero.sound.id)" />
+      <span class="badge big" aria-hidden="true">
+        <b-icon [name]="player.isPlaying(hero.sound.id) ? 'pause' : 'play'" [size]="24" />
+      </span>
+    </button>
+    <p class="hero-caption" aria-hidden="true">
+      @if (player.isPlaying(hero.sound.id)) {
+        <span class="caption-name">{{ i18n.t('home.colors.pink.title') }}</span>
+        {{ i18n.t('colors.pink.image') }}
+      } @else {
+        {{ i18n.t('home.heroTap') }}
+      }
+    </p>
+  </div>
+</section>
+
+<section class="colors wrap" aria-labelledby="colors-title">
+  <h2 id="colors-title">{{ i18n.t('home.colorsTitle') }}</h2>
+  <p class="intro">{{ i18n.t('home.colorsIntro') }}</p>
+  <ul class="cards">
+    @for (card of cards; track card.color) {
+      <li class="card" [class.current]="player.isCurrent(card.sound.id)">
+        <button
+          type="button"
+          class="disc-button"
+          (click)="tap(card)"
+          [attr.aria-pressed]="player.isPlaying(card.sound.id)"
+          [attr.aria-label]="label(card)"
+          [attr.aria-describedby]="'use-' + card.color"
+        >
+          <b-disc [colors]="card.parts" [size]="76" [live]="player.isPlaying(card.sound.id)" [halo]="player.isCurrent(card.sound.id)" />
+          <span class="badge" aria-hidden="true">
+            <b-icon [name]="player.isPlaying(card.sound.id) ? 'pause' : 'play'" [size]="16" />
+          </span>
+        </button>
+        <div class="card-text">
+          <h3>{{ i18n.t('home.colors.' + card.color + '.title') }}</h3>
+          <p class="image">{{ i18n.t('colors.' + card.color + '.image') }}</p>
+          <p class="use" [id]="'use-' + card.color">{{ i18n.t('home.colors.' + card.color + '.use') }}</p>
+          <p class="slope">{{ i18n.t('colors.' + card.color + '.slope') }}</p>
+        </div>
+      </li>
+    }
+  </ul>
+  <a class="tertiary more" [routerLink]="listenUrl">
+    {{ i18n.t('home.more', { colors: moreColors, ambiances: ambianceCount }) }}
+    <b-icon name="chevron" [size]="18" />
+  </a>
+</section>
+
+<section class="band" aria-labelledby="uses-title">
+  <div class="wrap">
+    <h2 id="uses-title">{{ i18n.t('home.usesTitle') }}</h2>
+    <p class="intro">{{ i18n.t('home.usesIntro') }}</p>
+    <ul class="grid four">
+      @for (use of uses; track use) {
+        <li>
+          <h3>{{ i18n.t('home.uses.' + use + '.title') }}</h3>
+          <p>{{ i18n.t('home.uses.' + use + '.text') }}</p>
+        </li>
+      }
+    </ul>
+  </div>
+</section>
+
+<section class="wrap app" aria-labelledby="app-title">
+  <h2 id="app-title">{{ i18n.t('home.appTitle') }}</h2>
+  <ul class="grid">
+    @for (f of features; track f) {
+      <li>
+        <h3>{{ i18n.t('home.app.' + f + '.title') }}</h3>
+        <p>{{ i18n.t('home.app.' + f + '.text', { count: ambianceCount }) }}</p>
+      </li>
+    }
+  </ul>
+</section>
+
+<section class="wrap cta" aria-labelledby="cta-title">
+  <img src="logo.svg" alt="" width="56" height="56" />
+  <h2 id="cta-title">{{ i18n.t('home.ctaTitle') }}</h2>
+  <p>{{ i18n.t('home.ctaText') }}</p>
+  <div class="actions">
+    <b-get-app [solid]="true" />
+    <a class="btn" [routerLink]="listenUrl">
+      {{ i18n.t('home.tryIt') }}
+      <b-icon name="chevron" [size]="18" />
+    </a>
+  </div>
+</section>
+
+<footer class="wrap foot">
+  <ul class="langs" [attr.aria-label]="i18n.t('settings.language')">
+    @for (l of languages; track l.id) {
+      <li>
+        <button type="button" [attr.lang]="l.id" [attr.aria-pressed]="lang() === l.id" (click)="pickLang(l.id)">{{ l.name }}</button>
+      </li>
+    }
+  </ul>
+  <p class="small">{{ i18n.t('home.madeBy') }}</p>
+</footer>

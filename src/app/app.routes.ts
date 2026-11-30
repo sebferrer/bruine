@@ -1,18 +1,17 @@
 import { Routes } from '@angular/router';
-import { ListenPage } from './listen/listen.page';
+import { START_ROUTES } from './start.routes';
 
 export const routes: Routes = [
-  { path: '', component: ListenPage, title: 'Bruine' },
+  ...START_ROUTES,
   {
-    path: 'atelier',
+    path: 'studio',
     loadComponent: () => import('./atelier/atelier.page').then((m) => m.AtelierPage),
     title: 'Bruine',
   },
   {
-    path: 'reglages',
+    path: 'settings',
     loadComponent: () => import('./about/about.page').then((m) => m.AboutPage),
     title: 'Bruine',
   },
-  { path: 'a-propos', redirectTo: 'reglages' },
   { path: '**', redirectTo: '' },
 ];

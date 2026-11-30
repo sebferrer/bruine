@@ -6,6 +6,7 @@ import { PlayerService } from '../core/player.service';
 import { AMBIANCES, defaultVariant, layerColors, Sound, traceColor, VARIANTS } from '../core/sounds';
 import { UiService } from '../core/ui.service';
 import { I18nService } from '../i18n/i18n.service';
+import { LISTEN_URL } from '../platform';
 import { Icon } from '../ui/icon';
 import { Illustration } from '../ui/illustration';
 import { NoiseDisc } from '../ui/noise-disc';
@@ -105,7 +106,7 @@ export class AtelierPage {
   protected save(): void {
     this.atelier.save();
     this.ui.listenTab.set('mine');
-    void this.router.navigateByUrl('/');
+    void this.router.navigateByUrl(LISTEN_URL);
   }
 
   protected reset(): void {

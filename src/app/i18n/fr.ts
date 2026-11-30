@@ -7,6 +7,7 @@ export const fr: Translation = {
     atelier: 'Atelier',
     settings: 'Réglages',
     main: 'Pages',
+    home: 'Accueil',
   },
   player: {
     empty: 'Touche un son pour l\'écouter. Garde le doigt dessus pour le régler.',
@@ -171,6 +172,7 @@ export const fr: Translation = {
     volume: 'Volume',
     volumeShow: 'Afficher un curseur de volume',
     volumeHelp: 'Les boutons du téléphone règlent déjà le volume. Ce curseur en ajoute un dans l\'appli, sous la lecture. Masqué, l\'appli joue à plein volume.',
+    ceiling: 'Pour protéger tes oreilles, le son est plafonné. Les bruits les plus aigus (blanc, gris, bleu, violet) jouent moins fort que les autres, et des couches empilées dans l\'atelier ne montent guère plus haut qu\'une couleur seule.',
     tabs: 'Ordre des onglets d\'Écouter',
     tabsHelp: 'Au lancement, l\'appli s\'ouvre sur le premier onglet qui contient quelque chose.',
     moveUp: 'Monter {{tab}}',
@@ -263,6 +265,92 @@ export const fr: Translation = {
     prairie: { name: 'prairie', hint: 'le vent dans les hautes herbes' },
     torrent: { name: 'torrent', hint: 'l\'eau qui dévale' },
     orage: { name: 'orage', hint: 'derrière les collines' },
+  },
+  home: {
+    title: 'Bruine – Bruits colorés',
+    description: 'Du bruit blanc, rose ou brun calculé en direct, pour dormir ou se concentrer. Gratuit et sans compte.',
+    getApp: 'Obtenir l\'appli',
+    soon: 'L\'appli sera bientôt disponible sur Google Play.',
+    tryIt: 'Essayer dans le navigateur',
+    heroTitle: 'Compose ton bruit coloré',
+    heroLead: 'Du bruit blanc, rose ou brun, calculé en direct pour t\'aider à dormir ou à te concentrer. Choisis une couleur ou une ambiance, puis règle-la à ton goût.',
+    heroNote: 'Gratuit et sans compte.',
+    heroTap: 'Appuie sur le cercle pour écouter un bruit rose.',
+    colorsTitle: 'Les couleurs du bruit',
+    colorsIntro: 'Un bruit coloré contient toutes les fréquences à la fois. Sa couleur dit comment l\'énergie se répartit entre les graves et les aigus : le blanc en met autant partout, le rose et le brun penchent vers les graves, le bleu et le violet vers les aigus. Appuie sur une couleur pour l\'écouter.',
+    more: '{{colors}} autres couleurs et {{ambiances}} ambiances dans l\'appli',
+    colors: {
+      white: {
+        title: 'Bruit blanc',
+        use: 'La même énergie sur toutes les fréquences. C\'est le plus couvrant, mais beaucoup le trouvent trop vif pour dormir.',
+      },
+      pink: {
+        title: 'Bruit rose',
+        use: 'Chaque octave reçoit la même énergie, ce que l\'oreille entend comme équilibré. Le plus utilisé pour dormir ou travailler.',
+      },
+      brown: {
+        title: 'Bruit brun',
+        use: 'Les graves dominent et les aigus s\'effacent : un grondement profond, souvent choisi pour s\'endormir. On l\'appelle aussi bruit rouge.',
+      },
+      grey: {
+        title: 'Bruit gris',
+        use: 'Un blanc corrigé pour l\'oreille, qui entend moins bien les graves et les aigus extrêmes. Il paraît parfaitement plat.',
+      },
+      blue: {
+        title: 'Bruit bleu',
+        use: 'L\'énergie monte avec la fréquence. Un souffle clair, sans grave, qui couvre bien les petits bruits aigus.',
+      },
+      violet: {
+        title: 'Bruit violet',
+        use: 'Le plus aigu de tous, un chuintement très fin. Plus rare, il aide surtout à entendre ce qui distingue les couleurs.',
+      },
+    },
+    usesTitle: 'À quoi ça sert',
+    usesIntro: 'L\'oreille s\'habitue en quelques minutes à un bruit continu. Par-dessus, une porte qui claque ou une conversation ressortent beaucoup moins, et on finit par ne plus les remarquer.',
+    uses: {
+      sleep: {
+        title: 'Dormir',
+        text: 'Couvrir la rue ou les voisins, et garder le même son jusqu\'au matin.',
+      },
+      focus: {
+        title: 'Se concentrer',
+        text: 'Un fond égal en open space ou dans le train, qui noie les conversations.',
+      },
+      rest: {
+        title: 'Se détendre',
+        text: 'Quelques minutes de pluie ou de ressac, les yeux fermés.',
+      },
+      learn: {
+        title: 'Comprendre',
+        text: 'Entendre ce qui distingue un rose d\'un brun, et voir leur spectre en direct.',
+      },
+    },
+    appTitle: 'Dans l\'appli',
+    app: {
+      ambiances: {
+        title: 'Des ambiances',
+        text: 'Pluie, feu de cheminée, ressac, vent : {{count}} ambiances faites uniquement de bruits filtrés et superposés.',
+      },
+      atelier: {
+        title: 'Un atelier',
+        text: 'Superpose des couches, choisis comment chaque bruit est fabriqué, filtre-le, puis enregistre ton mélange ou exporte-le en WAV.',
+      },
+      night: {
+        title: 'Toute la nuit',
+        text: 'Une minuterie qui baisse le son en douceur. Dans l\'appli Android, le son continue écran éteint.',
+      },
+      loop: {
+        title: 'Jamais de boucle',
+        text: 'Le son est calculé en direct sur ton appareil. Il ne se répète jamais, donc aucune coupure à entendre.',
+      },
+      privacy: {
+        title: 'Rien ne sort de ton appareil',
+        text: 'Pas de compte ni de publicité. Tes réglages restent chez toi.',
+      },
+    },
+    ctaTitle: 'Bruine est gratuite',
+    ctaText: 'L\'appli Android arrive bientôt. En attendant, tu peux tout essayer ici, dans ton navigateur.',
+    madeBy: 'Fait par Kimida, un développeur bénévole.',
   },
   units: {
     seconds: '{{n}} s',

@@ -4,13 +4,16 @@
   "scripts": {
     "ng": "ng",
     "start": "node scripts/dev.mjs",
+    "start:web": "node scripts/dev.mjs --configuration web",
     "worklet": "node scripts/build-worklet.mjs --minify",
     "build": "node scripts/build-worklet.mjs --minify && ng build",
+    "build:web": "node scripts/build-web.mjs",
     "build:android": "npm run build && npx cap sync android",
     "android": "npm run build:android && npx cap open android",
-    "test": "npm run build && playwright test",
+    "test": "npm run build && npm run build:web && playwright test",
     "test:unit": "playwright test --project=unit",
     "test:e2e": "npm run build && playwright test --project=e2e",
+    "test:web": "npm run build:web && playwright test --project=web",
     "test:report": "playwright show-report tests/report"
   },
   "private": true,

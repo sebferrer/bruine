@@ -290,3 +290,64 @@ export class Svf4 {
     return this.a.isFinite() && this.b.isFinite();
   }
 }
+
+/** Biquad en forme directe I (coefficients déjà divisés par a0). Sert à mesurer, pas à colorer le son. */
+export class Biquad {
+  private x1 = 0;
+  private x2 = 0;
+  private y1 = 0;
+  private y2 = 0;
+
+  constructor(
+    private readonly b0: number,
+    private readonly b1: number,
+    private readonly b2: number,
+    private readonly a1: number,
+    private readonly a2: number,
+  ) {}
+
+  process(x: number): number {
+    const y = this.b0 * x + this.b1 * this.x1 + this.b2 * this.x2 - this.a1 * this.y1 - this.a2 * this.y2;
+    this.x2 = this.x1;
+    this.x1 = x;
+    this.y2 = this.y1;
+    this.y1 = y;
+    return y;
+  }
+}
+
+/**
+ * Pondération K de l'UIT-R BS.1770 (un plateau de +4 dB dans les aigus, un passe-haut vers 38 Hz),
+ * pour n'importe quelle fréquence d'échantillonnage (prototypes analogiques de libebur128).
+ */
+export function kWeighting(sampleRate: number): [Biquad, Biquad] {
+  let k = Math.tan((Math.PI * 1681.974450955533) / sampleRate);
+  const vh = Math.pow(10, 3.999843853973347 / 20);
+  const vb = Math.pow(vh, 0.4996667741545416);
+  let q = 0.7071752369554196;
+  let a0 = 1 + k / q + k * k;
+  const shelf = new Biquad(
+    (vh + (vb * k) / q + k * k) / a0,
+    (2 * (k * k - vh)) / a0,
+    (vh - (vb * k) / q + k * k) / a0,
+    (2 * (k * k - 1)) / a0,
+    (1 - k / q + k * k) / a0,
+  );
+  k = Math.tan((Math.PI * 38.13547087602444) / sampleRate);
+  q = 0.5003270373238773;
+  a0 = 1 + k / q + k * k;
+  const highpass = new Biquad(1, -2, 1, (2 * (k * k - 1)) / a0, (1 - k / q + k * k) / a0);
+  return [shelf, highpass];
+}
+
+/** Passe-haut de Butterworth du 4e ordre (24 dB/octave), en deux biquads. */
+export function butterworthHighpass4(freq: number, sampleRate: number): [Biquad, Biquad] {
+  const w0 = (2 * Math.PI * Math.min(freq, 0.4 * sampleRate)) / sampleRate;
+  const cos = Math.cos(w0);
+  const make = (q: number) => {
+    const alpha = Math.sin(w0) / (2 * q);
+    const a0 = 1 + alpha;
+    return new Biquad((1 + cos) / 2 / a0, -(1 + cos) / a0, (1 + cos) / 2 / a0, (-2 * cos) / a0, (1 - alpha) / a0);
+  };
+  return [make(0.5411961), make(1.306563)];
+}

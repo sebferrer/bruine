@@ -13,9 +13,12 @@ Appli Android gratuite pour écouter et composer des bruits colorés. Anglais pa
 | Commande | Effet |
 |---|---|
 | `npm start` | Serveur de dev sur http://localhost:4200, AudioWorklet recompilé à chaque modification |
+| `npm run start:web` | Idem, en version site web (page d'accueil à la racine) |
 | `npm run build` | Build de production dans `dist/bruine/browser` |
+| `npm run build:web` | Site web dans `dist/web`, prêt à déposer sur un serveur (voir plus bas) |
 | `npm run test:unit` | Tests du moteur audio, dans Node (pentes, invariance aux blocs, saturation, sonie) |
 | `npm run test:e2e` | Build puis parcours dans Chrome (écouter, favoris, minuterie, atelier, export, réglages) |
+| `npm run test:web` | Build du site puis parcours du site (accueil, « Obtenir l'appli », adresses directes) |
 | `npm run build:android` | Build puis copie dans le projet Android |
 | `npm run android` | Idem, puis ouvre Android Studio |
 
@@ -32,9 +35,11 @@ src/app/player/     Bandeau de lecture en haut (volume général) et minuterie
 src/app/listen/     Écran « écouter » (onglets favoris, couleurs, ambiances, mes mélanges) et réglages rapides d'un son
 src/app/atelier/    L'atelier (couches, variantes, filtres) et l'export WAV (Web Worker)
 src/app/about/      Réglages : thème, langue, ordre des onglets, conseils pour la nuit
+src/app/home/       Page d'accueil du site web (absente de l'appli Android)
 android/            Projet Capacitor, avec PlaybackService.java (lecture écran éteint)
 tests/unit/         Tests du moteur
 tests/e2e/          Tests de l'interface
+tests/web/          Tests du site web
 ```
 
 Pour ajouter un texte : la clé dans `src/app/i18n/en.ts`, puis la même dans les six autres dictionnaires (`fr`, `de`, `es`, `it`, `pt`, `ja` ; le typage `Translation` signale les oublis). Les libellés de la notification Android sont envoyés par l'appli à chaque mise à jour ; seul le nom du canal de notification vient de `android/app/src/main/res/values*/strings.xml`.
@@ -53,9 +58,20 @@ L'apparence :
 
 Les filtres de chaque couche (passe-bas et passe-haut) ont trois pentes : nette (24 dB/octave), moyenne (12) et progressive (6, le filtre à un pôle de l'article). Changer de pente se fait en fondu enchaîné.
 
+**Plafond de sécurité** (`src/dsp/engine.ts`) : quels que soient les réglages, la sonie ne dépasse pas -20 LUFS par canal (2 dB au-dessus d'une couleur seule), et ce qui est au-dessus de 8 kHz ne dépasse pas -32 dBFS. Le blanc, le gris, le bleu et le violet jouent donc 5 à 6 dB moins fort que le rose ou le brun ; le rose perd 1 dB ; les ambiances ne sont pas touchées. Des tests le vérifient, empilement de couches et démarrage compris.
+
 Toutes les ambiances sont dosées à la même sonie (environ -27 LUFS, à 2 LU près, vérifié par un test). Deux d'entre elles sont réglées par mesure, pas à l'oreille :
 - **duvet** reproduit le spectre d'un « bruit blanc » de vidéo (en fait un brun coupé à 215 Hz et 5,2 kHz, à 12 dB/octave), avec un écart moyen de 0,8 dB ;
 - **pluie** utilise la variante « gouttes de pluie » du velours (`RainDrops`, `src/dsp/generators.ts`) : des gouttes au hasard, de tailles variées, placées en stéréo, réglées sur deux enregistrements de pluie sur une vitre (spectre, nombre de gouttes qui ressortent et de combien).
+
+## Le site web
+
+`npm run build:web` produit `dist/web` : une page d'accueil (les couleurs à écouter, à quoi ça sert, « Obtenir l'appli »), puis toute l'appli dans le navigateur, sous `/listen`, `/studio` et `/settings` (adresses en anglais, comme la langue par défaut). Pour mettre en ligne, déposer **tout le contenu** de `dist/web` à la racine du site, par FTP, fichier caché `.htaccess` compris. Rien à configurer sur le serveur : chaque adresse a sa propre copie de la page, et le `.htaccess` (Apache, OVH) ajoute le repli des adresses inconnues et le cache.
+
+- **HTTPS obligatoire** : les navigateurs ne lancent un AudioWorklet que sur une page sécurisée. C'est le cas de `bruine.app` (domaine en `.app`, toujours en HTTPS).
+- **Ailleurs qu'à la racine** : `npm run build:web -- --base-href /sous-dossier/`.
+- **Ce qui change par rapport à l'appli** : `src/app/platform.web.ts` et `src/app/start.routes.web.ts` remplacent leurs équivalents (configuration `web` de `angular.json`). Le site comme l'appli démarrent en anglais ; les autres langues se choisissent ensuite (réglages, ou bas de la page d'accueil). La page d'accueil (`src/app/home/`) n'est pas dans l'appli Android.
+- **« Obtenir l'appli »** : tant que `PLAY_STORE_URL` vaut `null` (`src/app/core/links.ts`), le bouton annonce que l'appli arrive bientôt. À la publication, y mettre l'adresse de la fiche Google Play.
 
 ## Étape 0 : la nuit écran éteint
 

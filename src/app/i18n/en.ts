@@ -8,6 +8,7 @@ export const en = {
     atelier: 'Studio',
     settings: 'Settings',
     main: 'Pages',
+    home: 'Home',
   },
   player: {
     empty: 'Tap a sound to play it. Hold it to adjust it.',
@@ -172,6 +173,7 @@ export const en = {
     volume: 'Volume',
     volumeShow: 'Show a volume slider',
     volumeHelp: 'The phone buttons already set the volume. This slider adds one in the app, under the player. Hidden, the app plays at full volume.',
+    ceiling: 'To protect your ears, the sound is capped. The sharpest noises (white, grey, blue, violet) play softer than the others, and layers stacked in the Studio never get much louder than a single color.',
     tabs: 'Order of the Listen tabs',
     tabsHelp: 'At launch, the app opens the first tab that has something in it.',
     moveUp: 'Move {{tab}} up',
@@ -264,6 +266,92 @@ export const en = {
     prairie: { name: 'meadow', hint: 'wind in the tall grass' },
     torrent: { name: 'torrent', hint: 'rushing water' },
     orage: { name: 'storm', hint: 'behind the hills' },
+  },
+  home: {
+    title: 'Bruine – Colored Noise',
+    description: 'White, pink or brown noise made live, to sleep or focus. Free and with no account.',
+    getApp: 'Get the app',
+    soon: 'The app will be available soon on Google Play.',
+    tryIt: 'Try it in your browser',
+    heroTitle: 'Compose your own colored noise',
+    heroLead: 'White, pink or brown noise, made live to help you sleep or focus. Pick a color or an ambience, then shape it to your taste.',
+    heroNote: 'Free, with no account.',
+    heroTap: 'Press the circle to hear pink noise.',
+    colorsTitle: 'The colors of noise',
+    colorsIntro: 'A colored noise holds every frequency at once. Its color tells how the energy is shared between lows and highs: white puts the same amount everywhere, pink and brown lean toward the lows, blue and violet toward the highs. Press a color to hear it.',
+    more: '{{colors}} more colors and {{ambiances}} ambiences in the app',
+    colors: {
+      white: {
+        title: 'White noise',
+        use: 'The same energy at every frequency. It covers the most, but many find it too bright for sleep.',
+      },
+      pink: {
+        title: 'Pink noise',
+        use: 'Each octave gets the same energy, which the ear hears as balanced. The most used for sleeping or working.',
+      },
+      brown: {
+        title: 'Brown noise',
+        use: 'The lows take over and the highs fade away: a deep rumble, often chosen to fall asleep. Also called red noise.',
+      },
+      grey: {
+        title: 'Grey noise',
+        use: 'White noise corrected for the ear, which hears extreme lows and highs less well. It sounds perfectly flat.',
+      },
+      blue: {
+        title: 'Blue noise',
+        use: 'The energy rises with frequency. A clear hiss with no bass, good at covering small high-pitched sounds.',
+      },
+      violet: {
+        title: 'Violet noise',
+        use: 'The highest of all, a very thin hiss. Less common, it mostly helps you hear what sets the colors apart.',
+      },
+    },
+    usesTitle: 'What it is for',
+    usesIntro: 'The ear gets used to a steady noise within minutes. On top of it, a slamming door or a conversation stands out much less, and you end up not noticing them.',
+    uses: {
+      sleep: {
+        title: 'Sleeping',
+        text: 'Cover the street or the neighbors, and keep the same sound until morning.',
+      },
+      focus: {
+        title: 'Focusing',
+        text: 'An even background in an open-plan office or on the train, to drown out conversations.',
+      },
+      rest: {
+        title: 'Resting',
+        text: 'A few minutes of rain or surf, eyes closed.',
+      },
+      learn: {
+        title: 'Understanding',
+        text: 'Hear what sets pink apart from brown, and watch their spectrum live.',
+      },
+    },
+    appTitle: 'In the app',
+    app: {
+      ambiances: {
+        title: 'Ambiences',
+        text: 'Rain, a fireplace, surf, wind: {{count}} ambiences made only from filtered, layered noise.',
+      },
+      atelier: {
+        title: 'A studio',
+        text: 'Layer noises, choose how each one is made, filter it, then save your mix or export it as a WAV file.',
+      },
+      night: {
+        title: 'All night long',
+        text: 'A sleep timer that lowers the sound gently. In the Android app, the sound keeps going with the screen off.',
+      },
+      loop: {
+        title: 'Never a loop',
+        text: 'The sound is computed live on your device. It never repeats, so there is no seam to hear.',
+      },
+      privacy: {
+        title: 'Nothing leaves your device',
+        text: 'No account and no ads. Your settings stay with you.',
+      },
+    },
+    ctaTitle: 'Bruine is free',
+    ctaText: 'The Android app is coming soon. Meanwhile, you can try everything here, in your browser.',
+    madeBy: 'Made by Kimida, a volunteer developer.',
   },
   units: {
     seconds: '{{n}} s',
