@@ -1,6 +1,7 @@
 import { expect, Page, test } from '@playwright/test';
 import { en } from '../../src/app/i18n/en';
 import { fr } from '../../src/app/i18n/fr';
+import { encodeMix } from '../../src/app/core/share-link';
 
 // Le site web (npm run build:web), servi comme sur un hébergement statique : une copie de la page
 // par adresse. Le navigateur des tests est en français (playwright.config.ts) : le site doit quand
@@ -118,4 +119,47 @@ test('nothing overflows sideways on a small phone, in any language', async ({ pa
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow, name).toBeLessThanOrEqual(0);
   }
+});
+
+test.describe('sharing a sound', () => {
+  test('a mix is shared as a link with a ready-made message', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    // Sans feuille de partage du système (ordinateur) : le lien est copié
+    await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'share', { value: undefined }));
+    await page.goto('/studio');
+    await page.getByRole('button', { name: 'Add pink' }).click();
+    await page.getByRole('button', { name: 'Add brown' }).click();
+    await page.getByLabel('Mix name').fill('soft night');
+    await page.getByRole('button', { name: 'More options' }).click();
+    await page.getByRole('button', { name: /Share this mix/ }).click();
+    await expect(page.getByText('Link copied', { exact: true })).toBeVisible();
+    const text = await page.evaluate(() => navigator.clipboard.readText());
+    expect(text).toMatch(/^Listen to my Bruine sound "soft night" https:\/\/bruine\.app\/shared#1[\w-]+$/);
+  });
+
+  test('opening a shared link shows the sound in its own tab, ready to play or save', async ({ page }) => {
+    const code = await encodeMix({
+      name: 'from a friend',
+      layers: [
+        { id: 'a', source: { kind: 'noise', color: 'brown', variant: 'leaky' }, gain: 0.9, lowpass: { on: true, freq: 800, mode: 'svf12' } },
+        { id: 'b', source: { kind: 'noise', color: 'velvet', variant: 'drops', velvetDensity: 300 }, gain: 0.4, swell: 0.5 },
+      ],
+    });
+    expect(code.length).toBeLessThan(120);
+    await page.goto(`/shared#${code}`);
+    await expect(page.getByRole('heading', { level: 1, name: 'from a friend' })).toBeVisible();
+    await expect(page.getByRole('link', { name: en.nav.shared })).toBeVisible();
+    await expect(page.locator('b-shared li')).toHaveCount(2);
+    await page.locator('b-shared').getByRole('button', { name: en.player.play }).click();
+    await expect.poll(() => outputPeak(page)).toBeGreaterThan(0.005);
+    await page.getByRole('button', { name: en.shared.save }).click();
+    await expect(page).toHaveURL(/\/listen$/);
+    await expect(page.getByRole('link', { name: en.nav.shared })).toHaveCount(0);
+    await expect(page.getByRole('tabpanel').getByRole('button', { name: /^from a friend,/ })).toBeVisible();
+  });
+
+  test('a broken link says so', async ({ page }) => {
+    await page.goto('/shared#1abc');
+    await expect(page.getByText(en.shared.invalid)).toBeVisible();
+  });
 });

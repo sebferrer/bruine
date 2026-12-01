@@ -23,7 +23,8 @@ export class LayerEditor {
   readonly layer = input.required<LayerSpec>();
   readonly index = input(0);
   readonly live = input(false);
-  readonly change = output<Partial<LayerSpec>>();
+  /** Une modification de la couche. Pas « change » : l'événement natif des curseurs remonterait jusqu'ici. */
+  readonly edit = output<Partial<LayerSpec>>();
   readonly remove = output<void>();
   /** Ouvrir la feuille « couleur et façon ». */
   readonly pick = output<void>();
@@ -88,12 +89,12 @@ export class LayerEditor {
 
   protected setSoften(amount: number): void {
     const mode = this.layer().lowpass?.mode;
-    this.change.emit({ lowpass: { ...filterFromAmount(amount, SOFTEN), mode } });
+    this.edit.emit({ lowpass: { ...filterFromAmount(amount, SOFTEN), mode } });
   }
 
   protected setLighten(amount: number): void {
     const mode = this.layer().highpass?.mode;
-    this.change.emit({ highpass: { ...filterFromAmount(amount, LIGHTEN), mode } });
+    this.edit.emit({ highpass: { ...filterFromAmount(amount, LIGHTEN), mode } });
   }
 
   protected modeOf(filter: 'lowpass' | 'highpass'): FilterMode {
@@ -102,12 +103,12 @@ export class LayerEditor {
 
   protected setMode(filter: 'lowpass' | 'highpass', mode: FilterMode): void {
     const cur = this.layer()[filter] ?? { on: true, freq: filter === 'lowpass' ? 4000 : 200 };
-    this.change.emit({ [filter]: { ...cur, mode } });
+    this.edit.emit({ [filter]: { ...cur, mode } });
   }
 
   protected setDensity(value: number): void {
     const src = this.layer().source;
     if (src.kind !== 'noise') return;
-    this.change.emit({ source: { ...src, velvetDensity: Math.round(value) } });
+    this.edit.emit({ source: { ...src, velvetDensity: Math.round(value) } });
   }
 }

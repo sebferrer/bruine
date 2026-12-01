@@ -21,6 +21,8 @@ Appli Android gratuite pour écouter et composer des bruits colorés. Anglais pa
 | `npm run test:web` | Build du site puis parcours du site (accueil, « Obtenir l'appli », adresses directes) |
 | `npm run build:android` | Build puis copie dans le projet Android |
 | `npm run android` | Idem, puis ouvre Android Studio |
+| `npm run screenshots:store` | Build puis captures de l'appli pour la fiche Google Play, dans `play-store/` (voir `tests/store/README.md`) |
+| `npm run listing:store` | Images de la fiche Google Play (bannière, 8 captures légendées) et logo, dans `play-store/` |
 
 Playwright est limité à 3 navigateurs et 7 threads sur 12 (voir `playwright.config.ts`). Une seule exécution à la fois.
 
@@ -66,12 +68,21 @@ Toutes les ambiances sont dosées à la même sonie (environ -27 LUFS, à 2 LU p
 
 ## Le site web
 
-`npm run build:web` produit `dist/web` : une page d'accueil (les couleurs à écouter, à quoi ça sert, « Obtenir l'appli »), puis toute l'appli dans le navigateur, sous `/listen`, `/studio` et `/settings` (adresses en anglais, comme la langue par défaut). Pour mettre en ligne, déposer **tout le contenu** de `dist/web` à la racine du site, par FTP, fichier caché `.htaccess` compris. Rien à configurer sur le serveur : chaque adresse a sa propre copie de la page, et le `.htaccess` (Apache, OVH) ajoute le repli des adresses inconnues et le cache.
+`npm run build:web` produit `dist/web` : une page d'accueil (les couleurs à écouter, à quoi ça sert, « Obtenir l'appli »), puis toute l'appli dans le navigateur, sous `/listen`, `/studio`, `/settings` et `/shared` (adresses en anglais, comme la langue par défaut). Pour mettre en ligne, déposer **tout le contenu** de `dist/web` à la racine du site, par FTP, fichier caché `.htaccess` et dossier caché `.well-known` compris. Rien à configurer sur le serveur : chaque adresse a sa propre copie de la page, et le `.htaccess` (Apache, OVH) ajoute le repli des adresses inconnues et le cache.
 
 - **HTTPS obligatoire** : les navigateurs ne lancent un AudioWorklet que sur une page sécurisée. C'est le cas de `bruine.app` (domaine en `.app`, toujours en HTTPS).
 - **Ailleurs qu'à la racine** : `npm run build:web -- --base-href /sous-dossier/`.
 - **Ce qui change par rapport à l'appli** : `src/app/platform.web.ts` et `src/app/start.routes.web.ts` remplacent leurs équivalents (configuration `web` de `angular.json`). Le site comme l'appli démarrent en anglais ; les autres langues se choisissent ensuite (réglages, ou bas de la page d'accueil). La page d'accueil (`src/app/home/`) n'est pas dans l'appli Android.
 - **« Obtenir l'appli »** : tant que `PLAY_STORE_URL` vaut `null` (`src/app/core/links.ts`), le bouton annonce que l'appli arrive bientôt. À la publication, y mettre l'adresse de la fiche Google Play.
+
+## Partager un son
+
+« Partager » (feuille d'un son, options de l'atelier) envoie un message tout prêt (« Écoute mon son Bruine « nom » ») et un lien `https://bruine.app/shared#<code>`.
+
+- **Le code** est le mélange compressé, dans l'ancre du lien : le navigateur ne l'envoie jamais au serveur. Une ambiance de 3 couches tient en une centaine de caractères (`src/app/core/share-link.ts`).
+- **À l'ouverture**, le son apparaît dans un onglet « Partagé », le temps de l'écouter, de l'enregistrer dans « Mes mélanges » ou de le reprendre dans l'atelier (`src/app/shared/`).
+- **Dans l'appli Android**, le lien ouvre directement l'appli (App Links). Android le vérifie avec `https://bruine.app/.well-known/assetlinks.json`, écrit par `npm run build:web` avec les empreintes des certificats de signature (`ANDROID_CERTS` dans `scripts/build-web.mjs`). Pour l'instant, seule la clé de débogage de cette machine y est. **À la publication**, ajouter l'empreinte SHA-256 de la signature Google Play (Play Console > Intégrité de l'appli), puis remettre le site en ligne.
+- Tout ce qui arrive par un lien ou un fichier de sauvegarde est nettoyé (`src/app/core/mix-format.ts`) : seules des couches de bruit valides, aux valeurs bornées, sont gardées.
 
 ## Étape 0 : la nuit écran éteint
 

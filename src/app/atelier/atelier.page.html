@@ -2,6 +2,13 @@
   <b-illustration name="studio" class="studio-art" />
   <h1 class="page-title">{{ i18n.t('atelier.title') }}</h1>
   <p class="intro">{{ i18n.t('atelier.intro') }}</p>
+  @if (atelier.canUndo()) {
+    <!-- Après « Repartir de zéro » : on peut revenir en arrière -->
+    <button type="button" class="tertiary undo-empty" (click)="atelier.undo()">
+      <b-icon name="undo" [size]="20" />
+      {{ i18n.t('atelier.undo') }}
+    </button>
+  }
 } @else {
   <div class="title-row first">
     <label class="name-field">
@@ -17,13 +24,20 @@
       />
       <b-icon name="edit" [size]="18" class="pencil" />
     </label>
+    <button type="button" class="icon-btn" [disabled]="!atelier.canUndo()" (click)="atelier.undo()" [attr.aria-label]="i18n.t('atelier.undoChange')" [attr.title]="i18n.t('atelier.undoChange')">
+      <b-icon name="undo" [size]="22" />
+    </button>
+    <button type="button" class="icon-btn" [disabled]="!atelier.canRedo()" (click)="atelier.redo()" [attr.aria-label]="i18n.t('atelier.redoChange')" [attr.title]="i18n.t('atelier.redoChange')">
+      <b-icon name="redo" [size]="22" />
+    </button>
     <button type="button" class="icon-btn" (click)="optionsOpen.set(true)" [attr.aria-label]="i18n.t('atelier.more')">
       <b-icon name="more" [size]="24" />
     </button>
   </div>
   <p class="status">
-    {{ atelier.layers().length === 1 ? i18n.t('atelier.layerOne') : i18n.t('atelier.layerCount', { count: atelier.layers().length }) }},
-    {{ atelier.draft().mixId ? i18n.t('atelier.modified') : i18n.t('atelier.notSaved') }}
+    {{ atelier.layers().length === 1 ? i18n.t('atelier.layerOne') : i18n.t('atelier.layerCount', { count: atelier.layers().length }) }}@if (!atelier.saved()) {,
+      {{ atelier.draft().mixId ? i18n.t('atelier.modified') : i18n.t('atelier.notSaved') }}
+    }
   </p>
 
   <div class="scope">
@@ -50,7 +64,7 @@
         [layer]="layer"
         [index]="i"
         [live]="live()"
-        (change)="atelier.updateLayer(layer.id, $event)"
+        (edit)="atelier.updateLayer(layer.id, $event)"
         (remove)="atelier.removeLayer(layer.id)"
         (pick)="picking.set(layer.id)"
       />
@@ -103,6 +117,13 @@
 
 <b-sheet [title]="i18n.t('atelier.options')" [(open)]="optionsOpen">
   <div class="options">
+    <button type="button" class="option" (click)="optionsOpen.set(false); share()">
+      <span>
+        <span class="t">{{ i18n.t('atelier.shareTitle') }}</span>
+        <span class="d">{{ i18n.t('atelier.shareText') }}</span>
+      </span>
+      <b-icon name="share" [size]="22" class="go" />
+    </button>
     <button type="button" class="option" (click)="optionsOpen.set(false); exportOpen.set(true)">
       <span>
         <span class="t">{{ i18n.t('atelier.exportTitle') }}</span>
@@ -156,25 +177,5 @@
   }
 </b-sheet>
 
-<b-sheet [title]="i18n.t('export.title')" [(open)]="exportOpen">
-  <p class="sheet-text">{{ i18n.t('export.text', { rate: rateText }) }}</p>
-  <div class="chips" bSlide role="radiogroup" [attr.aria-label]="i18n.t('export.duration')">
-    @for (m of durations; track m) {
-      <button type="button" role="radio" [attr.aria-checked]="exportMinutes() === m" (click)="exportMinutes.set(m)">
-        <span class="n">{{ i18n.t('units.minutes', { n: m }) }}</span>
-        <span class="s">{{ size(m) }}</span>
-      </button>
-    }
-  </div>
-  @if (exportProgress() !== null) {
-    <div class="progress" role="progressbar" [attr.aria-valuenow]="exportProgress()! * 100" aria-valuemin="0" aria-valuemax="100">
-      <span [style.width.%]="exportProgress()! * 100"></span>
-    </div>
-  }
-  @if (exportError(); as err) {
-    <p class="error">{{ i18n.t('export.failed', { error: err }) }}</p>
-  }
-  <button type="button" class="btn solid wide go" (click)="runExport()" [disabled]="exportProgress() !== null">
-    {{ exportProgress() !== null ? i18n.t('export.working') : i18n.t('export.go') }}
-  </button>
-</b-sheet>
+<!-- Le fichier garde le niveau de référence : le volume général ne s'applique qu'à l'écoute -->
+<b-export-sheet [(open)]="exportOpen" [scene]="exportScene()" [name]="atelier.playable().title" />

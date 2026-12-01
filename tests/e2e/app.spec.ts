@@ -273,7 +273,7 @@ test.describe('studio', () => {
     await page.getByRole('button', { name: 'Add grey' }).click();
     await page.getByRole('button', { name: 'Remove layer 2' }).click();
     await expect(page.locator('b-layer-editor')).toHaveCount(1);
-    await page.getByRole('button', { name: 'Undo' }).click();
+    await page.getByRole('button', { name: 'Undo', exact: true }).click();
     await expect(page.locator('b-layer-editor')).toHaveCount(2);
   });
 
@@ -282,7 +282,9 @@ test.describe('studio', () => {
     await page.getByRole('button', { name: 'Add pink' }).click();
     await page.getByRole('button', { name: 'More options' }).click();
     await page.getByRole('button', { name: /Export as WAV/ }).click();
-    await page.getByRole('radio', { name: /^1 min/ }).click();
+    // Curseur logarithmique de 10 s à 10 min : 438 sur 1000 tombe sur 1 min
+    await page.getByRole('dialog', { name: 'Export as WAV' }).getByLabel('Duration').fill('438');
+    await expect(page.getByRole('dialog', { name: 'Export as WAV' })).toContainText('1 min, 12 MB');
     const download = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Export', exact: true }).click();
     const file = await download;
@@ -369,5 +371,207 @@ test.describe('settings', () => {
     await expect(page.getByRole('button', { name: 'Move My mixes down' })).toBeFocused();
     await page.getByRole('link', { name: 'Listen', exact: true }).click();
     await expect(page.getByRole('tab').first()).toHaveText(/My mixes/);
+  });
+});
+
+/** Le bouton retour d'Android, tel que l'appli le reçoit (crochet exposé sous automatisation). */
+const back = (page: Page) => page.evaluate(() => (window as unknown as { bruineBack: () => void }).bruineBack());
+
+test.describe('Android back button', () => {
+  test('closes what is open, then goes back page by page, never further than Listen', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: /^brown,/ }).click();
+    await player(page).getByRole('button', { name: 'Show brown full screen' }).click();
+    const night = page.getByRole('dialog', { name: 'Night screen' });
+    await expect(night).toBeVisible();
+    await back(page);
+    await expect(night).toBeHidden();
+    await expect(page.getByRole('tab', { name: 'Colors' })).toBeVisible();
+
+    await page.getByRole('link', { name: 'Studio' }).click();
+    await page.getByRole('link', { name: 'Settings' }).click();
+    await page.getByRole('button', { name: /^Language, / }).click();
+    await expect(page.getByRole('dialog', { name: 'Language' })).toBeVisible();
+    await back(page);
+    await expect(page.getByRole('dialog', { name: 'Language' })).toBeHidden();
+    await expect(page).toHaveURL(/\/settings$/);
+    await back(page);
+    await expect(page).toHaveURL(/\/studio$/);
+    await back(page);
+    await expect(page.getByRole('tab', { name: 'Colors' })).toBeVisible();
+  });
+
+  test('a sheet on top of another one closes first', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: /^pink,/ }).click();
+    await adjustFromPlayer(page, 'pink');
+    await page.getByRole('dialog', { name: 'pink' }).getByRole('button', { name: 'Export as WAV' }).click();
+    await expect(page.getByRole('dialog', { name: 'Export as WAV' })).toBeVisible();
+    await back(page);
+    await expect(page.getByRole('dialog', { name: 'Export as WAV' })).toBeHidden();
+    await expect(page.getByRole('dialog', { name: 'pink' })).toBeVisible();
+    await back(page);
+    await expect(page.getByRole('dialog', { name: 'pink' })).toBeHidden();
+  });
+});
+
+test('night screen: touching the circle pauses, touching it again plays', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /^brown,/ }).click();
+  await player(page).getByRole('button', { name: 'Show brown full screen' }).click();
+  const night = page.getByRole('dialog', { name: 'Night screen' });
+  // Le cercle respire sans arrêt : on touche sans attendre qu'il soit immobile
+  await night.locator('button.breath').click({ force: true });
+  await expect(night.getByRole('button', { name: 'Play' })).toBeVisible();
+  await night.locator('button.breath').click({ force: true });
+  await expect(night.getByRole('button', { name: 'Pause' })).toBeVisible();
+});
+
+test.describe('studio', () => {
+  /** Un geste au doigt sur la piste d'un curseur, d'un point à un autre (décalages en pixels). */
+  async function swipe(page: Page, track: ReturnType<Page['locator']>, dx: number, dy: number): Promise<void> {
+    const box = (await track.boundingBox())!;
+    const x = box.x + box.width * 0.3;
+    const y = box.y + box.height / 2;
+    await track.evaluate(
+      (el, { x, y, dx, dy }) => {
+        const at = (type: string, cx: number, cy: number) =>
+          el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: cx, clientY: cy }));
+        at('pointerdown', x, y);
+        for (let i = 1; i <= 5; i++) at('pointermove', x + (dx * i) / 5, y + (dy * i) / 5);
+        at('pointerup', x + dx, y + dy);
+      },
+      { x, y, dx, dy },
+    );
+  }
+
+  test('scrolling over a slider does not move it; sliding along it does', async ({ page }) => {
+    await page.goto('/studio');
+    await page.getByRole('button', { name: 'Add pink' }).click();
+    const volume = page.locator('b-layer-editor').first().locator('b-slider').first();
+    const input = volume.getByLabel('Volume');
+    const before = await input.inputValue();
+    // Le doigt qui fait défiler la page passe sur le curseur
+    await swipe(page, volume.locator('.track'), 3, -60);
+    await expect(input).toHaveValue(before);
+    // Un simple toucher ne change rien non plus
+    await swipe(page, volume.locator('.track'), 0, 0);
+    await expect(input).toHaveValue(before);
+    // Un glissement horizontal, si
+    await swipe(page, volume.locator('.track'), -60, 4);
+    await expect(input).not.toHaveValue(before);
+  });
+
+  test('undo and redo, many steps back', async ({ page }) => {
+    await page.goto('/studio');
+    await page.getByRole('button', { name: 'Add pink' }).click();
+    await page.getByRole('button', { name: 'Add grey' }).click();
+    const volume = page.locator('b-layer-editor').first().getByLabel('Volume');
+    const initial = await volume.inputValue();
+    await volume.fill('200');
+    const undo = page.getByRole('button', { name: 'Undo the last change' });
+    const redo = page.getByRole('button', { name: 'Redo' });
+    await expect(redo).toBeDisabled();
+    await undo.click();
+    await expect(volume).toHaveValue(initial);
+    await undo.click();
+    await expect(page.locator('b-layer-editor')).toHaveCount(1);
+    await redo.click();
+    await expect(page.locator('b-layer-editor')).toHaveCount(2);
+    await redo.click();
+    await expect(volume).toHaveValue('200');
+    await expect(redo).toBeDisabled();
+    // Jusqu'au mélange vide
+    await undo.click();
+    await undo.click();
+    await undo.click();
+    await expect(page.getByRole('heading', { name: 'Compose a mix' })).toBeVisible();
+    // « Repartir de zéro » s'annule aussi
+    await page.getByRole('button', { name: 'Add pink' }).click();
+    await page.getByRole('button', { name: 'More options' }).click();
+    await page.getByRole('button', { name: /Start over/ }).click();
+    await page.getByRole('button', { name: 'Yes' }).click();
+    await expect(page.getByRole('heading', { name: 'Compose a mix' })).toBeVisible();
+    await page.getByRole('button', { name: 'Undo', exact: true }).click();
+    await expect(page.locator('b-layer-editor')).toHaveCount(1);
+  });
+});
+
+test('any sound can be exported, for a chosen duration', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /^pink,/ }).click();
+  await adjustFromPlayer(page, 'pink');
+  await page.getByRole('dialog', { name: 'pink' }).getByRole('button', { name: 'Export as WAV' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Export as WAV' });
+  await sheet.getByLabel('Duration').fill('0');
+  await expect(sheet).toContainText('10 s');
+  await sheet.getByLabel('Duration').fill('1000');
+  await expect(sheet).toContainText('10 min');
+  await sheet.getByLabel('Duration').fill('0');
+  const download = page.waitForEvent('download');
+  await sheet.getByRole('button', { name: 'Export', exact: true }).click();
+  const file = await download;
+  const { statSync } = await import('node:fs');
+  expect(statSync(await file.path()).size).toBe(44 + 10 * 48000 * 4);
+});
+
+test.describe('backup', () => {
+  test('export the mixes and favorites to a JSON file', async ({ page }) => {
+    await page.goto('/studio');
+    await page.getByRole('button', { name: 'Add pink' }).click();
+    await page.getByLabel('Mix name').fill('kept');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await page.getByRole('button', { name: /^kept,/ }).click();
+    await adjustFromPlayer(page, 'kept');
+    await page.getByRole('button', { name: 'Add to favorites' }).click();
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(400);
+    await page.goto('/settings');
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Export a backup' }).click();
+    const file = await download;
+    expect(file.suggestedFilename()).toMatch(/^bruine-backup-\d{4}-\d{2}-\d{2}\.json$/);
+    const { readFileSync } = await import('node:fs');
+    const data = JSON.parse(readFileSync(await file.path(), 'utf8'));
+    expect(data.app).toBe('bruine');
+    expect(data.mixes.map((m: { name: string }) => m.name)).toEqual(['kept']);
+    expect(data.favorites).toEqual([`mix-${data.mixes[0].id}`]);
+  });
+
+  test('import a backup: new mixes and favorites are added, the rest is cleaned or ignored', async ({ page }) => {
+    await page.goto('/settings');
+    const backup = {
+      app: 'bruine',
+      kind: 'backup',
+      version: 1,
+      mixes: [
+        {
+          id: 'm1',
+          name: 'from my old phone',
+          createdAt: 1,
+          updatedAt: 1,
+          // Un volume hors limites et une source inconnue : nettoyés ou écartés
+          layers: [
+            { id: 'x', source: { kind: 'noise', color: 'brown', variant: 'leaky' }, gain: 7, lowpass: { on: true, freq: 99999 } },
+            { id: 'y', source: { kind: 'tone', freq: 440 }, gain: 1 },
+          ],
+        },
+        { id: 'bad', name: 'nothing usable', layers: [] },
+      ],
+      favorites: ['mix-m1', 'couleur-pink', 'does-not-exist'],
+    };
+    const input = page.locator('input[type=file]');
+    await input.setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
+    await expect(page.getByRole('status').filter({ hasText: 'Backup imported' })).toHaveText(
+      'Backup imported. Mixes added: 1. Favorites added: 2.',
+    );
+    await input.setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
+    await expect(page.getByRole('status').filter({ hasText: 'Nothing new' })).toBeVisible();
+    await input.setInputFiles({ name: 'notes.json', mimeType: 'application/json', buffer: Buffer.from('{"hello": 1}') });
+    await expect(page.getByRole('status').filter({ hasText: 'not a Bruine backup' })).toBeVisible();
+    await page.getByRole('link', { name: 'Listen', exact: true }).click();
+    await page.getByRole('tab', { name: 'Favorites' }).click();
+    await expect(page.getByRole('tabpanel').getByRole('button', { name: /^from my old phone,/ })).toBeVisible();
+    await expect(page.getByRole('tabpanel').getByRole('button', { name: /^pink,/ })).toBeVisible();
   });
 });

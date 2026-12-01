@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   effect,
   ElementRef,
   inject,
@@ -8,8 +9,9 @@ import {
   model,
   viewChild,
 } from '@angular/core';
-import { Icon } from './icon';
+import { BackService } from '../core/back.service';
 import { I18nService } from '../i18n/i18n.service';
+import { Icon } from './icon';
 
 /** Feuille qui monte du bas de l'écran (élément <dialog> natif : focus et touche retour gérés). */
 @Component({
@@ -101,11 +103,23 @@ export class Sheet {
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
   constructor() {
+    const back = inject(BackService);
+    let release: (() => void) | null = null;
     effect(() => {
       const el = this.dialog().nativeElement;
-      if (this.open() && !el.open) el.showModal();
-      else if (!this.open() && el.open) el.close();
+      if (this.open() && !el.open) {
+        el.showModal();
+        // Le bouton retour d'Android ferme la feuille
+        release = back.open(() => this.open.set(false));
+      } else if (!this.open() && el.open) {
+        el.close();
+      }
+      if (!this.open()) {
+        release?.();
+        release = null;
+      }
     });
+    inject(DestroyRef).onDestroy(() => release?.());
   }
 
   protected onBackdrop(e: MouseEvent): void {

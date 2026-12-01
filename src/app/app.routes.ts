@@ -9,6 +9,12 @@ export const routes: Routes = [
     title: 'Bruine',
   },
   {
+    // Un son reçu par un lien (https://bruine.app/shared#...)
+    path: 'shared',
+    loadComponent: () => import('./shared/shared.page').then((m) => m.SharedPage),
+    title: 'Bruine',
+  },
+  {
     path: 'settings',
     loadComponent: () => import('./about/about.page').then((m) => m.AboutPage),
     title: 'Bruine',

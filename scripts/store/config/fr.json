@@ -1,0 +1,22 @@
+{
+  "statusBarTime": "22:40",
+  "slides": [
+    {
+      "id": "feature-graphic",
+      "type": "feature",
+      "title": "Bruine",
+      "tagline": "Bruits colorés",
+      "left": "Projet bénévole",
+      "right": "Gratuit et sans pub",
+      "screen": "light-colors"
+    },
+    { "id": "01-colors", "type": "standard", "title": "Des bruits colorés, générés en direct", "screen": "light-colors" },
+    { "id": "02-ambiences", "type": "standard", "title": "Des ambiances douces pour la nuit", "screen": "light-ambiances" },
+    { "id": "03-night", "type": "standard", "title": "Un écran sombre et une minuterie", "screen": "light-night-timer" },
+    { "id": "04-adjust", "type": "standard", "title": "Règle chaque son à ton goût", "screen": "light-sound-sheet" },
+    { "id": "05-studio", "type": "standard", "title": "Compose ton propre mélange", "screen": "light-studio" },
+    { "id": "06-methods", "type": "standard", "title": "Choisis comment chaque bruit est fait", "screen": "light-method" },
+    { "id": "07-favorites", "type": "standard", "title": "Tes favoris toujours sous la main", "screen": "dark-favorites" },
+    { "id": "08-share", "type": "standard", "title": "Partage un son par un lien", "screen": "light-shared" }
+  ]
+}

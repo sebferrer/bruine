@@ -22,7 +22,10 @@ export type IconName =
   | 'minus'
   | 'up'
   | 'down'
-  | 'phone';
+  | 'phone'
+  | 'undo'
+  | 'share'
+  | 'redo';
 
 /** Quelques icônes dessinées à la main, rien de plus. */
 @Component({
@@ -102,6 +105,20 @@ export type IconName =
         }
         @case ('check') {
           <path d="M5.5 12.5l4 4 9-9.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+        }
+        @case ('share') {
+          <circle cx="17.5" cy="6" r="2.4" fill="none" stroke="currentColor" stroke-width="1.6" />
+          <circle cx="6.5" cy="12" r="2.4" fill="none" stroke="currentColor" stroke-width="1.6" />
+          <circle cx="17.5" cy="18" r="2.4" fill="none" stroke="currentColor" stroke-width="1.6" />
+          <path d="M8.6 10.8l6.8-3.6M8.6 13.2l6.8 3.6" stroke="currentColor" stroke-width="1.6" />
+        }
+        @case ('undo') {
+          <path d="M9.5 6.5L5 11l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M5.5 11h9a4.5 4.5 0 0 1 0 9H11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+        }
+        @case ('redo') {
+          <path d="M14.5 6.5L19 11l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M18.5 11h-9a4.5 4.5 0 0 0 0 9H13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
         }
         @case ('phone') {
           <rect x="6.8" y="2.8" width="10.4" height="18.4" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.6" />

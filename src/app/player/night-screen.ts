@@ -11,6 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { Router } from '@angular/router';
+import { BackService } from '../core/back.service';
 import { PlayerService } from '../core/player.service';
 import { layerColors } from '../core/sounds';
 import { UiService } from '../core/ui.service';
@@ -52,9 +53,10 @@ const DIM_AFTER_MS = 15_000;
           </button>
         </div>
         <div class="center">
-          <div class="breath">
+          <!-- Le cercle lance ou arrête le son, comme le bouton de lecture (doublon pour le doigt, pas pour le clavier) -->
+          <button type="button" class="breath" tabindex="-1" aria-hidden="true" (click)="player.toggle()">
             <b-disc [colors]="colors()" [size]="discSize" [live]="player.playing()" [halo]="true" />
-          </div>
+          </button>
           <h2 class="title">{{ item.title }}</h2>
           <p class="state">{{ state() }}</p>
         </div>
@@ -135,14 +137,19 @@ const DIM_AFTER_MS = 15_000;
       text-align: center;
     }
     .breath {
+      display: grid;
       margin-bottom: 32px;
+      border-radius: 50%;
+    }
+    .breath:active b-disc {
+      transform: scale(0.97);
     }
     .playing .breath {
       animation: breathe 10s ease-in-out infinite;
     }
     .breath b-disc {
       filter: brightness(0.86);
-      transition: filter 3s ease;
+      transition: filter 3s ease, transform 0.15s;
     }
     .title {
       margin: 0;
@@ -254,6 +261,8 @@ export class NightScreen {
   private dimTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
+    const back = inject(BackService);
+    let release: (() => void) | null = null;
     effect(() => {
       const open = this.ui.night() && this.player.current() !== null;
       const dialog = this.dialog().nativeElement;
@@ -261,13 +270,22 @@ export class NightScreen {
         if (open && !dialog.open) {
           dialog.showModal();
           this.wake();
+          // Le bouton retour d'Android ramène à la page
+          release = back.open(() => this.ui.night.set(false));
         } else if (!open && dialog.open) {
           dialog.close();
         }
-        if (!open) this.sleepTimerOff();
+        if (!open) {
+          this.sleepTimerOff();
+          release?.();
+          release = null;
+        }
       });
     });
-    inject(DestroyRef).onDestroy(() => this.sleepTimerOff());
+    inject(DestroyRef).onDestroy(() => {
+      this.sleepTimerOff();
+      release?.();
+    });
   }
 
   /** Un toucher sur l'écran allumé repousse la mise en veille ; écran éteint, c'est le voile qui rallume. */
@@ -293,6 +311,6 @@ export class NightScreen {
     this.ui.night.set(false);
     if (!item) return;
     if (item.kind === 'sound') this.ui.soundSheet.set(item.id);
-    else void this.router.navigateByUrl('/studio');
+    else void this.router.navigateByUrl(item.kind === 'shared' ? '/shared' : '/studio');
   }
 }

@@ -13,6 +13,9 @@ node_modules/
 # Généré par scripts/build-worklet.mjs à chaque build
 /public/worklet/
 
+# Images de la fiche Google Play (npm run screenshots:store, puis npm run listing:store)
+/play-store/
+
 # Tests Playwright
 /tests/report/
 /tests/results/

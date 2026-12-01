@@ -8,7 +8,15 @@ import { join } from 'node:path';
 
 const OUT = 'dist/web';
 /** Les adresses de l'appli (src/app/start.routes.web.ts et app.routes.ts). */
-const ROUTES = ['listen', 'studio', 'settings'];
+const ROUTES = ['listen', 'studio', 'settings', 'shared'];
+
+/**
+ * Empreintes (SHA-256) des certificats qui signent l'appli Android : un lien https://bruine.app/shared
+ * ouvre l'appli au lieu du navigateur si elle est signée par l'un d'eux.
+ * - la clé de débogage de cette machine (~/.android/debug.keystore), pour les APK de test ;
+ * - à la publication, ajouter celle de la signature Google Play (Play Console > Intégrité de l'appli).
+ */
+const ANDROID_CERTS = ['9A:C9:CB:F0:4A:89:91:B0:AB:9C:A3:FF:FF:C8:F8:BC:E3:BB:E5:AB:52:E5:E6:CE:CC:A2:B5:D8:04:53:39:7B'];
 
 const extra = process.argv.slice(2).join(' ');
 const run = (cmd) => execSync(cmd, { stdio: 'inherit' });
@@ -23,6 +31,22 @@ for (const route of ROUTES) {
   copyFileSync(join(OUT, 'index.html'), join(OUT, route, 'index.html'));
 }
 copyFileSync(join(OUT, 'index.html'), join(OUT, '404.html'));
+
+// Le lien entre le site et l'appli Android (App Links)
+mkdirSync(join(OUT, '.well-known'), { recursive: true });
+writeFileSync(
+  join(OUT, '.well-known', 'assetlinks.json'),
+  JSON.stringify(
+    [
+      {
+        relation: ['delegate_permission/common.handle_all_urls'],
+        target: { namespace: 'android_app', package_name: 'app.bruine', sha256_cert_fingerprints: ANDROID_CERTS },
+      },
+    ],
+    null,
+    2,
+  ) + '\n',
+);
 
 // L'icône des partages (aperçu d'un lien) et de l'écran d'accueil d'iOS : celle du Play Store
 copyFileSync('android/app/src/main/ic_launcher-playstore.png', join(OUT, 'icon-512.png'));
@@ -68,6 +92,6 @@ const size = (dir) =>
 
 console.log(`
 Site prêt dans ${OUT} (${(size(OUT) / 1e6).toFixed(1)} Mo).
-Dépose tout son contenu (fichier .htaccess compris) à la racine du site, en HTTPS :
+Dépose tout son contenu (le fichier .htaccess et le dossier .well-known compris) à la racine du site, en HTTPS :
 le son passe par un AudioWorklet, que les navigateurs réservent aux pages sécurisées.
 `);

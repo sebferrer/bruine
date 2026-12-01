@@ -11,6 +11,9 @@ export class UiService {
   readonly night = signal(false);
   /** Onglet choisi dans Écouter pendant cette session (null : celui par défaut). */
   readonly listenTab = signal<ListenTab | null>(null);
+  /** Message bref affiché en bas de l'écran (« Lien copié »). */
+  readonly toast = signal<string | null>(null);
+  private toastTimer: ReturnType<typeof setTimeout> | null = null;
   /** Horloge à la minute près, pour les décomptes affichés. */
   readonly now = signal(Date.now());
 
@@ -18,5 +21,11 @@ export class UiService {
     const id = setInterval(() => this.now.set(Date.now()), 10_000);
     inject(DestroyRef).onDestroy(() => clearInterval(id));
     document.addEventListener('visibilitychange', () => this.now.set(Date.now()));
+  }
+
+  notify(text: string): void {
+    this.toast.set(text);
+    if (this.toastTimer) clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => this.toast.set(null), 3500);
   }
 }

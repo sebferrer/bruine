@@ -62,8 +62,11 @@ async function foreground(size: number): Promise<string> {
   return cv.toDataURL('image/png');
 }
 
-/** Icône complète (anciens Android, Play Store) : fond nuit, carré arrondi ou rond. */
-async function full(size: number, shape: 'square' | 'round' | 'full'): Promise<string> {
+/**
+ * Icône complète (anciens Android, Play Store, logos) : fond nuit, carré arrondi avec marge (square),
+ * rond, plein (full : Google Play arrondit lui-même) ou carré arrondi sans marge (tile).
+ */
+async function full(size: number, shape: 'square' | 'round' | 'full' | 'tile'): Promise<string> {
   const [cv, ctx] = canvas(size);
   ctx.fillStyle = NIGHT;
   if (shape === 'round') {
@@ -75,10 +78,14 @@ async function full(size: number, shape: 'square' | 'round' | 'full'): Promise<s
     ctx.beginPath();
     ctx.roundRect(m, m, size - 2 * m, size - 2 * m, size * 0.2);
     ctx.fill();
+  } else if (shape === 'tile') {
+    ctx.beginPath();
+    ctx.roundRect(0, 0, size, size, size * 0.225);
+    ctx.fill();
   } else {
     ctx.fillRect(0, 0, size, size);
   }
-  await discs(ctx, size / 2, size * (shape === 'full' ? 0.31 : 0.33));
+  await discs(ctx, size / 2, size * (shape === 'full' || shape === 'tile' ? 0.31 : 0.33));
   return cv.toDataURL('image/png');
 }
 
@@ -98,4 +105,18 @@ async function full(size: number, shape: 'square' | 'round' | 'full'): Promise<s
   }
   out['playstore.png'] = await full(512, 'full');
   return out;
+};
+
+/** Le logo, pour la fiche Google Play, le site et le reste (npm run listing:store). */
+(window as unknown as { makeLogos: () => Promise<Record<string, string>> }).makeLogos = async () => {
+  const [cv, ctx] = canvas(1024);
+  // Les seuls cercles, sur fond transparent
+  await discs(ctx, 512, 1024 * 0.48);
+  return {
+    // L'icône de la fiche : 512 x 512, carrée et pleine, Google Play arrondit ses coins
+    'bruine-icon-512.png': await full(512, 'full'),
+    'bruine-logo-1024.png': await full(1024, 'tile'),
+    'bruine-logo-round-1024.png': await full(1024, 'round'),
+    'bruine-symbol-1024.png': cv.toDataURL('image/png'),
+  };
 };

@@ -6,10 +6,10 @@ import { Playback, PlaybackState } from './native-playback';
 import { StoreService } from './store.service';
 
 export interface Playable {
-  /** Identifiant d'un son, ou 'atelier'. */
+  /** Identifiant d'un son, 'atelier', ou 'shared' (un son reçu par un lien). */
   id: string;
   title: string;
-  kind: 'sound' | 'atelier';
+  kind: 'sound' | 'atelier' | 'shared';
   layers: LayerSpec[];
   master?: MasterSpec;
 }

@@ -2,9 +2,12 @@ import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/cor
 import { toSignal } from '@angular/core/rxjs-interop';
 import { IsActiveMatchOptions, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
+import { BackService } from './core/back.service';
 import { LibraryService } from './core/library.service';
+import { SharedService } from './core/shared.service';
 import { StoreService } from './core/store.service';
 import { TintService } from './core/tint.service';
+import { UiService } from './core/ui.service';
 import { I18nService } from './i18n/i18n.service';
 import { LISTEN_URL, WEB_SITE } from './platform';
 import { SoundSheet } from './listen/sound-sheet';
@@ -35,7 +38,7 @@ import { Slide } from './ui/slide';
               <img src="logo.svg" alt="" width="34" height="34" />
             </a>
           }
-          <nav class="switch" bSlide [attr.aria-label]="i18n.t('nav.main')">
+          <nav class="switch" [class.three]="!!shared.mix()" bSlide [attr.aria-label]="i18n.t('nav.main')">
             <a [routerLink]="listenUrl" routerLinkActive="here" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="listenActive">
               <b-icon name="listen" [size]="18" />
               {{ i18n.t('nav.listen') }}
@@ -44,6 +47,12 @@ import { Slide } from './ui/slide';
               <b-icon name="atelier" [size]="18" />
               {{ i18n.t('nav.atelier') }}
             </a>
+            @if (shared.mix()) {
+              <a routerLink="/shared" routerLinkActive="here" ariaCurrentWhenActive="page">
+                <b-icon name="share" [size]="18" />
+                {{ i18n.t('nav.shared') }}
+              </a>
+            }
           </nav>
           <a routerLink="/settings" routerLinkActive="here" class="gear" [attr.aria-label]="i18n.t('nav.settings')">
             <b-icon name="settings" [size]="22" />
@@ -56,6 +65,11 @@ import { Slide } from './ui/slide';
       <router-outlet />
     </main>
     <b-sound-sheet />
+    <div class="toast-zone" role="status">
+      @if (ui.toast(); as text) {
+        <div class="toast">{{ text }}</div>
+      }
+    </div>
   `,
   styles: `
     :host {
@@ -92,7 +106,8 @@ import { Slide } from './ui/slide';
     .switch {
       flex: 1;
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-auto-flow: column;
+      grid-auto-columns: 1fr;
       padding: 3px;
       border-radius: 13px;
       background: var(--panel);
@@ -113,6 +128,26 @@ import { Slide } from './ui/slide';
     }
     .switch a.here {
       color: var(--ink);
+    }
+    /* Trois onglets sur un petit écran : les mots suffisent */
+    .switch.three b-icon {
+      display: none;
+    }
+    .toast {
+      position: fixed;
+      left: 16px;
+      right: 16px;
+      bottom: calc(max(env(safe-area-inset-bottom), 48px) + 16px);
+      z-index: 30;
+      max-width: 420px;
+      margin: 0 auto;
+      padding: 14px 18px;
+      border-radius: 14px;
+      background: var(--primary);
+      color: var(--on-primary);
+      font-size: 15px;
+      font-weight: 600;
+      text-align: center;
     }
     .gear {
       display: grid;
@@ -142,6 +177,8 @@ import { Slide } from './ui/slide';
 })
 export class App {
   protected readonly i18n = inject(I18nService);
+  protected readonly ui = inject(UiService);
+  protected readonly shared = inject(SharedService);
   protected readonly web = WEB_SITE;
   protected readonly listenUrl = LISTEN_URL;
   /** Sur la page d'accueil du site (jamais dans l'appli Android). */
@@ -168,6 +205,8 @@ export class App {
     inject(LibraryService);
     // Le fond prend la couleur du son choisi
     inject(TintService);
+    // Bouton retour d'Android : ferme ce qui est ouvert, revient en arrière, puis quitte depuis Écouter
+    inject(BackService);
     effect(() => {
       const theme = store.theme();
       document.documentElement.dataset['theme'] = theme;

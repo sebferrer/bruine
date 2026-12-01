@@ -1,0 +1,315 @@
+/* Images de la fiche Google Play, à leur vraie taille en pixels.
+   Même construction que celles de Life Notes (légende, téléphone coupé par le bas), aux couleurs de Bruine :
+   le bleu nuit de l'icône, qui tourne au prune vers le bas, avec le grain des cercles de l'appli. */
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body { background: transparent; overflow: hidden; }
+
+.template {
+    position: relative;
+    overflow: hidden;
+    font-family: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+    color: #fbf7f2;
+}
+
+/* Le grain : un bruit léger par-dessus le dégradé (dessiné dans la page, voir prepare) */
+.grain {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    opacity: .5;
+    mix-blend-mode: soft-light;
+    pointer-events: none;
+}
+
+.template-safe-zone {
+    position: absolute;
+    inset: 60px;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.template-text {
+    width: 100%;
+    padding: 0 30px;
+    text-align: center;
+    z-index: 2;
+}
+
+.template-title {
+    font-family: 'Fraunces Variable', Georgia, serif;
+    font-variation-settings: 'SOFT' 100;
+    font-weight: 600;
+    line-height: 1.12;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+}
+
+/* ---------- Standard : la légende, puis le téléphone, coupé par le bas ---------- */
+/* Le téléphone à la même place sur chaque image : la légende rapetisse pour tenir dans sa zone (.fit) */
+.template-text.fit {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.template-standard .template-text {
+    height: 330px;
+}
+
+.template-standard .template-title {
+    font-size: 92px;
+}
+
+.template-standard .phone-wrapper {
+    margin-top: 50px;
+    display: flex;
+    justify-content: center;
+}
+
+.template-standard .phone {
+    --phone-w: 880px;
+    --phone-radius: 68px;
+    --phone-bezel: 16px;
+}
+
+/* ---------- Téléphone ---------- */
+.phone {
+    --screen-w: calc(var(--phone-w) - 2 * var(--phone-bezel));
+    /* Barre d'état d'Android : 24 dp sur un écran de 360 dp */
+    --status-h: calc(var(--screen-w) * 24 / 360);
+    position: relative;
+    flex-shrink: 0;
+    width: var(--phone-w);
+    filter: drop-shadow(0 30px 60px rgba(4, 6, 14, .55)) drop-shadow(0 10px 20px rgba(4, 6, 14, .35));
+}
+
+.phone-frame {
+    position: relative;
+    padding: var(--phone-bezel);
+    border-radius: var(--phone-radius);
+    background: #0c0d12;
+    /* Un liseré clair, comme le métal du bord : le téléphone se détache du fond sombre */
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07), 0 0 0 3px #3a3e4b, 0 0 0 4px rgba(255, 255, 255, .18);
+    overflow: hidden;
+}
+
+.phone-button {
+    position: absolute;
+    width: 5px;
+    background: #3a3e4b;
+}
+
+.phone-power {
+    right: -7px;
+    top: 25%;
+    height: 90px;
+    border-radius: 0 3px 3px 0;
+}
+
+.phone-volume {
+    left: -7px;
+    top: 18%;
+    height: 140px;
+    border-radius: 3px 0 0 3px;
+}
+
+.phone-screen {
+    position: relative;
+    z-index: 1;
+    overflow: hidden;
+    border-radius: calc(var(--phone-radius) - var(--phone-bezel));
+    background: var(--status-bg, #ffffff);
+    box-shadow: 0 0 1px 1px #0c0d12, inset 0 0 0 1px #0c0d12;
+    transform: translateZ(0);
+}
+
+/* Reflet de la vitre */
+.phone-screen::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    border-radius: inherit;
+    background: linear-gradient(135deg, rgba(255, 255, 255, .07) 0%, transparent 40%, transparent 100%);
+    pointer-events: none;
+}
+
+.status-bar {
+    position: relative;
+    height: var(--status-h);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 calc(var(--status-h) * .75);
+    background: var(--status-bg, #ffffff);
+    color: var(--status-fg, #1b1b1b);
+    /* Une police système, comme la vraie barre d'Android (Atkinson barre ses zéros) */
+    font-family: Roboto, 'Segoe UI', system-ui, sans-serif;
+    font-size: calc(var(--status-h) * .46);
+    font-weight: 600;
+}
+
+.status-icons {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--status-h) * .18);
+}
+
+.status-icons svg {
+    height: calc(var(--status-h) * .42);
+    fill: currentColor;
+}
+
+/* Caméra dans la barre d'état */
+.phone-camera {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: calc(var(--status-h) * .52);
+    height: calc(var(--status-h) * .52);
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: radial-gradient(circle at 40% 40%, #333333 0%, #0a0a0a 70%);
+    box-shadow: 0 0 0 2px rgba(0, 0, 0, .35);
+}
+
+.screen-image {
+    display: block;
+    width: 100%;
+}
+
+.phone-home-indicator {
+    position: absolute;
+    left: 50%;
+    bottom: calc(var(--status-h) * .3);
+    z-index: 6;
+    width: 30%;
+    height: calc(var(--status-h) * .1);
+    transform: translateX(-50%);
+    border-radius: 10px;
+    background: var(--indicator, rgba(0, 0, 0, .35));
+}
+
+/* ---------- Bannière (feature graphic) : 1024 x 500 ---------- */
+/* Le logo et le nom en haut, le sous-titre à gauche, une phrase à droite, le téléphone au milieu
+   (Google Play peut y poser le bouton de lecture d'une vidéo) */
+.template-feature .template-safe-zone {
+    inset: 34px 40px;
+}
+
+.template-feature .feature-title-row {
+    width: 100%;
+    height: 90px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+}
+
+.template-feature .feature-logo {
+    flex-shrink: 0;
+    width: 84px;
+    height: 84px;
+    /* Un liseré clair : le carré bleu nuit de l'icône se détache du fond */
+    border-radius: 22.5%;
+    box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .16), 0 8px 18px rgba(4, 6, 14, .45);
+}
+
+.template-feature .template-text {
+    flex: 0 1 auto;
+    width: auto;
+    min-width: 0;
+    height: 90px;
+    padding: 0;
+}
+
+.template-feature .template-title {
+    font-size: 64px;
+    white-space: nowrap;
+}
+
+.template-feature .template-title .tagline {
+    margin-left: 14px;
+    font-family: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+    font-size: .55em;
+    font-weight: 500;
+    letter-spacing: 0;
+    opacity: .78;
+}
+
+.template-feature .side {
+    position: absolute;
+    top: 150px;
+    bottom: 40px;
+    width: 30%;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 14px;
+    text-align: center;
+}
+
+.template-feature .side-left { left: 40px; }
+.template-feature .side-right { right: 40px; }
+
+.template-feature .side-text {
+    font-family: 'Fraunces Variable', Georgia, serif;
+    font-variation-settings: 'SOFT' 100;
+    font-size: 40px;
+    font-weight: 600;
+    line-height: 1.15;
+    text-wrap: balance;
+    /* Sur deux lignes plutôt qu'une longue qui frôlerait le téléphone */
+    max-width: 250px;
+}
+
+/* Les trois cercles de l'icône, en petit, sous la phrase de droite */
+.template-feature .dots {
+    display: flex;
+    gap: 12px;
+}
+
+.template-feature .dots span {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px rgba(20, 16, 14, .25);
+}
+
+.template-feature .phone-wrapper {
+    position: absolute;
+    top: 118px;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: center;
+}
+
+.template-feature .phone {
+    --phone-w: 290px;
+    --phone-radius: 30px;
+    --phone-bezel: 9px;
+}
+
+.template-feature .phone-frame {
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07), 0 0 0 2px #3a3e4b, 0 0 0 3px rgba(255, 255, 255, .18);
+}
+
+.template-feature .phone-power {
+    right: -5px;
+    width: 3px;
+    height: 34px;
+}
+
+.template-feature .phone-volume {
+    left: -5px;
+    width: 3px;
+    height: 52px;
+}

@@ -10,6 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { BackupService } from '../core/backup.service';
 import { isNative, Playback } from '../core/native-playback';
 import { ListenTab, StoreService, Theme } from '../core/store.service';
 import { I18nService, Language, LANGUAGES } from '../i18n/i18n.service';
@@ -104,6 +105,17 @@ export const VERSION = '0.1.0';
           <b-get-app />
         }
       }
+    </section>
+
+    <section>
+      <h2 class="section-title">{{ i18n.t('settings.backup') }}</h2>
+      <p>{{ i18n.t('settings.backupText') }}</p>
+      <div class="backup">
+        <button type="button" class="btn" (click)="exportBackup()">{{ i18n.t('settings.backupExport') }}</button>
+        <button type="button" class="btn" (click)="file.click()">{{ i18n.t('settings.backupImport') }}</button>
+        <input #file type="file" accept=".json,application/json" hidden (change)="importBackup(file)" />
+      </div>
+      <p class="small backup-status" role="status">{{ backupStatus() }}</p>
     </section>
 
     <section>
@@ -224,6 +236,8 @@ export const VERSION = '0.1.0';
     .credits { margin: 10px 0 0; padding-left: 18px; color: var(--ink-2); font-size: 14px; }
     .credits li + li { margin-top: 4px; }
     .version { font-size: 13px; color: var(--ink-3); }
+    .backup { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-top: 12px; }
+    .backup-status:empty { display: none; }
   `,
 })
 export class AboutPage implements OnInit {
@@ -239,6 +253,8 @@ export class AboutPage implements OnInit {
   protected readonly themes: Theme[] = ['light', 'dark'];
   protected readonly battery = signal<{ ignoringOptimizations: boolean; manufacturer: string } | null>(null);
   protected readonly langOpen = signal(false);
+  private readonly backups = inject(BackupService);
+  protected readonly backupStatus = signal('');
   protected readonly current = computed(() => LANGUAGES.find((l) => l.id === this.store.lang()) ?? LANGUAGES[0]);
 
   async ngOnInit(): Promise<void> {
@@ -290,6 +306,26 @@ export class AboutPage implements OnInit {
       },
       { injector: this.injector },
     );
+  }
+
+  protected async exportBackup(): Promise<void> {
+    this.backupStatus.set('');
+    try {
+      await this.backups.export(this.i18n.t('settings.backupShare'));
+    } catch (err) {
+      this.backupStatus.set(String((err as Error)?.message ?? err));
+    }
+  }
+
+  protected async importBackup(input: HTMLInputElement): Promise<void> {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    // Une sauvegarde pèse quelques kilo-octets : au-delà de 5 Mo, ce n'en est pas une
+    const result = file.size > 5e6 ? null : this.backups.import(await file.text());
+    if (!result) this.backupStatus.set(this.i18n.t('settings.backupInvalid'));
+    else if (!result.mixes && !result.favorites) this.backupStatus.set(this.i18n.t('settings.backupNothing'));
+    else this.backupStatus.set(this.i18n.t('settings.backupDone', { mixes: result.mixes, favorites: result.favorites }));
   }
 
   protected async openBattery(): Promise<void> {

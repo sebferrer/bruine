@@ -1,0 +1,22 @@
+{
+  "statusBarTime": "10:40",
+  "slides": [
+    {
+      "id": "feature-graphic",
+      "type": "feature",
+      "title": "Bruine",
+      "tagline": "Colored noise",
+      "left": "Volunteer project",
+      "right": "Free, with no ads",
+      "screen": "light-colors"
+    },
+    { "id": "01-colors", "type": "standard", "title": "Colored noise, made live", "screen": "light-colors" },
+    { "id": "02-ambiences", "type": "standard", "title": "Gentle ambiences for the night", "screen": "light-ambiances" },
+    { "id": "03-night", "type": "standard", "title": "A dark screen and a sleep timer", "screen": "light-night-timer" },
+    { "id": "04-adjust", "type": "standard", "title": "Adjust each sound to your ears", "screen": "light-sound-sheet" },
+    { "id": "05-studio", "type": "standard", "title": "Compose your own mix", "screen": "light-studio" },
+    { "id": "06-methods", "type": "standard", "title": "Choose how each noise is made", "screen": "light-method" },
+    { "id": "07-favorites", "type": "standard", "title": "Keep your favorites close", "screen": "dark-favorites" },
+    { "id": "08-share", "type": "standard", "title": "Share a sound with a link", "screen": "light-shared" }
+  ]
+}

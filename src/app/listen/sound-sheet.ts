@@ -2,8 +2,10 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { Router } from '@angular/router';
 import { NoiseColor } from '../../dsp/types';
 import { AtelierService } from '../atelier/atelier.service';
+import { ExportSheet } from '../atelier/export-sheet';
 import { amountFromFilter, filterFromAmount, filterIsOff, freqFromAmount, LIGHTEN, SOFTEN } from '../core/filter-amount';
 import { LibraryService } from '../core/library.service';
+import { SharedService } from '../core/shared.service';
 import { PlayerService } from '../core/player.service';
 import { COLORS, layerColors, Sound, traceColor } from '../core/sounds';
 import { DEFAULT_TWEAK, SoundTweak, StoreService } from '../core/store.service';
@@ -20,7 +22,7 @@ const SLOPES: Partial<Record<NoiseColor, number>> = { white: 0, pink: -3, brown:
 @Component({
   selector: 'b-sound-sheet',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Sheet, Slider, Spectrum, Icon],
+  imports: [ExportSheet, Sheet, Slider, Spectrum, Icon],
   template: `
     <b-sheet [title]="sound() ? library.label(sound()!) : ''" [open]="open()" (openChange)="onOpen($event)">
       @if (sound(); as s) {
@@ -72,7 +74,12 @@ const SLOPES: Partial<Record<NoiseColor, number>> = { white: 0, pink: -3, brown:
         </div>
 
         <div class="actions">
-          <button type="button" class="btn" (click)="toAtelier(s)">{{ i18n.t('sheet.edit') }}</button>
+          <button type="button" class="btn edit" (click)="toAtelier(s)">{{ i18n.t('sheet.edit') }}</button>
+          <button type="button" class="btn" (click)="exportOpen.set(true)">{{ i18n.t('export.title') }}</button>
+          <button type="button" class="btn" (click)="share(s)">
+            <b-icon name="share" [size]="18" />
+            {{ i18n.t('sheet.share') }}
+          </button>
         </div>
         @if (modified() || s.kind === 'mine') {
           <div class="foot">
@@ -94,6 +101,8 @@ const SLOPES: Partial<Record<NoiseColor, number>> = { white: 0, pink: -3, brown:
         }
       }
     </b-sheet>
+    <!-- Par-dessus la feuille du son : le retour ramène à la feuille -->
+    <b-export-sheet [(open)]="exportOpen" [scene]="exportScene()" [name]="sound() ? library.label(sound()!) : ''" />
   `,
   styles: `
     .intro {
@@ -153,7 +162,12 @@ const SLOPES: Partial<Record<NoiseColor, number>> = { white: 0, pink: -3, brown:
     }
     .actions {
       display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
       margin-top: 20px;
+    }
+    .actions .edit {
+      grid-column: 1 / -1;
     }
     .foot {
       display: flex;
@@ -179,6 +193,7 @@ export class SoundSheet {
   private readonly store = inject(StoreService);
   private readonly atelier = inject(AtelierService);
   private readonly router = inject(Router);
+  private readonly shared = inject(SharedService);
 
   protected readonly softenRange = SOFTEN;
   protected readonly lightenRange = LIGHTEN;
@@ -190,6 +205,14 @@ export class SoundSheet {
     filterIsOff(a) ? this.i18n.t('sheet.none') : this.i18n.t('sheet.below', { freq: this.i18n.hz(freqFromAmount(a, LIGHTEN)) });
 
   protected readonly confirmDelete = signal(false);
+  protected readonly exportOpen = signal(false);
+  /** Le son tel qu'on l'entend (avec ses réglages rapides), au niveau de référence. */
+  protected readonly exportScene = computed(() => {
+    const s = this.sound();
+    if (!s) return null;
+    const item = this.library.playable(s);
+    return { layers: item.layers, master: item.master ?? { gain: 1 } };
+  });
   protected readonly open = computed(() => this.ui.soundSheet() !== null);
   protected readonly sound = computed(() => {
     const id = this.ui.soundSheet();
@@ -245,6 +268,18 @@ export class SoundSheet {
     this.atelier.loadFrom(s, this.library.mixIdOf(s), this.library.label(s));
     this.ui.soundSheet.set(null);
     void this.router.navigateByUrl('/studio');
+  }
+
+  /** Le son tel qu'on l'entend, réglages rapides compris (dans les filtres généraux du lien). */
+  protected share(s: Sound): void {
+    const tweak = this.tweak();
+    const layers = s.layers.map((l) => ({
+      ...l,
+      gain: Math.min(1, l.gain * tweak.volume),
+      ...(tweak.lowpass.on && (!l.lowpass?.on || tweak.lowpass.freq < l.lowpass.freq) ? { lowpass: tweak.lowpass } : {}),
+      ...(tweak.highpass.on && (!l.highpass?.on || tweak.highpass.freq > l.highpass.freq) ? { highpass: tweak.highpass } : {}),
+    }));
+    void this.shared.share(this.library.label(s), layers);
   }
 
   protected remove(s: Sound): void {
