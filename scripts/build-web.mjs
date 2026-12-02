@@ -3,12 +3,13 @@
 // Usage : npm run build:web
 //         npm run build:web -- --base-href /sous-dossier/   (si le site n'est pas à la racine du domaine)
 import { execSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const OUT = 'dist/web';
-/** Les adresses de l'appli (src/app/start.routes.web.ts et app.routes.ts). */
-const ROUTES = ['listen', 'studio', 'settings', 'shared'];
+/** Les adresses de l'appli et des pages du site (src/app/start.routes.web.ts et app.routes.ts). */
+const ROUTES = ['listen', 'studio', 'settings', 'shared', 'updates', 'privacy', 'terms-conditions'];
 
 /**
  * Empreintes (SHA-256) des certificats qui signent l'appli Android : un lien https://bruine.app/shared
@@ -22,7 +23,12 @@ const extra = process.argv.slice(2).join(' ');
 const run = (cmd) => execSync(cmd, { stdio: 'inherit' });
 
 run('node scripts/build-worklet.mjs --minify');
-run(`npx ng build --configuration production,web ${extra}`.trim());
+
+// Le moteur audio est le seul fichier de code dont le nom ne change pas d'un build à l'autre : son
+// empreinte passe dans son adresse (?v=..., voir audio-engine.service.ts), pour qu'aucun navigateur
+// ne garde l'ancien moteur en cache. Les autres fichiers ont déjà leur empreinte dans leur nom.
+const workletVersion = createHash('sha256').update(readFileSync('public/worklet/bruine-processor.js')).digest('hex').slice(0, 8);
+run(`npx ng build --configuration production,web --define "WORKLET_VERSION='${workletVersion}'" ${extra}`.trim());
 
 // Une copie de la page par adresse : /studio ouvert directement marche sur n'importe quel serveur,
 // même sans le fichier .htaccess ci-dessous (Apache, nginx, hébergement mutualisé...)

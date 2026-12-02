@@ -38,6 +38,7 @@ src/app/listen/     Écran « écouter » (onglets favoris, couleurs, ambiances,
 src/app/atelier/    L'atelier (couches, variantes, filtres) et l'export WAV (Web Worker)
 src/app/about/      Réglages : thème, langue, ordre des onglets, conseils pour la nuit
 src/app/home/       Page d'accueil du site web (absente de l'appli Android)
+src/app/site/       Pages annexes du site (mises à jour, confidentialité, conditions), barre et pied de page du site
 android/            Projet Capacitor, avec PlaybackService.java (lecture écran éteint)
 tests/unit/         Tests du moteur
 tests/e2e/          Tests de l'interface
@@ -68,12 +69,17 @@ Toutes les ambiances sont dosées à la même sonie (environ -27 LUFS, à 2 LU p
 
 ## Le site web
 
-`npm run build:web` produit `dist/web` : une page d'accueil (les couleurs à écouter, à quoi ça sert, « Obtenir l'appli »), puis toute l'appli dans le navigateur, sous `/listen`, `/studio`, `/settings` et `/shared` (adresses en anglais, comme la langue par défaut). Pour mettre en ligne, déposer **tout le contenu** de `dist/web` à la racine du site, par FTP, fichier caché `.htaccess` et dossier caché `.well-known` compris. Rien à configurer sur le serveur : chaque adresse a sa propre copie de la page, et le `.htaccess` (Apache, OVH) ajoute le repli des adresses inconnues et le cache.
+`npm run build:web` produit `dist/web` : une page d'accueil (les couleurs à écouter, à quoi ça sert, « Obtenir l'appli »), ses pages annexes (`/updates`, `/privacy`, `/terms-conditions`), puis toute l'appli dans le navigateur, sous `/listen`, `/studio`, `/settings` et `/shared` (adresses en anglais, comme la langue par défaut). Pour mettre en ligne, déposer **tout le contenu** de `dist/web` à la racine du site, par FTP, fichier caché `.htaccess` et dossier caché `.well-known` compris. Rien à configurer sur le serveur : chaque adresse a sa propre copie de la page, et le `.htaccess` (Apache, OVH) ajoute le repli des adresses inconnues et le cache.
 
 - **HTTPS obligatoire** : les navigateurs ne lancent un AudioWorklet que sur une page sécurisée. C'est le cas de `bruine.app` (domaine en `.app`, toujours en HTTPS).
 - **Ailleurs qu'à la racine** : `npm run build:web -- --base-href /sous-dossier/`.
-- **Ce qui change par rapport à l'appli** : `src/app/platform.web.ts` et `src/app/start.routes.web.ts` remplacent leurs équivalents (configuration `web` de `angular.json`). Le site comme l'appli démarrent en anglais ; les autres langues se choisissent ensuite (réglages, ou bas de la page d'accueil). La page d'accueil (`src/app/home/`) n'est pas dans l'appli Android.
-- **« Obtenir l'appli »** : tant que `PLAY_STORE_URL` vaut `null` (`src/app/core/links.ts`), le bouton annonce que l'appli arrive bientôt. À la publication, y mettre l'adresse de la fiche Google Play.
+- **Ce qui change par rapport à l'appli** : `src/app/platform.web.ts` et `src/app/start.routes.web.ts` remplacent leurs équivalents (configuration `web` de `angular.json`). Le site comme l'appli démarrent en anglais ; les autres langues se choisissent ensuite (réglages, ou bas de la page d'accueil). La page d'accueil (`src/app/home/`) et les pages annexes (`src/app/site/`) ne sont pas dans l'appli Android.
+- **Pages annexes**, liées depuis le pied de page, au même format que le site de Life Notes : `/updates` (journal des versions), `/privacy` (politique de confidentialité, l'adresse à donner à Google Play) et `/terms-conditions`. Leur contenu est écrit en anglais et en français ; les cinq autres langues lisent l'anglais, seuls les libellés du pied de page sont traduits.
+  - **Annoncer une version** : ajouter une entrée en tête de `RELEASES` (`src/app/site/releases.ts`), avec le même numéro que `package.json`.
+  - **Pages légales** : `src/app/site/privacy.ts` et `terms.ts`. La politique de confidentialité décrit ce que fait l'appli (pas d'accès à Internet, micro déclaré mais pas utilisé, hébergeur) : un test échoue si les autorisations Android changent sans qu'elle soit relue.
+  - **Ajouter une page** : sa route dans `start.routes.web.ts`, son adresse dans `SITE_PAGES` (`platform.web.ts`) et dans `ROUTES` (`scripts/build-web.mjs`), son lien dans `site-foot.ts`.
+- **« Obtenir l'appli »** : le bouton mène à la fiche Google Play, `PLAY_STORE_URL` dans `src/app/core/links.ts`. L'identifiant de l'adresse (après `id=`) est l'`applicationId` de `android/app/build.gradle` ; un test vérifie que les deux sont identiques. Avec `null`, le bouton annonce à la place que l'appli arrive bientôt.
+- **Cache** : rien à vider après une mise en ligne. Les pages sont revalidées à chaque visite (`.htaccess`), les fichiers de code ont une empreinte dans leur nom, et le moteur audio, seul fichier au nom fixe, porte la sienne dans son adresse (`worklet/bruine-processor.js?v=...`, posée par `scripts/build-web.mjs`).
 
 ## Partager un son
 

@@ -31,32 +31,6 @@ h3 {
   font-size: 17px;
 }
 
-/* Barre du haut : le nom, et l'appli à portée de main */
-.bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  max-width: 1040px;
-  margin: 0 auto;
-  padding: calc(env(safe-area-inset-top) + 12px) var(--gutter) 12px;
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-family: var(--display);
-  font-variation-settings: 'SOFT' 100;
-  font-size: 23px;
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.brand img {
-  border-radius: 9px;
-}
-
 /* En haut : le titre, les deux boutons, et un bruit rose à écouter tout de suite */
 .hero {
   display: grid;
@@ -326,41 +300,4 @@ h1 {
 .cta .actions {
   justify-content: center;
   width: 100%;
-}
-
-.foot {
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
-  color: var(--ink-2);
-  font-size: 15px;
-  text-align: center;
-}
-
-.langs {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 4px;
-  margin: 16px 0;
-  padding: 0;
-  list-style: none;
-}
-
-.langs button {
-  min-height: 40px;
-  padding: 0 12px;
-  border-radius: 10px;
-  color: var(--ink-3);
-  font-size: 14px;
-}
-
-.langs button[aria-pressed='true'] {
-  background: var(--panel);
-  color: var(--ink);
-  font-weight: 600;
-}
-
-.small {
-  color: var(--ink-3);
-  font-size: 13px;
 }

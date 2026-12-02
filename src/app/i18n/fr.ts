@@ -366,6 +366,13 @@ export const fr: Translation = {
     ctaText: 'L\'appli Android arrive bientôt. En attendant, tu peux tout essayer ici, dans ton navigateur.',
     madeBy: 'Fait par Kimida, un développeur bénévole.',
   },
+  site: {
+    updates: 'Mises à jour',
+    updatesSub: 'Ce qui change à chaque version',
+    updatesDescription: 'Les changements de chaque version de l\'appli Bruine.',
+    privacy: 'Confidentialité',
+    terms: 'Conditions d\'utilisation',
+  },
   shared: {
     eyebrow: 'Son partagé',
     intro: 'On t\'a envoyé ce son. Écoute-le, puis garde-le si tu l\'aimes.',

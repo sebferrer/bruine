@@ -1,21 +1,11 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
+# Règles R8 propres à Bruine (build release, voir build.gradle).
 #
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# Rien à garder à la main pour l'instant :
+# - PlaybackPlugin et les plugins Capacitor sont gardés par les règles fournies avec Capacitor
+#   (node_modules/@capacitor/android/capacitor/proguard-rules.pro) ;
+# - MainActivity et PlaybackService sont déclarés dans le manifeste, donc gardés d'office ;
+# - le pont JavaScript de Capacitor (@JavascriptInterface) est gardé par proguard-android-optimize.txt.
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
-
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
-
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Numéros de ligne dans les traces de plantage : la Play Console les retraduit avec le fichier de correspondance
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile

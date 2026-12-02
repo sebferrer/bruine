@@ -9,3 +9,6 @@ export const WEB_SITE = false;
 
 /** Adresse de l'écran Écouter. Dans l'appli, c'est la racine. */
 export const LISTEN_URL = '/';
+
+/** Pages qui ont leur propre mise en page, sans le menu ni la barre de lecture. Aucune dans l'appli. */
+export const SITE_PAGES: readonly string[] = [];

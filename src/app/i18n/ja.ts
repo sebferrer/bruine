@@ -366,6 +366,13 @@ export const ja: Translation = {
     ctaText: 'Androidアプリはまもなく公開です。それまでは、このブラウザですべて試せます。',
     madeBy: 'ボランティアの開発者、Kimidaが作りました。',
   },
+  site: {
+    updates: '更新情報',
+    updatesSub: '変更点とバージョン履歴',
+    updatesDescription: 'Bruineアプリの変更点とバージョン履歴。',
+    privacy: 'プライバシー',
+    terms: '利用規約',
+  },
   shared: {
     eyebrow: '共有された音',
     intro: 'この音が届きました。聴いてみて、気に入ったら保存してください。',

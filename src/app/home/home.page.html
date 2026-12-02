@@ -1,10 +1,4 @@
-<header class="bar">
-  <a class="brand" routerLink="/" [attr.aria-label]="i18n.t('home.title')">
-    <img src="logo.svg" alt="" width="34" height="34" />
-    <span>Bruine</span>
-  </a>
-  <b-get-app [compact]="true" />
-</header>
+<b-site-bar />
 
 <section class="hero wrap">
   <div class="hero-text">
@@ -119,13 +113,4 @@
   </div>
 </section>
 
-<footer class="wrap foot">
-  <ul class="langs" [attr.aria-label]="i18n.t('settings.language')">
-    @for (l of languages; track l.id) {
-      <li>
-        <button type="button" [attr.lang]="l.id" [attr.aria-pressed]="lang() === l.id" (click)="pickLang(l.id)">{{ l.name }}</button>
-      </li>
-    }
-  </ul>
-  <p class="small">{{ i18n.t('home.madeBy') }}</p>
-</footer>
+<b-site-foot />

@@ -2,6 +2,20 @@ import { Injectable, signal } from '@angular/core';
 import { EngineCommand, EngineEvent, Scene } from '../../dsp/types';
 
 /**
+ * Empreinte du moteur audio, posée par le build du site (scripts/build-web.mjs, option --define).
+ * Absente du build de l'appli Android et du serveur de dev, qui servent toujours le fichier du moment.
+ */
+declare const WORKLET_VERSION: string | undefined;
+
+/**
+ * Le fichier du moteur garde le même nom d'une version à l'autre, contrairement au reste du site. Sur
+ * le site, son adresse porte donc son empreinte : un navigateur ne peut pas garder l'ancien moteur en
+ * cache avec la nouvelle interface, quel que soit le réglage du serveur.
+ */
+const WORKLET_URL =
+  typeof WORKLET_VERSION === 'string' ? `worklet/bruine-processor.js?v=${WORKLET_VERSION}` : 'worklet/bruine-processor.js';
+
+/**
  * La chaîne Web Audio : un AudioWorkletNode qui fait tourner le moteur, puis un AnalyserNode pour
  * les spectres. Un seul contexte pour toute l'appli (mixeur, atelier et leçons).
  */
@@ -38,7 +52,7 @@ export class AudioEngineService {
     const ctx = new AudioContext({ latencyHint: 'playback' });
     this.ctx = ctx;
     this.sampleRate.set(ctx.sampleRate);
-    await ctx.audioWorklet.addModule('worklet/bruine-processor.js');
+    await ctx.audioWorklet.addModule(WORKLET_URL);
     const node = new AudioWorkletNode(ctx, 'bruine', {
       numberOfInputs: 0,
       numberOfOutputs: 1,

@@ -1,7 +1,14 @@
 import { expect, Page, test } from '@playwright/test';
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync } from 'node:fs';
 import { en } from '../../src/app/i18n/en';
 import { fr } from '../../src/app/i18n/fr';
+import { PLAY_STORE_URL } from '../../src/app/core/links';
 import { encodeMix } from '../../src/app/core/share-link';
+import { CONTACT_EMAIL } from '../../src/app/site/legal';
+import { PRIVACY } from '../../src/app/site/privacy';
+import { RELEASES } from '../../src/app/site/releases';
+import { TERMS } from '../../src/app/site/terms';
 
 // Le site web (npm run build:web), servi comme sur un hébergement statique : une copie de la page
 // par adresse. Le navigateur des tests est en français (playwright.config.ts) : le site doit quand
@@ -33,6 +40,9 @@ async function outputPeak(page: Page): Promise<number> {
 
 const cards = (page: Page) => page.locator('.cards');
 
+/** « Obtenir l'appli » : un lien vers Google Play, ou un bouton qui annonce l'appli tant que l'adresse est vide (links.ts). */
+const getApp = (page: Page) => page.getByRole(PLAY_STORE_URL ? 'link' : 'button', { name: en.home.getApp });
+
 test('the home page is in English, with the app button near the top', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/');
@@ -40,10 +50,9 @@ test('the home page is in English, with the app button near the top', async ({ p
   await expect(page).toHaveTitle(en.home.title);
   await expect(page.getByRole('heading', { level: 1, name: en.home.heroTitle })).toBeVisible();
   // « Obtenir l'appli » se voit sans faire défiler, dans la barre du haut et sous le titre
-  const getApp = page.getByRole('button', { name: en.home.getApp });
-  await expect(getApp).toHaveCount(3);
-  await expect(getApp.first()).toBeInViewport();
-  await expect(getApp.nth(1)).toBeInViewport();
+  await expect(getApp(page)).toHaveCount(3);
+  await expect(getApp(page).first()).toBeInViewport();
+  await expect(getApp(page).nth(1)).toBeInViewport();
   // Pas de menu de l'appli ni de barre de lecture sur l'accueil
   await expect(page.locator('b-player-bar')).toHaveCount(0);
   // Les six couleurs principales, chacune avec son texte
@@ -55,10 +64,17 @@ test('the home page is in English, with the app button near the top', async ({ p
   expect(errors).toEqual([]);
 });
 
-test('"Get the app" says the app is coming soon', async ({ page }) => {
+test('"Get the app" opens the Google Play listing, or says the app is coming soon', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: en.home.getApp }).nth(1).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Google Play' })).toHaveText(en.home.soon);
+  if (PLAY_STORE_URL) {
+    for (const link of await getApp(page).all()) {
+      await expect(link).toHaveAttribute('href', PLAY_STORE_URL);
+      await expect(link).toHaveAttribute('target', '_blank');
+    }
+  } else {
+    await getApp(page).nth(1).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Google Play' })).toHaveText(en.home.soon);
+  }
 });
 
 test('a color plays from the home page, and pauses on a second press', async ({ page }) => {
@@ -69,6 +85,14 @@ test('a color plays from the home page, and pauses on a second press', async ({ 
   await expect.poll(() => outputPeak(page)).toBeGreaterThan(0.01);
   await white.click();
   await expect(white).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('the audio engine is requested with its fingerprint, so no browser keeps an old one', () => {
+  // Le moteur est le seul fichier de code au nom fixe : son adresse porte l'empreinte de son contenu
+  const engine = readFileSync('dist/web/worklet/bruine-processor.js');
+  const fingerprint = createHash('sha256').update(engine).digest('hex').slice(0, 8);
+  const main = readdirSync('dist/web').find((name) => /^main-.+\.js$/.test(name))!;
+  expect(readFileSync(`dist/web/${main}`, 'utf8')).toContain(`worklet/bruine-processor.js?v=${fingerprint}`);
 });
 
 test('the whole app runs in the browser, and the logo leads back home', async ({ page }) => {
@@ -92,7 +116,7 @@ test('every address opens directly, as on a plain static host', async ({ page })
   await page.goto('/settings');
   await expect(page.getByRole('heading', { name: en.settings.title })).toBeVisible();
   // Dans le navigateur, les réglages renvoient vers l'appli pour la lecture écran éteint
-  await expect(page.getByRole('button', { name: en.home.getApp })).toBeVisible();
+  await expect(getApp(page)).toBeVisible();
   await page.goto('/listen');
   await expect(page.getByRole('tab', { name: en.listen.tabs.colors })).toBeVisible();
 });
@@ -119,6 +143,82 @@ test('nothing overflows sideways on a small phone, in any language', async ({ pa
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow, name).toBeLessThanOrEqual(0);
   }
+});
+
+test.describe('the pages behind the footer', () => {
+  const LANGUAGES = ['English', 'Français', 'Deutsch', 'Español', 'Italiano', 'Português', '日本語'];
+
+  test('the footer leads to the changelog, newest version first', async ({ page }) => {
+    const errors = collectErrors(page);
+    await page.goto('/');
+    await page.getByRole('link', { name: en.site.updates, exact: true }).click();
+    await expect(page).toHaveURL(/\/updates$/);
+    await expect(page).toHaveTitle(`Bruine - ${en.site.updates}`);
+    await expect(page.getByRole('heading', { level: 1, name: en.site.updates })).toBeVisible();
+    await expect(page.getByText(en.site.updatesSub)).toBeVisible();
+    // Une page du site, comme l'accueil : ni menu de l'appli ni barre de lecture
+    await expect(page.locator('b-player-bar')).toHaveCount(0);
+    const releases = page.locator('.release');
+    await expect(releases).toHaveCount(RELEASES.length);
+    const latest = RELEASES[0];
+    await expect(releases.first().getByRole('heading', { level: 2 })).toHaveText(`v${latest.version}`);
+    await expect(releases.first().locator('time')).toHaveAttribute('datetime', latest.date);
+    await expect(releases.first().locator('time')).toHaveText(latest.date);
+    await expect(releases.first().getByRole('listitem')).toHaveText(latest.notes.en);
+    // Le lien de la page en cours est signalé, et le logo ramène à l'accueil
+    await expect(page.getByRole('link', { name: en.site.updates, exact: true })).toHaveAttribute('aria-current', 'page');
+    await page.getByRole('link', { name: en.home.title }).click();
+    await expect(page.getByRole('heading', { level: 1, name: en.home.heroTitle })).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('the footer leads to the privacy policy and to the terms', async ({ page }) => {
+    const errors = collectErrors(page);
+    await page.goto('/');
+    await page.getByRole('link', { name: en.site.privacy, exact: true }).click();
+    await expect(page).toHaveURL(/\/privacy$/);
+    await expect(page).toHaveTitle(`Bruine - ${PRIVACY.en.title}`);
+    await expect(page.getByRole('heading', { level: 1, name: PRIVACY.en.title })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2 })).toHaveCount(PRIVACY.en.blocks.filter((b) => b.heading).length);
+    await expect(page.getByText(CONTACT_EMAIL)).toBeVisible();
+    await expect(page.locator('b-player-bar')).toHaveCount(0);
+    await page.getByRole('link', { name: en.site.terms, exact: true }).click();
+    await expect(page).toHaveURL(/\/terms-conditions$/);
+    await expect(page.getByRole('heading', { level: 1, name: TERMS.en.title })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2 })).toHaveCount(TERMS.en.blocks.filter((b) => b.heading).length);
+    expect(errors).toEqual([]);
+  });
+
+  test('these pages open directly and follow the chosen language', async ({ page }) => {
+    await page.goto('/updates');
+    await expect(page.getByRole('heading', { level: 1, name: en.site.updates })).toBeVisible();
+    await page.getByRole('button', { name: 'Français' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: fr.site.updates })).toBeVisible();
+    await expect(page.locator('.release').first().getByRole('listitem').first()).toHaveText(RELEASES[0].notes.fr[0]);
+    await page.waitForTimeout(400);
+    await page.goto('/privacy');
+    await expect(page.getByRole('heading', { level: 1, name: PRIVACY.fr.title })).toBeVisible();
+    await expect(page.locator('article')).toHaveAttribute('lang', 'fr');
+    await page.goto('/terms-conditions');
+    await expect(page.getByRole('heading', { level: 1, name: TERMS.fr.title })).toBeVisible();
+    // Le contenu n'existe qu'en anglais et en français : les autres langues lisent l'anglais
+    await page.getByRole('button', { name: 'Deutsch' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: TERMS.en.title })).toBeVisible();
+    await expect(page.locator('article')).toHaveAttribute('lang', 'en');
+    await expect(page.getByRole('link', { name: 'Datenschutz' })).toBeVisible();
+  });
+
+  test('nothing overflows sideways on these pages, on a small phone, in any language', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 760 });
+    for (const path of ['/updates', '/privacy', '/terms-conditions']) {
+      await page.goto(path);
+      for (const name of LANGUAGES) {
+        await page.getByRole('button', { name, exact: true }).click();
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        expect(overflow, `${path}, ${name}`).toBeLessThanOrEqual(0);
+      }
+    }
+  });
 });
 
 test.describe('sharing a sound', () => {

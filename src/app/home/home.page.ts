@@ -5,9 +5,10 @@ import { NOISE_COLORS, NoiseColor } from '../../dsp/types';
 import { LibraryService } from '../core/library.service';
 import { PlayerService } from '../core/player.service';
 import { AMBIANCES, COLOR_SOUNDS, DiscPart, layerColors, Sound } from '../core/sounds';
-import { Lang, StoreService } from '../core/store.service';
-import { I18nService, LANGS } from '../i18n/i18n.service';
+import { I18nService } from '../i18n/i18n.service';
 import { LISTEN_URL } from '../platform';
+import { SiteBar } from '../site/site-bar';
+import { SiteFoot } from '../site/site-foot';
 import { GetApp } from '../ui/get-app';
 import { Icon } from '../ui/icon';
 import { NoiseDisc } from '../ui/noise-disc';
@@ -28,7 +29,7 @@ interface ColorCard {
 @Component({
   selector: 'b-home',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, NoiseDisc, Icon, GetApp],
+  imports: [RouterLink, NoiseDisc, Icon, GetApp, SiteBar, SiteFoot],
   templateUrl: './home.page.html',
   styleUrl: './home.page.css',
 })
@@ -36,7 +37,6 @@ export class HomePage {
   protected readonly i18n = inject(I18nService);
   protected readonly player = inject(PlayerService);
   private readonly library = inject(LibraryService);
-  private readonly store = inject(StoreService);
 
   protected readonly listenUrl = LISTEN_URL;
   protected readonly cards: ColorCard[] = MAIN_COLORS.map((color) => {
@@ -51,8 +51,6 @@ export class HomePage {
   protected readonly ambianceCount = AMBIANCES.length;
   protected readonly uses = ['sleep', 'focus', 'rest', 'learn'] as const;
   protected readonly features = ['ambiances', 'atelier', 'night', 'loop', 'privacy'] as const;
-  protected readonly languages = LANGS;
-  protected readonly lang = this.store.lang;
 
   constructor() {
     const title = inject(Title);
@@ -69,9 +67,5 @@ export class HomePage {
 
   protected tap(card: ColorCard): void {
     this.library.tap(card.sound);
-  }
-
-  protected pickLang(id: Lang): void {
-    this.store.lang.set(id);
   }
 }

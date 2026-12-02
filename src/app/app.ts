@@ -9,11 +9,17 @@ import { StoreService } from './core/store.service';
 import { TintService } from './core/tint.service';
 import { UiService } from './core/ui.service';
 import { I18nService } from './i18n/i18n.service';
-import { LISTEN_URL, WEB_SITE } from './platform';
+import { LISTEN_URL, SITE_PAGES, WEB_SITE } from './platform';
 import { SoundSheet } from './listen/sound-sheet';
 import { PlayerBar } from './player/player-bar';
 import { Icon } from './ui/icon';
 import { Slide } from './ui/slide';
+
+/** « /updates », « /updates/ » et « /updates#v0.1.0 » désignent la même page du site. */
+function isSitePage(url: string): boolean {
+  const path = url.split(/[?#]/)[0];
+  return SITE_PAGES.includes(path.length > 1 ? path.replace(/\/$/, '') : path);
+}
 
 /**
  * Tout ce qui reste à l'écran est en haut : menu et barre de lecture. Rien n'est fixé en bas,
@@ -23,14 +29,15 @@ import { Slide } from './ui/slide';
  * Trois niveaux qui ne se ressemblent pas, pour qu'on ne les confonde pas : le sélecteur de page
  * (pastille sur fond gris), ce qui joue (cercle, titre, lecture), puis les onglets de la page (soulignés).
  *
- * Sur le site web, la page d'accueil a sa propre mise en page : ni menu ni barre de lecture.
+ * Sur le site web, l'accueil et ses pages annexes (mises à jour, pages légales) ont leur propre mise
+ * en page : ni menu ni barre de lecture.
  */
 @Component({
   selector: 'b-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterOutlet, RouterLink, RouterLinkActive, PlayerBar, SoundSheet, Icon, Slide],
   template: `
-    @if (!onHome()) {
+    @if (!onSite()) {
       <header class="top">
         <div class="nav-row">
           @if (web) {
@@ -61,7 +68,7 @@ import { Slide } from './ui/slide';
         <b-player-bar />
       </header>
     }
-    <main [class.wide]="onHome()">
+    <main [class.wide]="onSite()">
       <router-outlet />
     </main>
     <b-sound-sheet />
@@ -168,7 +175,7 @@ import { Slide } from './ui/slide';
       /* De la marge en bas : même sur un téléphone qui déclarerait mal sa barre de navigation, rien n'est caché */
       padding-bottom: calc(max(env(safe-area-inset-bottom), 48px) + 24px);
     }
-    /* La page d'accueil du site prend toute la largeur et gère ses marges */
+    /* Les pages du site prennent toute la largeur et gèrent leurs marges */
     main.wide {
       max-width: none;
       padding-bottom: 0;
@@ -181,14 +188,14 @@ export class App {
   protected readonly shared = inject(SharedService);
   protected readonly web = WEB_SITE;
   protected readonly listenUrl = LISTEN_URL;
-  /** Sur la page d'accueil du site (jamais dans l'appli Android). */
-  protected readonly onHome = WEB_SITE
+  /** Sur une page du site, accueil ou page annexe (jamais dans l'appli Android). */
+  protected readonly onSite = WEB_SITE
     ? toSignal(
         inject(Router).events.pipe(
           filter((e): e is NavigationEnd => e instanceof NavigationEnd),
-          map((e) => e.urlAfterRedirects.split(/[?#]/)[0] === '/'),
+          map((e) => isSitePage(e.urlAfterRedirects)),
         ),
-        { initialValue: location.pathname === '/' },
+        { initialValue: isSitePage(location.pathname) },
       )
     : () => false;
   /** « Écouter » reste allumé même avec un onglet dans l'adresse (/?tab=mine). */

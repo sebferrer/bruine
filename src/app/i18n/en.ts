@@ -367,6 +367,14 @@ export const en = {
     ctaText: 'The Android app is coming soon. Meanwhile, you can try everything here, in your browser.',
     madeBy: 'Made by Kimida, a volunteer developer.',
   },
+  // Pages annexes du site (src/app/site). Leur contenu, lui, n'est qu'en anglais et en français.
+  site: {
+    updates: 'Updates',
+    updatesSub: 'Changelog and version history',
+    updatesDescription: 'Changelog and version history of the Bruine app.',
+    privacy: 'Privacy',
+    terms: 'Terms & Conditions',
+  },
   shared: {
     eyebrow: 'Shared sound',
     intro: 'Someone sent you this sound. Listen to it, then keep it if you like it.',
