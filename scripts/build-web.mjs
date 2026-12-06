@@ -15,9 +15,16 @@ const ROUTES = ['listen', 'studio', 'settings', 'shared', 'updates', 'privacy', 
  * Empreintes (SHA-256) des certificats qui signent l'appli Android : un lien https://bruine.app/shared
  * ouvre l'appli au lieu du navigateur si elle est signée par l'un d'eux.
  * - la clé de débogage de cette machine (~/.android/debug.keystore), pour les APK de test ;
- * - à la publication, ajouter celle de la signature Google Play (Play Console > Intégrité de l'appli).
+ * - les clés de signature Google Play, pour l'appli installée depuis le Play Store. La liste vient de
+ *   la Play Console (Intégrité de l'appli > Signature d'application Play > « Copy SHA-256 certificate
+ *   fingerprints ») : clé classique, clé post-quantique et ancienne clé, sans distinction.
  */
-const ANDROID_CERTS = ['9A:C9:CB:F0:4A:89:91:B0:AB:9C:A3:FF:FF:C8:F8:BC:E3:BB:E5:AB:52:E5:E6:CE:CC:A2:B5:D8:04:53:39:7B'];
+const ANDROID_CERTS = [
+  '9A:C9:CB:F0:4A:89:91:B0:AB:9C:A3:FF:FF:C8:F8:BC:E3:BB:E5:AB:52:E5:E6:CE:CC:A2:B5:D8:04:53:39:7B',
+  'AA:6F:C1:D9:8C:1E:B8:92:0D:83:A6:42:46:1D:CE:E9:EB:95:B2:D9:99:09:04:4B:34:EC:06:19:3D:EB:73:D2',
+  'E6:AE:A6:C2:18:9E:84:49:E3:4F:1A:59:61:80:39:64:EC:F0:9D:A2:2B:01:35:AA:5A:C5:F3:E1:8C:23:9F:71',
+  'D2:77:17:4A:A4:6B:6D:DC:78:34:F8:91:81:88:9E:8C:A3:37:F8:35:0A:7B:F5:83:69:2A:D9:9F:D3:AF:E2:42',
+];
 
 const extra = process.argv.slice(2).join(' ');
 const run = (cmd) => execSync(cmd, { stdio: 'inherit' });

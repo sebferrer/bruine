@@ -87,7 +87,7 @@ Toutes les ambiances sont dosées à la même sonie (environ -27 LUFS, à 2 LU p
 
 - **Le code** est le mélange compressé, dans l'ancre du lien : le navigateur ne l'envoie jamais au serveur. Une ambiance de 3 couches tient en une centaine de caractères (`src/app/core/share-link.ts`).
 - **À l'ouverture**, le son apparaît dans un onglet « Partagé », le temps de l'écouter, de l'enregistrer dans « Mes mélanges » ou de le reprendre dans l'atelier (`src/app/shared/`).
-- **Dans l'appli Android**, le lien ouvre directement l'appli (App Links). Android le vérifie avec `https://bruine.app/.well-known/assetlinks.json`, écrit par `npm run build:web` avec les empreintes des certificats de signature (`ANDROID_CERTS` dans `scripts/build-web.mjs`). Pour l'instant, seule la clé de débogage de cette machine y est. **À la publication**, ajouter l'empreinte SHA-256 de la signature Google Play (Play Console > Intégrité de l'appli), puis remettre le site en ligne.
+- **Dans l'appli Android**, le lien ouvre directement l'appli (App Links). Android le vérifie avec `https://bruine.app/.well-known/assetlinks.json`, écrit par `npm run build:web` avec les empreintes des certificats de signature (`ANDROID_CERTS` dans `scripts/build-web.mjs`). Y figurent la clé de débogage de cette machine et les clés de signature Google Play (Play Console > Intégrité de l'appli > Signature d'application Play). Si Google change la clé de signature, y ajouter la nouvelle empreinte SHA-256, puis remettre le site en ligne.
 - Tout ce qui arrive par un lien ou un fichier de sauvegarde est nettoyé (`src/app/core/mix-format.ts`) : seules des couches de bruit valides, aux valeurs bornées, sont gardées.
 
 ## Étape 0 : la nuit écran éteint
