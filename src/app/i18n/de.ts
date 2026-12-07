@@ -363,7 +363,7 @@ export const de: Translation = {
       },
     },
     ctaTitle: 'Bruine ist kostenlos',
-    ctaText: 'Die Android-App kommt bald. Bis dahin kannst du hier im Browser alles ausprobieren.',
+    ctaText: 'Die Android-App gibt es bei Google Play. Alles lässt sich auch hier im Browser ausprobieren.',
     madeBy: 'Gemacht von Kimida, einem ehrenamtlichen Entwickler.',
   },
   site: {

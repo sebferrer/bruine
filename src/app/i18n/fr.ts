@@ -363,7 +363,7 @@ export const fr: Translation = {
       },
     },
     ctaTitle: 'Bruine est gratuite',
-    ctaText: 'L\'appli Android arrive bientôt. En attendant, tu peux tout essayer ici, dans ton navigateur.',
+    ctaText: 'L\'appli Android est disponible sur Google Play. Vous pouvez aussi tout essayer ici, dans votre navigateur.',
     madeBy: 'Fait par Kimida, un développeur bénévole.',
   },
   site: {

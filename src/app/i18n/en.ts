@@ -364,7 +364,7 @@ export const en = {
       },
     },
     ctaTitle: 'Bruine is free',
-    ctaText: 'The Android app is coming soon. Meanwhile, you can try everything here, in your browser.',
+    ctaText: 'The Android app is available on Google Play. You can also try everything here, in your browser.',
     madeBy: 'Made by Kimida, a volunteer developer.',
   },
   // Pages annexes du site (src/app/site). Leur contenu, lui, n'est qu'en anglais et en français.

@@ -363,7 +363,7 @@ export const ja: Translation = {
       },
     },
     ctaTitle: 'Bruineは無料です',
-    ctaText: 'Androidアプリはまもなく公開です。それまでは、このブラウザですべて試せます。',
+    ctaText: 'AndroidアプリはGoogle Playで公開中です。このブラウザでもすべて試せます。',
     madeBy: 'ボランティアの開発者、Kimidaが作りました。',
   },
   site: {
