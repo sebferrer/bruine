@@ -1,6 +1,9 @@
 import { Translation } from './en';
 
-/** Japonais. Phrases en です・ます, douces et simples ; libellés et boutons en groupes nominaux courts ; ponctuation japonaise 。、「」, chiffres en demi-chasse. */
+/**
+ * Japanese. Sentences in です・ます, soft and simple; labels and buttons as short noun phrases; Japanese
+ * punctuation 。、「」, half-width digits.
+ */
 export const ja: Translation = {
   nav: {
     listen: '聴く',

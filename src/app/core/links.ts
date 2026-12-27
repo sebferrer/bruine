@@ -1,6 +1,6 @@
 /**
- * Fiche de l'appli sur Google Play, vers laquelle mène « Obtenir l'appli ». Ce qui suit « id= » est
- * l'identifiant Android de l'appli (applicationId, android/app/build.gradle) : un test vérifie que les
- * deux sont identiques. Avec null, le bouton annonce à la place que l'appli arrive bientôt.
+ * The app's Google Play listing, where "Get the app" leads. What follows "id=" is the app's Android
+ * identifier (applicationId, android/app/build.gradle): a test checks that both are identical. With null, the
+ * button says instead that the app is coming soon.
  */
 export const PLAY_STORE_URL: string | null = 'https://play.google.com/store/apps/details?id=app.bruine';

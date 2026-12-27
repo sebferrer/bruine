@@ -45,7 +45,7 @@
 .name {
   min-width: 0;
   max-width: 100%;
-  /* Le champ prend la largeur du nom : le crayon reste collé au texte */
+  /* The field is as wide as the name: the pencil stays next to the text */
   field-sizing: content;
   border: 0;
   background: transparent;
@@ -118,7 +118,7 @@
   color: var(--ink);
 }
 
-/* À la pause, le texte n'apparaît qu'une fois la courbe effacée (b-spectrum [active]) : pas de chevauchement */
+/* On pause, the text only appears once the curve has faded out (b-spectrum [active]): no overlap */
 .cta {
   animation: appear 0.3s ease 0.25s both;
 }
@@ -129,7 +129,7 @@
   }
 }
 
-/* Pendant la lecture, le spectre reste visible ; un petit bouton pause, en haut à droite, dit qu'on peut l'arrêter */
+/* During playback the spectrum stays visible; a small pause button, top right, shows that it can be stopped */
 .idle.live {
   display: flex;
   align-items: flex-start;
@@ -226,7 +226,7 @@
   position: fixed;
   left: 16px;
   right: 16px;
-  /* Bien au-dessus d'une éventuelle barre de navigation à boutons */
+  /* Well above a navigation bar with buttons, if there is one */
   bottom: calc(max(env(safe-area-inset-bottom), 48px) + 16px);
   z-index: 20;
   max-width: 480px;
@@ -250,7 +250,7 @@
   color: inherit;
 }
 
-/* Feuille d'options */
+/* Options sheet */
 .options {
   display: flex;
   flex-direction: column;
@@ -282,7 +282,7 @@
   gap: 18px;
 }
 
-/* Feuille « couleur et façon » */
+/* "Color and method" sheet */
 .colors {
   display: grid;
   grid-template-columns: repeat(6, 1fr);

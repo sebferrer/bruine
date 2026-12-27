@@ -1,11 +1,11 @@
 import type { LayerSpec } from '../../src/dsp/types';
 
-// Données des captures de la fiche Google Play : quelques mélanges enregistrés et des favoris,
-// comme après quelques semaines d'utilisation. Toujours les mêmes, pour des captures identiques d'un passage à l'autre.
+// Data for the Google Play listing screenshots: a few saved mixes and favorites, as after a few weeks of use.
+// Always the same, so that the screenshots are identical from one run to the next.
 
 export type StoreLang = 'fr' | 'en';
 
-/** Un dimanche soir, 22 h 40 : l'heure de se coucher. */
+/** A Sunday evening, 10:40 PM: time to go to bed. */
 export const STORE_NOW = new Date('2026-11-29T22:40:00+01:00');
 
 const day = 24 * 3600 * 1000;
@@ -55,16 +55,16 @@ function mixes(lang: StoreLang) {
   ];
 }
 
-/** Ce que l'appli garde dans son stockage local (clé bruine.v1). */
+/** What the app keeps in its local storage (key bruine.v1). */
 export function storeData(lang: StoreLang, theme: 'light' | 'dark') {
   const all = mixes(lang);
   const tent = all[1];
   return {
     version: 1,
     mixes: all,
-    // La pluie, un peu adoucie
+    // The rain, slightly softened
     tweaks: { pluie: { volume: 0.85, lowpass: { on: true, freq: 3200 }, highpass: { on: false, freq: 120 } } },
-    // L'atelier rouvre le mélange en cours
+    // The Studio reopens the mix in progress
     draft: { mixId: tent.id, name: tent.name, layers: tent.layers },
     lastSoundId: 'pluie',
     lastTimer: 45,

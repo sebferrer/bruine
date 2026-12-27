@@ -6,8 +6,8 @@ import { Release, RELEASES } from './releases';
 import { SitePage } from './site-page';
 
 /**
- * Page /updates du site : le journal des versions, au même format que celui de Life Notes
- * (une section par version, son numéro et sa date à gauche, la liste des changements à droite).
+ * The /updates page of the site: the changelog, in the same format as the Life Notes one (one section per
+ * version, its number and date on the left, the list of changes on the right).
  */
 @Component({
   selector: 'b-updates',
@@ -85,7 +85,7 @@ import { SitePage } from './site-page';
 export class UpdatesPage {
   protected readonly i18n = inject(I18nService);
   protected readonly releases = RELEASES;
-  /** Les notes existent en anglais et en français : les autres langues lisent l'anglais. */
+  /** The notes exist in English and French: the other languages read the English ones. */
   protected readonly lang = computed(() => contentLang(this.i18n.lang()));
 
   protected notes(release: Release): string[] {

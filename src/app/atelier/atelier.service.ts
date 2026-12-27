@@ -6,15 +6,15 @@ import { defaultVariant, Sound } from '../core/sounds';
 import { Draft, emptyDraft, SavedMix, StoreService } from '../core/store.service';
 import { I18nService } from '../i18n/i18n.service';
 
-/** Nombre de modifications qu'on peut annuler. */
+/** Number of changes that can be undone. */
 const HISTORY_SIZE = 100;
 /**
- * Les modifications d'un même réglage qui se suivent de près (un curseur qu'on fait glisser, un nom
- * qu'on tape) ne comptent que pour une : annuler ramène d'un coup à la valeur d'avant le geste.
+ * Changes to the same setting in quick succession (a slider being dragged, a name being typed) count as one:
+ * undo goes straight back to the value before the gesture.
  */
 const MERGE_WITHIN_MS = 1000;
 
-/** Le mélange en cours de fabrication dans l'atelier (gardé même si on quitte l'écran). */
+/** The mix being made in the Studio (kept even when leaving the screen). */
 @Injectable({ providedIn: 'root' })
 export class AtelierService {
   private readonly store = inject(StoreService);
@@ -32,7 +32,7 @@ export class AtelierService {
   });
 
   constructor() {
-    // Les réglages de l'atelier s'entendent en direct
+    // Studio settings are heard live
     effect(() => {
       const item = this.playable();
       untracked(() => this.player.refresh(item));
@@ -47,7 +47,7 @@ export class AtelierService {
     master: { gain: 1 },
   }));
 
-  /** Les états d'avant (le plus récent en dernier) et ceux qu'on a annulés, pour annuler et rétablir. */
+  /** The previous states (most recent last) and the undone ones, for undo and redo. */
   private readonly past = signal<Draft[]>([]);
   private readonly future = signal<Draft[]>([]);
   readonly canUndo = computed(() => this.past().length > 0);
@@ -55,8 +55,8 @@ export class AtelierService {
   private lastChange: { key: string; at: number } | null = null;
 
   /**
-   * À appeler juste avant chaque modification du mélange. `key` regroupe les modifications d'un même
-   * réglage faites coup sur coup (sans clé, chaque modification compte).
+   * Call right before each change to the mix. `key` groups changes made to the same setting in quick
+   * succession (without a key, every change counts).
    */
   private record(key?: string): void {
     const now = Date.now();
@@ -91,7 +91,7 @@ export class AtelierService {
     else this.takeOver();
   }
 
-  /** Dernière couche retirée, pour pouvoir l'annuler quelques secondes. */
+  /** Last layer removed, so that it can be restored for a few seconds. */
   readonly removed = signal<{ layer: LayerSpec; index: number } | null>(null);
   private removedTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -100,8 +100,8 @@ export class AtelierService {
   }
 
   /**
-   * Dans l'atelier, ce qu'on règle doit s'entendre : si un autre son joue (un son de l'écran Écouter), le
-   * mélange de l'atelier prend sa place dès la première modification.
+   * In the Studio, what is being adjusted must be heard: if another sound is playing (one from the Listen
+   * screen), the Studio mix takes its place on the first change.
    */
   private takeOver(): void {
     if (!this.player.isCurrent('atelier') && this.player.playing() && this.layers().length) this.play();
@@ -125,10 +125,10 @@ export class AtelierService {
       gain: this.layers().length ? 0.6 : 0.9,
     };
     this.record();
-    // Un mélange qui commence prend un nom provisoire, qu'on peut changer
+    // A new mix gets a provisional name, which can be changed
     const name = this.draft().name.trim() ? this.draft().name : this.defaultName();
     this.draft.update((d) => ({ ...d, name, layers: [...d.layers, layer] }));
-    // Ajouter une couche, c'est vouloir l'entendre
+    // Adding a layer means wanting to hear it
     if (!this.player.isPlaying('atelier')) this.play();
   }
 
@@ -173,7 +173,10 @@ export class AtelierService {
     this.draft.set(emptyDraft());
   }
 
-  /** Reprend un son de l'écran Écouter. Un mélange à soi se modifie ; le reste se copie (sous `name`, s'il est donné). */
+  /**
+   * Loads a sound from the Listen screen. The user's own mix is edited; anything else is copied (as `name`,
+   * if given).
+   */
   loadFrom(sound: Sound, mixId: string | null, label: string, name?: string): void {
     this.record();
     this.draft.set({
@@ -185,8 +188,8 @@ export class AtelierService {
   }
 
   /**
-   * Enregistre le mélange, le range dans « Mes mélanges » et vide l'atelier pour le suivant. Si le mélange
-   * jouait, il continue de jouer, sous son nom, comme n'importe quel son de l'écran Écouter.
+   * Saves the mix, puts it in "My mixes" and empties the Studio for the next one. If the mix was playing, it
+   * keeps playing under its name, like any sound of the Listen screen.
    */
   save(): SavedMix {
     const d = this.draft();
@@ -194,7 +197,7 @@ export class AtelierService {
     const wasPlaying = this.player.isPlaying('atelier');
     const mix = this.store.saveMix(name, d.layers, d.mixId);
     this.draft.set(emptyDraft());
-    // Un nouveau mélange commence : l'historique repart de zéro
+    // A new mix begins: the history starts from scratch
     this.past.set([]);
     this.future.set([]);
     this.lastChange = null;

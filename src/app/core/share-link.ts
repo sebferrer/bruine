@@ -3,17 +3,17 @@ import { sanitizeLayers, sanitizeName } from './mix-format';
 import { VARIANTS } from './sounds';
 
 /**
- * Un mélange dans un lien : https://bruine.app/shared#<code>. Le code est dans l'ancre (après #) : le
- * navigateur ne l'envoie jamais au serveur, le mélange reste entre les deux personnes.
+ * A mix in a link: https://bruine.app/shared#<code>. The code is in the fragment (after #): the browser never
+ * sends it to the server, so the mix stays between the two people.
  *
- * Le code : un premier caractère pour le format, puis du base64 sans caractère spécial pour une adresse.
- * - « 1 » : le mélange en tableaux compacts, compressé (deflate). Une ambiance de 3 couches tient en
- *   une centaine de caractères.
- * - « 0 » : les mêmes tableaux sans compression, si le navigateur ne sait pas compresser.
+ * The code: a first character for the format, then base64 without characters that are special in an address.
+ * - "1": the mix as compact arrays, compressed (deflate). An ambience with 3 layers fits in about a hundred
+ *   characters.
+ * - "0": the same arrays without compression, if the browser cannot compress.
  *
- * Une couche : [couleur, variante, gain, passe-bas, passe-haut, pente, largeur, houle, densité, coupée,
- * groupe de houle], les nombres arrondis, les valeurs par défaut en fin de tableau omises. Un filtre :
- * 0 s'il est coupé, sinon [fréquence, pente]. Au décodage, tout repasse par sanitizeLayers.
+ * A layer: [color, variant, gain, low-pass, high-pass, tilt, width, swell, density, muted, swell group], with
+ * rounded numbers, and default values omitted at the end of the array. A filter: 0 if it is off, otherwise
+ * [frequency, slope]. When decoding, everything goes back through sanitizeLayers.
  */
 export const SHARE_BASE = 'https://bruine.app/shared';
 
@@ -92,7 +92,7 @@ async function pipe(bytes: Uint8Array, stream: CompressionStream | Decompression
 
 const canCompress = () => typeof CompressionStream !== 'undefined' && typeof DecompressionStream !== 'undefined';
 
-/** Le code d'un mélange, à mettre après # dans le lien. */
+/** The code of a mix, to put after # in the link. */
 export async function encodeMix(mix: SharedMix): Promise<string> {
   const packed: Packed = [sanitizeName(mix.name), mix.layers.map(packLayer)];
   const json = new TextEncoder().encode(JSON.stringify(packed));
@@ -104,7 +104,7 @@ export async function shareUrl(mix: SharedMix): Promise<string> {
   return `${SHARE_BASE}#${await encodeMix(mix)}`;
 }
 
-/** Le mélange d'un code (ou d'un lien entier) ; null si le code est abîmé ou ne contient rien d'utilisable. */
+/** The mix of a code (or of a whole link); null if the code is damaged or contains nothing usable. */
 export async function decodeMix(input: string): Promise<SharedMix | null> {
   const code = input.includes('#') ? input.slice(input.indexOf('#') + 1) : input;
   if (code.length < 2 || code.length > 8000) return null;

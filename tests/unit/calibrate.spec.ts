@@ -2,8 +2,8 @@ import { test } from '@playwright/test';
 import { CATALOG, kWeightedLoudness, peak, REFERENCE_LOUDNESS, Rng, rms, NOISE_COLORS } from '../../src/dsp';
 
 /**
- * Outil, pas un test : mesure la sonie brute de chaque variante et propose la valeur de `norm`
- * à reporter dans src/dsp/catalog.ts. Lancer avec CALIBRATE=1 npx playwright test calibrate --project=unit
+ * A tool, not a test: measures the raw loudness of each variant and suggests the `norm` value to copy into
+ * src/dsp/catalog.ts. Run with CALIBRATE=1 npx playwright test calibrate --project=unit
  */
 test('calibrage des variantes', () => {
   test.skip(!process.env['CALIBRATE'], 'outil de calibrage');

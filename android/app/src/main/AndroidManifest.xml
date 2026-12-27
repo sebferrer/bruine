@@ -22,8 +22,8 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- Un son partagé (https://bruine.app/shared#...) s'ouvre dans l'appli. Android le vérifie auprès
-                 du site : https://bruine.app/.well-known/assetlinks.json (écrit par scripts/build-web.mjs) -->
+            <!-- A shared sound (https://bruine.app/shared#...) opens in the app. Android checks this with the
+                 site: https://bruine.app/.well-known/assetlinks.json (written by scripts/build-web.mjs) -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -43,7 +43,7 @@
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
 
-        <!-- Lecture en arrière-plan, écran éteint (voir PlaybackService.java) -->
+        <!-- Background playback with the screen off (see PlaybackService.java) -->
         <service
             android:name=".PlaybackService"
             android:exported="false"
@@ -51,15 +51,15 @@
     </application>
 
     <!-- Permissions -->
-    <!-- Pas d'accès à Internet : rien ne sort du téléphone. Le build de debug l'ajoute pour le rechargement
-         à chaud (src/debug/AndroidManifest.xml). -->
+    <!-- No Internet access: nothing leaves the phone. The debug build adds it for hot reload
+         (src/debug/AndroidManifest.xml). -->
 
-    <!-- Lecture écran éteint : service au premier plan de type lecture média (Android 14+), verrou de veille -->
+    <!-- Playback with the screen off: media playback foreground service (Android 14+), wake lock -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
-    <!-- Démo « quelle est la couleur de ton frigo ? » seulement : demandé au moment de s'en servir -->
+    <!-- Only for the "what color is your fridge?" demo: requested when the demo is used -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 </manifest>

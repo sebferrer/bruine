@@ -1,7 +1,7 @@
 import { PlayerService } from '../core/player.service';
 import { I18nService } from '../i18n/i18n.service';
 
-/** La ligne d'état sous le nom de ce qui joue : en lecture, en pause, ou l'heure de fin de la minuterie. */
+/** The status line below the name of what is playing: playing, paused, or the end time of the timer. */
 export function playerState(player: PlayerService, i18n: I18nService): string {
   const item = player.current();
   if (!item) return '';

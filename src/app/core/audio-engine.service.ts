@@ -2,22 +2,22 @@ import { Injectable, signal } from '@angular/core';
 import { EngineCommand, EngineEvent, Scene } from '../../dsp/types';
 
 /**
- * Empreinte du moteur audio, posée par le build du site (scripts/build-web.mjs, option --define).
- * Absente du build de l'appli Android et du serveur de dev, qui servent toujours le fichier du moment.
+ * Fingerprint of the audio engine, set by the site build (scripts/build-web.mjs, --define option). Absent
+ * from the Android app build and from the dev server, which always serve the current file.
  */
 declare const WORKLET_VERSION: string | undefined;
 
 /**
- * Le fichier du moteur garde le même nom d'une version à l'autre, contrairement au reste du site. Sur
- * le site, son adresse porte donc son empreinte : un navigateur ne peut pas garder l'ancien moteur en
- * cache avec la nouvelle interface, quel que soit le réglage du serveur.
+ * The engine file keeps the same name from one version to the next, unlike the rest of the site. On the site,
+ * its address therefore carries its fingerprint: a browser cannot keep the old engine in its cache with the
+ * new interface, whatever the server settings.
  */
 const WORKLET_URL =
   typeof WORKLET_VERSION === 'string' ? `worklet/bruine-processor.js?v=${WORKLET_VERSION}` : 'worklet/bruine-processor.js';
 
 /**
- * La chaîne Web Audio : un AudioWorkletNode qui fait tourner le moteur, puis un AnalyserNode pour
- * les spectres. Un seul contexte pour toute l'appli (mixeur, atelier et leçons).
+ * The Web Audio chain: an AudioWorkletNode that runs the engine, then an AnalyserNode for the spectra. A
+ * single context for the whole app (mixer, Studio and lessons).
  */
 @Injectable({ providedIn: 'root' })
 export class AudioEngineService {
@@ -36,7 +36,7 @@ export class AudioEngineService {
     return this.ctx;
   }
 
-  /** Crée le contexte au premier geste de l'utilisateur (règle des navigateurs). */
+  /** Creates the context on the first user gesture (a browser rule). */
   ensure(): Promise<void> {
     if (this.ready) return this.ready;
     this.ready = this.init().catch((err) => {
@@ -48,7 +48,7 @@ export class AudioEngineService {
   }
 
   private async init(): Promise<void> {
-    // De gros tampons : la latence ne compte pas ici, la robustesse du flux si.
+    // Large buffers: latency does not matter here, a robust stream does.
     const ctx = new AudioContext({ latencyHint: 'playback' });
     this.ctx = ctx;
     this.sampleRate.set(ctx.sampleRate);
@@ -74,7 +74,7 @@ export class AudioEngineService {
     ctx.onstatechange = () => this.running.set(ctx.state === 'running');
     this.running.set(ctx.state === 'running');
     if (this.lastScene) this.post({ type: 'scene', scene: this.lastScene });
-    // Accès pour les tests Playwright seulement (navigator.webdriver n'est vrai que sous automatisation)
+    // Access for the Playwright tests only (navigator.webdriver is only true under automation)
     if (navigator.webdriver) (window as unknown as { bruineAudio: AudioEngineService }).bruineAudio = this;
   }
 
@@ -99,7 +99,7 @@ export class AudioEngineService {
     this.post({ type: 'pause', fadeMs });
   }
 
-  /** Après le fondu de pause : on suspend le contexte pour ne plus rien calculer (batterie). */
+  /** After the pause fade: suspend the context so that nothing is computed anymore (battery). */
   async suspend(): Promise<void> {
     if (this.ctx && this.ctx.state === 'running') await this.ctx.suspend();
     this.running.set(this.ctx?.state === 'running');

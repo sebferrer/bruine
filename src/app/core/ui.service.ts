@@ -1,20 +1,20 @@
 import { DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { ListenTab } from './store.service';
 
-/** État d'interface partagé entre les écrans (feuilles ouvertes, horloge pour les décomptes). */
+/** Interface state shared between the screens (open sheets, clock for the countdowns). */
 @Injectable({ providedIn: 'root' })
 export class UiService {
-  /** Son dont la feuille de réglages est ouverte. */
+  /** Sound whose settings sheet is open. */
   readonly soundSheet = signal<string | null>(null);
   readonly timerSheet = signal(false);
-  /** Écran de nuit (plein écran) ouvert. */
+  /** Night screen (full screen) open. */
   readonly night = signal(false);
-  /** Onglet choisi dans Écouter pendant cette session (null : celui par défaut). */
+  /** Tab chosen in Listen during this session (null: the default one). */
   readonly listenTab = signal<ListenTab | null>(null);
-  /** Message bref affiché en bas de l'écran (« Lien copié »). */
+  /** Short message shown at the bottom of the screen ("Link copied"). */
   readonly toast = signal<string | null>(null);
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
-  /** Horloge à la minute près, pour les décomptes affichés. */
+  /** Clock with minute precision, for the countdowns shown. */
   readonly now = signal(Date.now());
 
   constructor() {

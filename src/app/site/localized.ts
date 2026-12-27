@@ -1,7 +1,6 @@
 /**
- * Un contenu du site écrit en anglais et en français (notes de version, pages légales). Les autres
- * langues de l'interface lisent l'anglais : traduire ces textes en sept langues à chaque version
- * coûterait trop cher.
+ * Site content written in English and French (release notes, legal pages). The other interface languages read
+ * the English one: translating these texts into seven languages for every version would cost too much.
  */
 export interface Localized<T> {
   en: T;
@@ -10,7 +9,7 @@ export interface Localized<T> {
 
 export type ContentLang = keyof Localized<unknown>;
 
-/** La langue dans laquelle afficher un contenu, pour une langue de l'interface. */
+/** The language in which to show some content, for a given interface language. */
 export function contentLang(lang: string): ContentLang {
   return lang === 'fr' ? 'fr' : 'en';
 }

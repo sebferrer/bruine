@@ -13,7 +13,7 @@ import { BackService } from '../core/back.service';
 import { I18nService } from '../i18n/i18n.service';
 import { Icon } from './icon';
 
-/** Feuille qui monte du bas de l'écran (élément <dialog> natif : focus et touche retour gérés). */
+/** Sheet that slides up from the bottom of the screen (native <dialog> element: focus and back key handled). */
 @Component({
   selector: 'b-sheet',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -54,7 +54,7 @@ import { Icon } from './icon';
     dialog::backdrop {
       background: var(--scrim);
     }
-    /* Marge du bas généreuse : la dernière action reste au-dessus d'une barre de navigation à boutons */
+    /* Generous bottom margin: the last action stays above a navigation bar with buttons */
     .panel {
       padding: 8px 20px calc(max(env(safe-area-inset-bottom), 48px) + 16px);
     }
@@ -109,7 +109,7 @@ export class Sheet {
       const el = this.dialog().nativeElement;
       if (this.open() && !el.open) {
         el.showModal();
-        // Le bouton retour d'Android ferme la feuille
+        // The Android back button closes the sheet
         release = back.open(() => this.open.set(false));
       } else if (!this.open() && el.open) {
         el.close();
@@ -123,7 +123,7 @@ export class Sheet {
   }
 
   protected onBackdrop(e: MouseEvent): void {
-    // Un clic sur le fond (hors du panneau) ferme la feuille
+    // A click on the backdrop (outside the panel) closes the sheet
     if (e.target === this.dialog().nativeElement) this.open.set(false);
   }
 }

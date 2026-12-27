@@ -1,6 +1,6 @@
-/* Images de la fiche Google Play, à leur vraie taille en pixels.
-   Même construction que celles de Life Notes (légende, téléphone coupé par le bas), aux couleurs de Bruine :
-   le bleu nuit de l'icône, qui tourne au prune vers le bas, avec le grain des cercles de l'appli. */
+/* Google Play listing images, at their real size in pixels.
+   Built the same way as the Life Notes ones (caption, phone cut off at the bottom), in Bruine's colors: the
+   icon's night blue, turning to plum towards the bottom, with the grain of the app's circles. */
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -13,7 +13,7 @@ html, body { background: transparent; overflow: hidden; }
     color: #fbf7f2;
 }
 
-/* Le grain : un bruit léger par-dessus le dégradé (dessiné dans la page, voir prepare) */
+/* The grain: a light noise over the gradient (drawn in the page, see prepare) */
 .grain {
     position: absolute;
     inset: 0;
@@ -48,8 +48,8 @@ html, body { background: transparent; overflow: hidden; }
     text-wrap: balance;
 }
 
-/* ---------- Standard : la légende, puis le téléphone, coupé par le bas ---------- */
-/* Le téléphone à la même place sur chaque image : la légende rapetisse pour tenir dans sa zone (.fit) */
+/* ---------- Standard: the caption, then the phone, cut off at the bottom ---------- */
+/* The phone sits in the same place on every image: the caption shrinks to fit its area (.fit) */
 .template-text.fit {
     flex-shrink: 0;
     display: flex;
@@ -77,10 +77,10 @@ html, body { background: transparent; overflow: hidden; }
     --phone-bezel: 16px;
 }
 
-/* ---------- Téléphone ---------- */
+/* ---------- Phone ---------- */
 .phone {
     --screen-w: calc(var(--phone-w) - 2 * var(--phone-bezel));
-    /* Barre d'état d'Android : 24 dp sur un écran de 360 dp */
+    /* Android status bar: 24 dp on a 360 dp screen */
     --status-h: calc(var(--screen-w) * 24 / 360);
     position: relative;
     flex-shrink: 0;
@@ -93,7 +93,7 @@ html, body { background: transparent; overflow: hidden; }
     padding: var(--phone-bezel);
     border-radius: var(--phone-radius);
     background: #0c0d12;
-    /* Un liseré clair, comme le métal du bord : le téléphone se détache du fond sombre */
+    /* A light edge, like the metal of the frame: the phone stands out from the dark background */
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07), 0 0 0 3px #3a3e4b, 0 0 0 4px rgba(255, 255, 255, .18);
     overflow: hidden;
 }
@@ -128,7 +128,7 @@ html, body { background: transparent; overflow: hidden; }
     transform: translateZ(0);
 }
 
-/* Reflet de la vitre */
+/* Reflection on the glass */
 .phone-screen::after {
     content: '';
     position: absolute;
@@ -148,7 +148,7 @@ html, body { background: transparent; overflow: hidden; }
     padding: 0 calc(var(--status-h) * .75);
     background: var(--status-bg, #ffffff);
     color: var(--status-fg, #1b1b1b);
-    /* Une police système, comme la vraie barre d'Android (Atkinson barre ses zéros) */
+    /* A system font, like the real Android bar (Atkinson has slashed zeros) */
     font-family: Roboto, 'Segoe UI', system-ui, sans-serif;
     font-size: calc(var(--status-h) * .46);
     font-weight: 600;
@@ -165,7 +165,7 @@ html, body { background: transparent; overflow: hidden; }
     fill: currentColor;
 }
 
-/* Caméra dans la barre d'état */
+/* Camera in the status bar */
 .phone-camera {
     position: absolute;
     left: 50%;
@@ -195,9 +195,9 @@ html, body { background: transparent; overflow: hidden; }
     background: var(--indicator, rgba(0, 0, 0, .35));
 }
 
-/* ---------- Bannière (feature graphic) : 1024 x 500 ---------- */
-/* Le logo et le nom en haut, le sous-titre à gauche, une phrase à droite, le téléphone au milieu
-   (Google Play peut y poser le bouton de lecture d'une vidéo) */
+/* ---------- Banner (feature graphic): 1024 x 500 ---------- */
+/* The logo and the name at the top, the subtitle on the left, a sentence on the right, the phone in the
+   middle (Google Play may place a video play button over it) */
 .template-feature .template-safe-zone {
     inset: 34px 40px;
 }
@@ -215,7 +215,7 @@ html, body { background: transparent; overflow: hidden; }
     flex-shrink: 0;
     width: 84px;
     height: 84px;
-    /* Un liseré clair : le carré bleu nuit de l'icône se détache du fond */
+    /* A light edge: the icon's night blue square stands out from the background */
     border-radius: 22.5%;
     box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .16), 0 8px 18px rgba(4, 6, 14, .45);
 }
@@ -266,11 +266,11 @@ html, body { background: transparent; overflow: hidden; }
     font-weight: 600;
     line-height: 1.15;
     text-wrap: balance;
-    /* Sur deux lignes plutôt qu'une longue qui frôlerait le téléphone */
+    /* On two lines rather than a long one that would nearly touch the phone */
     max-width: 250px;
 }
 
-/* Les trois cercles de l'icône, en petit, sous la phrase de droite */
+/* The three circles of the icon, small, below the sentence on the right */
 .template-feature .dots {
     display: flex;
     gap: 12px;

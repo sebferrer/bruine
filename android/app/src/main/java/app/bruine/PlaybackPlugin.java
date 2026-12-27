@@ -14,8 +14,8 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 /**
- * Pont entre l'appli web et le service de lecture (PlaybackService).
- * Côté JS : src/app/core/native-playback.ts.
+ * Bridge between the web app and the playback service (PlaybackService).
+ * JS side: src/app/core/native-playback.ts.
  */
 @CapacitorPlugin(name = "Playback")
 public class PlaybackPlugin extends Plugin {
@@ -32,7 +32,7 @@ public class PlaybackPlugin extends Plugin {
         if (instance == this) instance = null;
     }
 
-    /** Appelé par le service : un bouton de la notification, du casque ou de l'écran verrouillé. */
+    /** Called by the service: a button on the notification, the headset or the lock screen. */
     static void emitAction(String action) {
         PlaybackPlugin plugin = instance;
         if (plugin == null) return;
@@ -47,7 +47,7 @@ public class PlaybackPlugin extends Plugin {
             ContextCompat.startForegroundService(getContext(), intentFrom(call, PlaybackService.ACTION_START));
             call.resolve();
         } catch (Exception e) {
-            // Android 12+ refuse de démarrer un service au premier plan depuis l'arrière-plan
+            // Android 12+ refuses to start a foreground service from the background
             call.reject("Impossible de démarrer la lecture en arrière-plan", e);
         }
     }
@@ -84,8 +84,8 @@ public class PlaybackPlugin extends Plugin {
     }
 
     /**
-     * Ouvre la liste des applis soumises à l'optimisation de batterie. On n'utilise pas la demande directe
-     * (REQUEST_IGNORE_BATTERY_OPTIMIZATIONS), encadrée par le Play Store.
+     * Opens the list of apps subject to battery optimization. The direct request
+     * (REQUEST_IGNORE_BATTERY_OPTIMIZATIONS) is not used, because the Play Store restricts it.
      */
     @PluginMethod
     public void openBatterySettings(PluginCall call) {
@@ -110,7 +110,7 @@ public class PlaybackPlugin extends Plugin {
         intent.putExtra(PlaybackService.EXTRA_PLAYING, Boolean.TRUE.equals(call.getBoolean("playing", true)));
         Double endsAt = call.getDouble("endsAt");
         intent.putExtra(PlaybackService.EXTRA_ENDS_AT, endsAt == null ? 0L : endsAt.longValue());
-        // Libellés de la notification, dans la langue choisie dans l'appli
+        // Notification labels, in the language chosen in the app
         JSObject labels = call.getObject("labels");
         if (labels != null) {
             intent.putExtra(PlaybackService.EXTRA_LABEL_PLAY, labels.getString("play"));

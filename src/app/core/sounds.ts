@@ -1,21 +1,24 @@
 import { FilterMode, LayerSpec, NOISE_COLORS, NoiseColor } from '../../dsp/types';
 
 /**
- * Le catalogue des sons. Les textes (noms, images, explications) sont dans les traductions
- * (src/app/i18n) : ici, seulement ce qui ne dépend pas de la langue.
+ * The catalog of sounds. The texts (names, images, explanations) are in the translations (src/app/i18n): only
+ * what does not depend on the language is here.
  */
 export interface ColorInfo {
   id: NoiseColor;
-  /** Teinte du cercle. */
+  /** Color of the circle. */
   hue: string;
-  /** Exposant de la texture 2D (amplitude ∝ f^exposant) : le grain du cercle suit la couleur du bruit. */
+  /**
+   * Exponent of the 2D texture (amplitude ∝ f^exponent): the grain of the circle follows the color of the
+   * noise.
+   */
   grain: number;
 }
 
 export const COLORS: Record<NoiseColor, ColorInfo> = {
   white: { id: 'white', hue: '#f1eee8', grain: 0 },
   pink: { id: 'pink', hue: '#f2a2b3', grain: -0.95 },
-  // Terre cuite plutôt que marron : un brun chaud et clair, qui évoque l'argile (et le « bruit rouge »)
+  // Terracotta rather than plain brown: a warm, light brown that suggests clay (and "red noise")
   brown: { id: 'brown', hue: '#c7704d', grain: -1.7 },
   black: { id: 'black', hue: '#2f3138', grain: -2.3 },
   green: { id: 'green', hue: '#86b07e', grain: -0.7 },
@@ -26,14 +29,14 @@ export const COLORS: Record<NoiseColor, ColorInfo> = {
 };
 
 /**
- * Couleur de tracé (spectres) pour une couleur de bruit. Le blanc prend la couleur du texte : sa teinte
- * crème disparaîtrait sur le fond clair. Le noir, lui, disparaîtrait sur le fond sombre.
+ * Line color (spectra) for a noise color. White takes the text color: its cream tint would disappear on the
+ * light background. Black, on the other hand, would disappear on the dark background.
  */
 export function traceColor(color: NoiseColor): string {
   return color === 'white' || color === 'black' ? 'ink' : COLORS[color].hue;
 }
 
-/** Variantes de chaque couleur, dans l'ordre d'affichage (identifiants de src/dsp/catalog.ts). */
+/** Variants of each color, in display order (ids from src/dsp/catalog.ts). */
 export const VARIANTS: Record<NoiseColor, string[]> = {
   white: ['uniform', 'gauss'],
   pink: ['kellet', 'kellet-eco', 'voss', 'fft'],
@@ -54,9 +57,9 @@ export interface Sound {
   id: string;
   kind: 'color' | 'ambiance' | 'mine';
   layers: LayerSpec[];
-  /** Pour une couleur : laquelle. */
+  /** For a color: which one. */
   color?: NoiseColor;
-  /** Pour un mélange à soi : le nom donné. */
+  /** For the user's own mix: the name given to it. */
   name?: string;
 }
 
@@ -65,12 +68,12 @@ function noise(id: string, color: NoiseColor, gain: number, extra: Partial<Layer
   return { id, source: source ?? { kind: 'noise', color, variant: defaultVariant(color) }, gain, ...rest };
 }
 
-/** Une couche de gouttes de pluie (variante du velours), `density` gouttes par seconde. */
+/** A layer of raindrops (variant of velvet), `density` drops per second. */
 function drops(id: string, density: number, gain: number, extra: Partial<LayerSpec> = {}): LayerSpec {
   return noise(id, 'velvet', gain, { source: { kind: 'noise', color: 'velvet', variant: 'drops', velvetDensity: density }, ...extra });
 }
 
-/** Une couche de crépitements de feu (variante du velours), `density` crépitements par seconde. */
+/** A layer of fire crackles (variant of velvet), `density` crackles per second. */
 function crackles(id: string, density: number, gain: number, extra: Partial<LayerSpec> = {}): LayerSpec {
   return noise(id, 'velvet', gain, { source: { kind: 'noise', color: 'velvet', variant: 'crackle', velvetDensity: density }, ...extra });
 }
@@ -85,20 +88,20 @@ export const COLOR_SOUNDS: Sound[] = NOISE_COLORS.map((c) => ({
   layers: [noise(`couleur-${c}`, c, 1)],
 }));
 
-/** Coupures du « duvet », trouvées en comparant le spectre du moteur à celui de la vidéo. */
+/** Cutoffs of "duvet", found by comparing the engine's spectrum with that of the video. */
 const DUVET_HP = 215;
 const DUVET_LP = 5200;
 const DUVET_TILT = -0.5;
 
 /**
- * Ambiances prêtes à l'emploi : des mélanges de couches, comme on en ferait dans l'atelier.
- * Toutes réglées autour de la même sonie (environ -27 LUFS, mesurée) : passer de l'une à l'autre ne
- * fait pas sauter le volume. Un test le vérifie.
+ * Ready-made ambiences: mixes of layers, like the ones made in the Studio.
+ * All set around the same loudness (about -27 LUFS, measured): going from one to another does not make the
+ * volume jump. A test checks this.
  */
 export const AMBIANCES: Sound[] = [
   {
-    // Reproduit le « bruit blanc » d'une vidéo de 10 heures : en fait un bruit brun dont on a coupé l'extrême
-    // grave et adouci les aigus, à 12 dB par octave des deux côtés. Spectre mesuré : écart moyen de 0,8 dB.
+    // Reproduces the "white noise" of a 10-hour video: in fact a brown noise with the extreme lows cut and
+    // the highs softened, at 12 dB per octave on both sides. Measured spectrum: 0.8 dB off on average.
     id: 'duvet',
     kind: 'ambiance',
     layers: [
@@ -110,44 +113,43 @@ export const AMBIANCES: Sound[] = [
     kind: 'ambiance',
     layers: [
       noise('bruine-rose', 'pink', 0.54, { highpass: hp(450), lowpass: lp(9000) }),
-      // Le crépitement des fines gouttes sur le toit (avant : un bruit blanc figé, sans grain)
+      // The patter of fine drops on the roof (before: a frozen white noise, without grain)
       drops('bruine-gouttes', 6000, 0.22, { highpass: hp(1800, 'svf12'), swell: 0.25 }),
       noise('bruine-brun', 'brown', 0.25, { lowpass: lp(320) }),
     ],
   },
   {
-    // Réglée sur deux enregistrements de pluie sur une vitre : même spectre (à quelques dB près par
-    // octave), à peu près autant de gouttes qui ressortent du rideau (11 par seconde contre 12 à 14),
-    // un peu plus douces que dans la réalité (11 dB au plus au-dessus du rideau, contre 15)
+    // Tuned on two recordings of rain on a window: same spectrum (within a few dB per octave), about as many
+    // drops standing out from the curtain of rain (11 per second against 12 to 14), slightly softer than in
+    // reality (at most 11 dB above the curtain, against 15)
     id: 'pluie',
     kind: 'ambiance',
     layers: [
-      // Le rideau de pluie : un souffle doux, qui varie à peine
+      // The curtain of rain: a soft hush that barely varies
       noise('pluie-rideau', 'pink', 0.54, { highpass: hp(100, 'svf12'), lowpass: lp(3000, 'svf12'), swell: 0.15 }),
-      // Des centaines de petites gouttes sur la vitre, qu'on ne distingue pas une à une
+      // Hundreds of small drops on the window, too many to tell apart
       drops('pluie-gouttes', 1500, 0.63, { lowpass: lp(5000, 'svf12') }),
-      // Et de temps en temps, une goutte plus grosse
+      // And from time to time, a bigger drop
       drops('pluie-grosses', 25, 0.63),
     ],
   },
   {
-    // La pluie sur la toile d'une tente, réglée sur un enregistrement : le son se tient entre 500 Hz et
-    // 2 kHz, presque sans aigus, et beaucoup plus de gouttes ressortent une à une que sur une vitre
-    // (25 par seconde, contre 7 pour « pluie » et près de 50 dans l'enregistrement)
+    // Rain on the canvas of a tent, tuned on a recording: the sound sits between 500 Hz and 2 kHz, with
+    // almost no highs, and many more drops stand out one by one than on a window (25 per second, against 7
+    // for "rain" and nearly 50 in the recording)
     id: 'bivouac',
     kind: 'ambiance',
     layers: [
-      // Les gouttes qui claquent sur la toile, juste au-dessus de la tête
+      // The drops that snap on the canvas, right overhead
       drops('bivouac-toile', 250, 1, { tilt: -3 }),
-      // Le crépitement serré de toutes les autres
+      // The dense patter of all the others
       drops('bivouac-averse', 1500, 1, { lowpass: lp(2500, 'svf12'), tilt: -3 }),
-      // La pluie dehors, étouffée par la toile
+      // The rain outside, muffled by the canvas
       noise('bivouac-dehors', 'pink', 0.5, { highpass: hp(280, 'svf12'), lowpass: lp(900, 'svf12'), swell: 0.2 }),
     ],
   },
   {
-    // Un feu de cheminée : le grondement sourd des flammes, leur souffle, des crépitements secs, et des
-    // braises qui grésillent
+    // A fireplace: the dull rumble of the flames, their breath, dry crackles, and sizzling embers
     id: 'cheminee',
     kind: 'ambiance',
     layers: [
@@ -158,7 +160,7 @@ export const AMBIANCES: Sound[] = [
     ],
   },
   {
-    // Un feu de camp : le même feu, dehors, avec un peu de vent qui attise les flammes (même houle)
+    // A campfire: the same fire, outdoors, with a little wind fanning the flames (same swell)
     id: 'feu',
     kind: 'ambiance',
     layers: [
@@ -170,8 +172,8 @@ export const AMBIANCES: Sound[] = [
     ],
   },
   {
-    // Un chat qui ronronne tout près, dans le calme d'une chambre. Le ronronnement est resserré vers le
-    // centre : le chat est à un endroit précis, pas tout autour de la tête
+    // A cat purring very close, in the quiet of a bedroom. The purr is narrowed towards the center: the cat
+    // is in one precise place, not all around the head
     id: 'ronron',
     kind: 'ambiance',
     layers: [
@@ -212,7 +214,7 @@ export const AMBIANCES: Sound[] = [
     ],
   },
   {
-    // L'eau calme d'un lac : une masse d'eau qui ondule, un clapotis, et de temps en temps une goutte
+    // The calm water of a lake: a mass of water that undulates, a lapping, and a drop from time to time
     id: 'lac',
     kind: 'ambiance',
     layers: [
@@ -222,8 +224,8 @@ export const AMBIANCES: Sound[] = [
     ],
   },
   {
-    // Le vent sur les dunes : un souffle profond, en rafales ; le grave, l'air et le sable fin montent
-    // et retombent ensemble (même houle)
+    // Wind over the dunes: a deep breath, in gusts; the lows, the air and the fine sand rise and fall
+    // together (same swell)
     id: 'desert',
     kind: 'ambiance',
     layers: [
@@ -233,7 +235,7 @@ export const AMBIANCES: Sound[] = [
     ],
   },
   {
-    // Le vent dans les hautes herbes : une brise douce et le bruissement des tiges
+    // Wind in tall grass: a gentle breeze and the rustling of the stems
     id: 'prairie',
     kind: 'ambiance',
     layers: [
@@ -246,7 +248,7 @@ export const AMBIANCES: Sound[] = [
     kind: 'ambiance',
     layers: [
       noise('torrent-blanc', 'white', 0.19, { highpass: hp(400), lowpass: lp(7000) }),
-      // Les bulles et les éclaboussures : un grain que le bruit blanc seul n'a pas
+      // Bubbles and splashes: a grain that white noise alone does not have
       drops('torrent-bulles', 5000, 0.22, { highpass: hp(500, 'svf12') }),
       noise('torrent-rose', 'pink', 0.37),
       noise('torrent-brun', 'brown', 0.19, { lowpass: lp(500) }),
@@ -266,16 +268,16 @@ export const AMBIANCES: Sound[] = [
 export interface DiscPart {
   color: NoiseColor;
   weight: number;
-  /** Correction du grain de la texture selon les filtres de la couche (négatif : plus flou). */
+  /** Correction of the texture grain according to the layer's filters (negative: blurrier). */
   grain: number;
-  /** Houle de la couche, dessinée en bandes lentes. */
+  /** Swell of the layer, drawn as slow bands. */
   swell: number;
 }
 
 /**
- * Ce qu'il faut pour dessiner le cercle d'un son : ses couleurs, leur poids, et un grain qui tient compte
- * des filtres (un passe-bas grossit le grain, un passe-haut l'affine), pour que deux ambiances aux mêmes
- * couleurs ne se ressemblent pas.
+ * What it takes to draw the circle of a sound: its colors, their weight, and a grain that accounts for the
+ * filters (a low-pass coarsens the grain, a high-pass refines it), so that two ambiences with the same colors
+ * do not look alike.
  */
 export function layerColors(layers: LayerSpec[]): DiscPart[] {
   return layers

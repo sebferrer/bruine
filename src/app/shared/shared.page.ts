@@ -11,8 +11,8 @@ import { Icon } from '../ui/icon';
 import { NoiseDisc } from '../ui/noise-disc';
 
 /**
- * L'onglet d'un son reçu par un lien : une sorte d'atelier en lecture seule, le temps d'écouter.
- * On l'enregistre dans ses mélanges, on le reprend dans l'atelier, ou on le laisse.
+ * The tab of a sound received through a link: a kind of read-only Studio, for as long as it takes to listen.
+ * It can be saved to the user's mixes, edited in the Studio, or left alone.
  */
 @Component({
   selector: 'b-shared',
@@ -172,7 +172,7 @@ export class SharedPage implements OnInit {
   protected readonly playing = computed(() => this.player.isPlaying('shared'));
 
   async ngOnInit(): Promise<void> {
-    // Sur le site, le son est dans l'adresse : https://bruine.app/shared#<code>
+    // On the site, the sound is in the address: https://bruine.app/shared#<code>
     const code = location.hash.slice(1);
     if (code) await this.shared.receive(code);
   }
@@ -189,7 +189,7 @@ export class SharedPage implements OnInit {
     return source.kind === 'noise' ? this.i18n.t(`variants.${source.color}.${source.variant}.name`) : '';
   }
 
-  /** Reprendre le son dans l'atelier : l'onglet du partage n'a plus lieu d'être. */
+  /** Editing the sound in the Studio: the sharing tab is no longer needed. */
   protected edit(): void {
     const mix = this.shared.mix();
     if (!mix) return;

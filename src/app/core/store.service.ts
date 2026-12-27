@@ -9,7 +9,7 @@ export interface SavedMix {
   updatedAt: number;
 }
 
-/** Réglages rapides d'un son de l'écran Écouter (appliqués par-dessus le son, sans le modifier). */
+/** Quick settings of a sound on the Listen screen (applied on top of the sound, without changing it). */
 export interface SoundTweak {
   volume: number;
   lowpass: FilterSpec;
@@ -17,7 +17,7 @@ export interface SoundTweak {
 }
 
 export interface Draft {
-  /** Mélange enregistré qu'on est en train de modifier, s'il y en a un. */
+  /** Saved mix being edited, if there is one. */
   mixId: string | null;
   name: string;
   layers: LayerSpec[];
@@ -29,7 +29,7 @@ export type Lang = 'en' | 'fr' | 'de' | 'es' | 'it' | 'pt' | 'ja';
 export const LANG_IDS: readonly Lang[] = ['en', 'fr', 'de', 'es', 'it', 'pt', 'ja'];
 export type ListenTab = 'favorites' | 'colors' | 'ambiances' | 'mine';
 
-/** Ordre par défaut : les favoris avant les couleurs, l'appli s'ouvrant sur le premier onglet non vide. */
+/** Default order: favorites before colors, as the app opens on the first tab that is not empty. */
 export const DEFAULT_TABS: ListenTab[] = ['favorites', 'colors', 'ambiances', 'mine'];
 
 interface Persisted {
@@ -59,27 +59,28 @@ export function emptyDraft(): Draft {
   return { mixId: null, name: '', layers: [] };
 }
 
-/**
- * Tout ce que l'appli retient, dans le stockage local du téléphone. Rien ne sort de l'appareil.
- */
+/** Everything the app remembers, in the phone's local storage. Nothing leaves the device. */
 @Injectable({ providedIn: 'root' })
 export class StoreService {
   readonly mixes = signal<SavedMix[]>([]);
   readonly tweaks = signal<Record<string, SoundTweak>>({});
   readonly draft = signal<Draft>(emptyDraft());
   readonly lastSoundId = signal<string | null>(null);
-  /** Dernière durée de minuterie choisie, en minutes. */
+  /** Last timer length chosen, in minutes. */
   readonly lastTimer = signal<number | null>(30);
   readonly theme = signal<Theme>('light');
-  /** L'anglais par défaut ; les autres langues se choisissent dans les réglages (et en bas de l'accueil du site). */
+  /**
+   * English by default; the other languages are chosen in the settings (and at the bottom of the site's home
+   * page).
+   */
   readonly lang = signal<Lang>('en');
-  /** Sons en favori (identifiants de couleurs, d'ambiances ou de mélanges). */
+  /** Favorite sounds (ids of colors, ambiences or mixes). */
   readonly favorites = signal<string[]>([]);
-  /** Ordre des onglets d'Écouter. */
+  /** Order of the Listen tabs. */
   readonly tabs = signal<ListenTab[]>(DEFAULT_TABS);
-  /** Volume général de l'appli, par-dessus le volume de chaque son. Ne compte que si son curseur est affiché. */
+  /** Main volume of the app, on top of the volume of each sound. Only counts if its slider is shown. */
   readonly volume = signal(1);
-  /** Curseur de volume sous la barre de lecture : masqué par défaut, les boutons du téléphone suffisent. */
+  /** Volume slider below the playback bar: hidden by default, the phone's buttons are enough. */
   readonly showVolume = signal(false);
 
   private timer: ReturnType<typeof setTimeout> | null = null;
@@ -87,7 +88,7 @@ export class StoreService {
 
   constructor() {
     this.load();
-    // L'appli passe en arrière-plan (ou Android la ferme) : on écrit tout de suite ce qui attendait
+    // The app goes to the background (or Android closes it): write right away what was pending
     const flush = () => {
       if (this.pending) this.save(this.pending);
     };
@@ -130,14 +131,14 @@ export class StoreService {
       if (data.lang && LANG_IDS.includes(data.lang)) this.lang.set(data.lang);
       if (Array.isArray(data.favorites)) this.favorites.set(data.favorites.filter((x) => typeof x === 'string'));
       if (Array.isArray(data.tabs)) {
-        // On garde l'ordre enregistré, en complétant avec les onglets qui n'existaient pas encore
+        // Keep the saved order, completed with the tabs that did not exist yet
         const known = data.tabs.filter((t): t is ListenTab => DEFAULT_TABS.includes(t as ListenTab));
         this.tabs.set([...new Set([...known, ...DEFAULT_TABS])]);
       }
       if (typeof data.volume === 'number') this.volume.set(Math.min(1, Math.max(0, data.volume)));
       if (typeof data.showVolume === 'boolean') this.showVolume.set(data.showVolume);
     } catch {
-      // Stockage illisible : on repart de zéro plutôt que de planter
+      // Unreadable storage: start from scratch rather than crash
     }
   }
 
@@ -146,7 +147,7 @@ export class StoreService {
     try {
       localStorage.setItem(KEY, JSON.stringify(data));
     } catch {
-      // Stockage plein ou interdit (navigation privée) : tant pis pour cette fois
+      // Storage full or forbidden (private browsing): too bad for this time
     }
   }
 

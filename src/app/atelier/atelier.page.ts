@@ -48,7 +48,7 @@ export class AtelierPage {
   protected readonly exportOpen = signal(false);
   protected readonly exportScene = computed(() => ({ layers: this.atelier.playable().layers, master: { gain: 1 } }));
   protected readonly confirmReset = signal(false);
-  /** Couche dont on choisit la couleur et la façon. */
+  /** Layer whose color and method are being chosen. */
   protected readonly picking = signal<string | null>(null);
   protected readonly pickedLayer = computed(() => this.atelier.layers().find((l) => l.id === this.picking()));
 
@@ -97,7 +97,7 @@ export class AtelierPage {
     void this.shared.share(this.atelier.draft().name.trim(), this.atelier.layers());
   }
 
-  /** Ctrl+Z annule, Ctrl+Maj+Z ou Ctrl+Y rétablit. Dans le champ du nom, le texte garde son propre historique. */
+  /** Ctrl+Z undoes, Ctrl+Shift+Z or Ctrl+Y redoes. In the name field, the text keeps its own history. */
   protected shortcut(e: KeyboardEvent): void {
     if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
     if ((e.target as HTMLElement | null)?.closest('input[type=text], textarea')) return;
@@ -108,7 +108,7 @@ export class AtelierPage {
     e.preventDefault();
   }
 
-  /** Enregistrer renvoie sur « Mes mélanges » ; l'atelier est vide, prêt pour le mélange suivant. */
+  /** Saving leads to "My mixes"; the Studio is empty, ready for the next mix. */
   protected save(): void {
     this.atelier.save();
     this.ui.listenTab.set('mine');

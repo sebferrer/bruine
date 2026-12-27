@@ -1,6 +1,6 @@
 /**
- * AudioWorkletProcessor minimal : il ne fait qu'appeler le moteur (src/dsp).
- * Compilé à part par scripts/build-worklet.mjs vers public/worklet/bruine-processor.js.
+ * Minimal AudioWorkletProcessor: it only calls the engine (src/dsp).
+ * Compiled separately by scripts/build-worklet.mjs into public/worklet/bruine-processor.js.
  */
 import { Engine } from '../dsp/engine';
 import type { EngineCommand } from '../dsp/types';

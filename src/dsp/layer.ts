@@ -15,18 +15,18 @@ import { hashString, mixSeed, Rng } from './rng';
 import { FilterChain, FilterMode, LayerSpec, SourceSpec } from './types';
 
 /**
- * Les réglages avancent par pas de CHUNK échantillons, toujours alignés sur le compteur absolu
- * d'échantillons : le résultat ne dépend pas de la taille des blocs demandés par le navigateur.
+ * The settings advance in steps of CHUNK samples, always aligned with the absolute sample counter: the result
+ * does not depend on the block size requested by the browser.
  */
 export const CHUNK = 32;
 
 const DELAY_SIZE = 1024;
 
-/** Densité du velours par défaut (impulsions par seconde) et densité de référence de son calibrage. */
+/** Default density of velvet (impulses per second) and reference density of its calibration. */
 export const VELVET_DENSITY = 2000;
 const DELAY_MASK = DELAY_SIZE - 1;
 
-/** Constante de lissage par pas, pour un temps de réponse `ms`. */
+/** Smoothing constant per step, for a response time of `ms`. */
 export function smoothingCoef(ms: number, sampleRate: number): number {
   return 1 - Math.exp(-CHUNK / ((ms / 1000) * sampleRate));
 }
@@ -38,12 +38,12 @@ interface MonoFilter {
   isFinite(): boolean;
 }
 
-/** Durée du fondu enchaîné quand on change la pente d'un filtre. */
+/** Length of the crossfade when the slope of a filter changes. */
 const SLOPE_FADE_MS = 50;
 
 /**
- * Un filtre stéréo (passe-bas ou passe-haut) à pente au choix : 24, 12 ou 6 dB/octave.
- * Changer de pente se fait en fondu enchaîné entre l'ancien et le nouveau filtre : pas de clic.
+ * A stereo filter (low-pass or high-pass) with a choice of slope: 24, 12 or 6 dB/octave.
+ * Changing the slope crossfades between the old and the new filter: no click.
  */
 class SlopedFilter {
   private readonly bank: Record<FilterMode, [MonoFilter, MonoFilter]>;
@@ -76,7 +76,7 @@ class SlopedFilter {
       l.setFrequency(this.freq);
       r.setFrequency(this.freq);
     }
-    // Une nouvelle pente pendant un fondu en cours : on abandonne la plus ancienne
+    // A new slope during a fade: drop the oldest one
     this.prev = immediate ? null : this.mode;
     this.fade = this.fade1 = immediate ? 1 : 0;
     this.mode = mode;
@@ -94,7 +94,7 @@ class SlopedFilter {
     }
   }
 
-  /** Un pas de fondu (début de chaque CHUNK). */
+  /** One step of the fade (start of each CHUNK). */
   step(): void {
     this.fade0 = this.fade1;
     if (this.prev) {
@@ -137,7 +137,7 @@ class SlopedFilter {
     }
   }
 
-  /** Remet à zéro un filtre devenu instable (NaN) : mieux vaut un petit saut qu'un silence définitif. */
+  /** Resets a filter that became unstable (NaN): better a small jump than permanent silence. */
   heal(): void {
     for (const [l, r] of Object.values(this.bank)) {
       if (!l.isFinite() || !r.isFinite()) {
@@ -148,7 +148,10 @@ class SlopedFilter {
   }
 }
 
-/** Passe-bas et passe-haut (pente au choix), pente globale, sur deux canaux, avec des coupures lissées (pas de clic). */
+/**
+ * Low-pass and high-pass (with a choice of slope), overall tilt, on two channels, with smoothed cutoffs (no
+ * click).
+ */
 export class FilterBank {
   private readonly lp: SlopedFilter;
   private readonly hp: SlopedFilter;
@@ -191,7 +194,7 @@ export class FilterBank {
     }
   }
 
-  /** Un pas de lissage (appelé au début de chaque CHUNK). */
+  /** One smoothing step (called at the start of each CHUNK). */
   step(): void {
     this.lp.step();
     this.hp.step();
@@ -221,7 +224,7 @@ export class FilterBank {
     }
   }
 
-  /** `pos` : position dans le pas en cours, pour que les fondus ne dépendent pas de la taille des blocs. */
+  /** `pos`: position within the current step, so that the fades do not depend on the block size. */
   process(left: Float32Array, right: Float32Array | null, n: number, offset = 0, pos = 0): void {
     if (this.hpFreq > this.minFreq * 1.001) this.hp.process(left, right, n, offset, pos);
     else this.hp.reset();
@@ -236,7 +239,7 @@ export class FilterBank {
     }
   }
 
-  /** Remet à zéro un filtre devenu instable (NaN) : mieux vaut un petit saut qu'un silence définitif. */
+  /** Resets a filter that became unstable (NaN): better a small jump than permanent silence. */
   heal(): void {
     this.lp.heal();
     this.hp.heal();
@@ -257,14 +260,14 @@ function approachLog(value: number, target: number, coef: number): number {
 }
 
 /**
- * Une paire de générateurs (gauche, droite) pour une source donnée, ou un seul générateur qui place
- * lui-même ses sons dans l'espace (les gouttes de pluie).
+ * A pair of generators (left, right) for a given source, or a single generator that places its sounds in
+ * space itself (raindrops).
  */
 class Voice {
   readonly left: Generator;
   readonly right: Generator | null;
   readonly stereo: StereoGenerator | null = null;
-  /** Gain de calibrage (sonie de référence), éventuellement corrigé par un réglage de la source. */
+  /** Calibration gain (reference loudness), possibly corrected by a setting of the source. */
   norm: number;
   private readonly baseNorm: number;
 
@@ -304,7 +307,7 @@ class Voice {
     this.apply(source);
   }
 
-  /** Réglages qui ne demandent pas de recréer les générateurs. */
+  /** Settings that do not require recreating the generators. */
   apply(source: SourceSpec): void {
     for (const gen of [this.left, this.right]) {
       if (!gen) continue;
@@ -312,9 +315,8 @@ class Voice {
         if (gen instanceof VossMcCartney) gen.setMask(source.vossMask ?? 0xffff);
         if (gen instanceof BoundedWalk) gen.step = source.walkStep ?? 0.02;
         if (gen instanceof VelvetNoise || gen instanceof RainDrops) {
-          // Moins d'impulsions, moins d'énergie : on compense pour garder la même sonie. Pour les gouttes,
-          // à moitié seulement : une pluie plus clairsemée sonne plus doucement, et ses grosses gouttes
-          // ne doivent pas devenir énormes
+          // Fewer impulses, less energy: compensate to keep the same loudness. For drops, only by half: a
+          // sparser rain sounds quieter, and its big drops must not become huge
           const density = Math.min(20000, Math.max(20, source.velvetDensity ?? VELVET_DENSITY));
           gen.setDensity(density);
           this.norm = this.baseNorm * Math.pow(VELVET_DENSITY / density, gen instanceof RainDrops ? 0.25 : 0.5);
@@ -338,8 +340,8 @@ export function voiceKey(source: SourceSpec, seed: number): string {
 }
 
 /**
- * Une couche : une source stéréo, sa largeur, ses filtres, son volume.
- * Les changements de variante se font en fondu enchaîné, les apparitions et disparitions en fondu.
+ * A layer: a stereo source, its width, its filters, its volume.
+ * Variant changes are crossfaded; layers fade in when they appear and out when they disappear.
  */
 export class Layer {
   readonly id: string;
@@ -367,7 +369,7 @@ export class Layer {
   private swell2 = 0.5;
   private swellCountdown = 0;
 
-  /** Valeurs au début et à la fin du pas en cours, interpolées échantillon par échantillon. */
+  /** Values at the start and at the end of the current step, interpolated sample by sample. */
   private amp0 = 0;
   private amp1 = 0;
   private newW0 = 1;
@@ -424,7 +426,7 @@ export class Layer {
   update(spec: LayerSpec): void {
     const key = voiceKey(spec.source, this.seed);
     if (key !== this.voice.key) {
-      // Une nouvelle variante pendant un fondu en cours : on abandonne l'ancienne voix
+      // A new variant during a fade: drop the old voice
       this.oldVoice = this.voice;
       this.voice = new Voice(key, spec.source, this.sampleRate, this.seed);
       this.xfade = 0;
@@ -472,12 +474,12 @@ export class Layer {
     const t = this.xfade * Math.PI * 0.5;
     this.newW1 = Math.sin(t) * this.voice.norm;
     this.oldW1 = this.oldVoice && this.xfade < 1 ? Math.cos(t) * this.oldVoice.norm : 0;
-    // Largeur : G = a·n1 + b·n2, D = a·n1 - b·n2, avec a² + b² = 1 et une corrélation de 1 - largeur
+    // Width: L = a·n1 + b·n2, R = a·n1 - b·n2, with a² + b² = 1 and a correlation of 1 - width
     this.side1 = Math.sqrt(this.width / 2);
     this.mid1 = Math.sqrt(1 - this.width / 2);
   }
 
-  /** Avance les réglages d'un pas. */
+  /** Advances the settings by one step. */
   private step(): void {
     this.amp0 = this.amp1;
     this.newW0 = this.newW1;
@@ -507,7 +509,7 @@ export class Layer {
     if (Math.abs(this.delayCur - delayTarget) < 1e-3) this.delayCur = delayTarget;
     this.delay1 = this.delayCur;
     this.filters.step();
-    // Une source déjà placée dans l'espace : la largeur règle l'étalement de ses sons
+    // A source already placed in space: the width sets how far its sounds spread
     this.voice.stereo?.setSpread(this.width);
     this.oldVoice?.stereo?.setSpread(this.width);
     this.computeEnds();
@@ -516,8 +518,8 @@ export class Layer {
   }
 
   /**
-   * Ajoute n échantillons de la couche dans outL/outR à partir de `offset`.
-   * `pos` est la position dans le pas en cours (0 = début d'un pas).
+   * Adds n samples of the layer to outL/outR starting at `offset`.
+   * `pos` is the position within the current step (0 = start of a step).
    */
   render(outL: Float32Array, outR: Float32Array, offset: number, n: number, pos: number): void {
     if (pos === 0) this.step();
@@ -559,8 +561,8 @@ export class Layer {
   }
 
   /**
-   * Les deux canaux d'une voix. Deux bruits indépendants sont mélangés selon la largeur ; une source
-   * mono passe telle quelle des deux côtés ; une source déjà placée (les gouttes) fournit ses deux canaux.
+   * The two channels of a voice. Two independent noises are mixed according to the width; a mono source goes
+   * through unchanged on both sides; a source already placed in space (the drops) provides its two channels.
    */
   private fillVoice(voice: Voice, L: Float32Array, R: Float32Array, n: number, pos: number): void {
     if (voice.stereo) {
@@ -585,7 +587,7 @@ export class Layer {
     }
   }
 
-  /** Ligne à retard fractionnaire (interpolation linéaire). L'historique est toujours tenu à jour. */
+  /** Fractional delay line (linear interpolation). The history is always kept up to date. */
   private applyDelay(n: number, pos: number): void {
     const { aL, aR, delayL, delayR } = this;
     let w = this.delayWrite;

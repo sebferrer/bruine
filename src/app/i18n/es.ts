@@ -1,6 +1,9 @@
 import { Translation } from './en';
 
-/** Espagnol. Tutoiement (tú) ; noms des sons en minuscules, vocabulaire compris en Espagne comme en Amérique latine (« app », « ruido marrón »). */
+/**
+ * Spanish. Informal address (tú); sound names in lowercase, vocabulary understood in Spain and in Latin
+ * America alike ("app", "ruido marrón").
+ */
 export const es: Translation = {
   nav: {
     listen: 'Escuchar',

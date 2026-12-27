@@ -4,8 +4,8 @@ import { SiteBar } from './site-bar';
 import { SiteFoot } from './site-foot';
 
 /**
- * Cadre des pages annexes du site (mises à jour, confidentialité, conditions) : la barre du haut,
- * un titre, le contenu en colonne étroite, puis le pied de page. Pose aussi le titre de l'onglet.
+ * Frame of the site's secondary pages (updates, privacy, terms): the top bar, a title, the content in a
+ * narrow column, then the footer. Also sets the title of the browser tab.
  */
 @Component({
   selector: 'b-site-page',
@@ -58,9 +58,9 @@ import { SiteFoot } from './site-foot';
 export class SitePage {
   readonly heading = input.required<string>();
   readonly sub = input<string>();
-  /** Pour les moteurs de recherche. */
+  /** For search engines. */
   readonly description = input.required<string>();
-  /** Langue du contenu quand toute la page est dans une autre langue que l'interface (pages légales). */
+  /** Language of the content when the whole page is in a different language from the interface (legal pages). */
   readonly contentLang = input<string | null>(null);
 
   constructor() {

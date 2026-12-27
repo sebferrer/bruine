@@ -1,4 +1,4 @@
-/** Un passage d'une page légale : un intertitre facultatif, des paragraphes, puis une liste ou des liens. */
+/** A passage of a legal page: an optional subheading, paragraphs, then a list or links. */
 export interface LegalBlock {
   heading?: string;
   text?: string[];
@@ -6,13 +6,13 @@ export interface LegalBlock {
   links?: { label: string; href: string }[];
 }
 
-/** Une page légale du site (confidentialité, conditions d'utilisation). */
+/** A legal page of the site (privacy, terms of use). */
 export interface LegalDoc {
   title: string;
-  /** Pour les moteurs de recherche. */
+  /** For search engines. */
   description: string;
   blocks: LegalBlock[];
 }
 
-/** L'adresse de contact des pages légales, la même que sur le site de Life Notes. */
+/** The contact address of the legal pages, the same as on the Life Notes site. */
 export const CONTACT_EMAIL = 'sebastien@sebferrer.fr';

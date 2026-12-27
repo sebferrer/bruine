@@ -1,8 +1,8 @@
 import { defineConfig } from '@playwright/test';
 import baseConfig from './playwright.config';
 
-// Captures de la fiche Google Play (pas des tests) : npm run screenshots:store. Voir tests/store/README.md.
-// Mêmes réglages que les tests (navigateur, processeur), sur le build de production de l'appli.
+// Google Play listing screenshots (not tests): npm run screenshots:store. See tests/store/README.md.
+// Same settings as the tests (browser, CPU), on the app's production build.
 export default defineConfig({
   ...baseConfig,
   testDir: './tests/store',

@@ -4,8 +4,8 @@ import { hashString, mixSeed } from './rng';
 import { EngineCommand, EngineEvent, Scene } from './types';
 
 /**
- * Limiteur doux : un suiveur de crête (attaque 1 ms, relâchement 250 ms) qui baisse le gain au-dessus
- * du seuil, puis un écrêtage arrondi pour ce qui passerait quand même. Le mélange ne sature jamais.
+ * Soft limiter: a peak follower (1 ms attack, 250 ms release) that lowers the gain above the threshold, then
+ * a rounded clipper for whatever still gets through. The mix never clips.
  */
 class SoftLimiter {
   private env = 0;
@@ -24,7 +24,7 @@ class SoftLimiter {
     for (let i = offset; i < offset + n; i++) {
       let l = left[i];
       let r = right[i];
-      // Garde-fou : un NaN ne doit jamais atteindre la sortie
+      // Safeguard: a NaN must never reach the output
       if (l !== l) l = 0;
       if (r !== r) r = 0;
       const peak = Math.max(Math.abs(l), Math.abs(r));
@@ -42,25 +42,25 @@ class SoftLimiter {
 }
 
 /**
- * Plafond de sonie, par canal (pondération K de l'UIT-R BS.1770, comme les couleurs à plein volume,
- * calibrées à -22 LUFS). Empiler des couches ou pousser les volumes ne va pas au-delà.
+ * Loudness ceiling, per channel (K-weighting of ITU-R BS.1770, like the colors at full volume, calibrated to
+ * -22 LUFS). Stacking layers or pushing the volumes does not go beyond it.
  */
 export const LOUDNESS_CEILING = -20;
 
 /**
- * Plafond des aigus : niveau, par canal, de ce qui est au-dessus de 8 kHz (dBFS). C'est là que le
- * blanc, le gris, le bleu et le violet deviennent agressifs, et là que l'oreille s'abîme le plus vite.
+ * Treble ceiling: level, per channel, of what is above 8 kHz (dBFS). This is where white, grey, blue and
+ * violet become harsh, and where the ear gets damaged the fastest.
  */
 export const TREBLE_CEILING = -32;
 
-/** Les aigus mesurés par le plafond : au-dessus de cette fréquence. */
+/** The highs measured by the ceiling: above this frequency. */
 export const TREBLE_FROM = 8000;
 
 /**
- * Plafond de sécurité : quels que soient les réglages, le son ne dépasse jamais les deux plafonds
- * ci-dessus. Le gain baisse vite (50 ms) quand un plafond est franchi et remonte lentement (2 s) ;
- * pour un bruit stable, cela revient à un gain fixe, sans pompage. Mesure et gain échantillon par
- * échantillon : le résultat ne dépend pas de la taille des blocs.
+ * Safety ceiling: whatever the settings, the sound never exceeds the two ceilings above. The gain drops
+ * quickly (50 ms) when a ceiling is crossed and rises slowly (2 s); for a steady noise, this amounts to a
+ * fixed gain, without pumping. Measurement and gain work sample by sample: the result does not depend on the
+ * block size.
  */
 class SafetyCeiling {
   private readonly kl: [Biquad, Biquad];
@@ -75,7 +75,7 @@ class SafetyCeiling {
   private readonly trebleLimit = Math.pow(10, TREBLE_CEILING / 10);
   private loud = 0;
   private treble = 0;
-  /** Gain appliqué en ce moment (1 : rien n'est retenu). */
+  /** Gain currently applied (1: nothing is held back). */
   gain = 1;
 
   constructor(sampleRate: number) {
@@ -84,7 +84,7 @@ class SafetyCeiling {
     this.tl = butterworthHighpass4(TREBLE_FROM, sampleRate);
     this.tr = butterworthHighpass4(TREBLE_FROM, sampleRate);
     const coef = (seconds: number) => 1 - Math.exp(-1 / (seconds * sampleRate));
-    // Sonie sur une seconde (les graves fluctuent) ; aigus sur 150 ms (assez d'échantillons pour être stables)
+    // Loudness over one second (the lows fluctuate); highs over 150 ms (enough samples to be stable)
     this.loudCoef = coef(1);
     this.trebleCoef = coef(0.15);
     this.attack = coef(0.05);
@@ -102,7 +102,7 @@ class SafetyCeiling {
     for (let i = offset; i < offset + n; i++) {
       let l = left[i];
       let r = right[i];
-      // Un NaN figerait les filtres de mesure pour toujours
+      // A NaN would freeze the measurement filters forever
       if (l !== l) l = 0;
       if (r !== r) r = 0;
       const a = kl2.process(kl1.process(l));
@@ -132,9 +132,9 @@ function softClip(x: number): number {
 }
 
 /**
- * Le moteur : un mélange de couches, un volume général, des filtres généraux, un fondu de
- * lecture/pause et une minuterie de sommeil, le tout calculé dans le fil audio.
- * Aucune allocation dans render() en régime normal.
+ * The engine: a mix of layers, a main volume, overall filters, a play/pause fade and a sleep timer, all
+ * computed in the audio thread.
+ * No allocation in render() in steady state.
  */
 export class Engine {
   readonly sampleRate: number;
@@ -179,12 +179,12 @@ export class Engine {
     return this.frame;
   }
 
-  /** Gain du plafond de sécurité en ce moment : 1 si rien n'est retenu, 0,5 si le son est baissé de 6 dB. */
+  /** Current gain of the safety ceiling: 1 if nothing is held back, 0.5 if the sound is lowered by 6 dB. */
   get safetyGain(): number {
     return this.ceiling.gain;
   }
 
-  /** Secondes restantes avant la fin de la minuterie, ou null. */
+  /** Seconds left before the end of the timer, or null. */
   get sleepRemaining(): number | null {
     return this.sleepEnd < 0 ? null : Math.max(0, (this.sleepEnd - this.frame) / this.sampleRate);
   }
@@ -216,7 +216,7 @@ export class Engine {
         existing.update(spec);
       } else {
         const seed = spec.seed ?? mixSeed(hashString(spec.id), this.seed);
-        // À l'arrêt, inutile de faire un fondu d'entrée : la reprise de lecture en fera un
+        // When stopped, a fade-in is useless: resuming playback will do one
         this.layers.push(new Layer(spec, this.sampleRate, seed, !silent));
       }
     }
@@ -242,8 +242,8 @@ export class Engine {
   }
 
   /**
-   * Minuterie : le son s'éteint après `seconds`, avec un fondu sur les `fadeSeconds` dernières
-   * secondes (baisse régulière en dB, plus naturelle à l'oreille qu'une baisse linéaire).
+   * Timer: the sound goes out after `seconds`, with a fade over the last `fadeSeconds` seconds (a steady drop
+   * in dB, more natural to the ear than a linear one).
    */
   setSleepTimer(seconds: number | null, fadeSeconds = 120): void {
     if (seconds === null || seconds <= 0) {
@@ -274,7 +274,7 @@ export class Engine {
     if (this.layers.some((l) => l.finished)) this.layers = this.layers.filter((l) => !l.finished);
   }
 
-  /** Remplit les deux canaux (écrase leur contenu). */
+  /** Fills both channels (overwrites their content). */
   render(left: Float32Array, right: Float32Array, frames: number): void {
     let done = 0;
     while (done < frames) {
@@ -312,8 +312,8 @@ export class Engine {
     for (const layer of this.layers) layer.render(left, right, offset, n, pos);
     this.master.process(left, right, n, offset, pos);
 
-    // Volume général, puis plafond de sécurité : il mesure le son réglé, avant les fondus de lecture et
-    // de la minuterie (qui ne font que baisser), et ne se laisse donc pas surprendre au démarrage
+    // Main volume, then safety ceiling: it measures the sound as set, before the playback and timer fades
+    // (which only lower it), and so is not caught off guard at startup
     const inv = 1 / CHUNK;
     for (let i = 0; i < n; i++) {
       const m = this.master0 + (this.master1 - this.master0) * (pos + i + 1) * inv;
@@ -328,7 +328,7 @@ export class Engine {
     for (let i = 0; i < n; i++) {
       if (tr !== target) tr = target > tr ? Math.min(target, tr + stepT) : Math.max(target, tr - stepT);
       const sl = this.sleep0 + (this.sleep1 - this.sleep0) * (pos + i + 1) * inv;
-      // Fondu de lecture en courbe de puissance : plus doux au début de la montée
+      // Playback fade with a power curve: gentler at the start of the rise
       const g = sl * tr * tr;
       left[offset + i] *= g;
       right[offset + i] *= g;

@@ -18,7 +18,7 @@ import { Spectrum } from '../ui/spectrum';
 
 const SLOPES: Partial<Record<NoiseColor, number>> = { white: 0, pink: -3, brown: -6, black: -9, blue: 3, violet: 6, velvet: 0 };
 
-/** Réglages rapides d'un son : favori, volume, aigus, graves. Le son lui-même n'est pas modifié. */
+/** Quick settings of a sound: favorite, volume, highs, lows. The sound itself is not changed. */
 @Component({
   selector: 'b-sound-sheet',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -101,7 +101,7 @@ const SLOPES: Partial<Record<NoiseColor, number>> = { white: 0, pink: -3, brown:
         }
       }
     </b-sheet>
-    <!-- Par-dessus la feuille du son : le retour ramène à la feuille -->
+    <!-- Over the sound's sheet: back returns to the sheet -->
     <b-export-sheet [(open)]="exportOpen" [scene]="exportScene()" [name]="sound() ? library.label(sound()!) : ''" />
   `,
   styles: `
@@ -206,7 +206,7 @@ export class SoundSheet {
 
   protected readonly confirmDelete = signal(false);
   protected readonly exportOpen = signal(false);
-  /** Le son tel qu'on l'entend (avec ses réglages rapides), au niveau de référence. */
+  /** The sound as it is heard (with its quick settings), at the reference level. */
   protected readonly exportScene = computed(() => {
     const s = this.sound();
     if (!s) return null;
@@ -237,7 +237,7 @@ export class SoundSheet {
     return [...parts].sort((a, b) => b.weight - a.weight)[0]?.color as NoiseColor | undefined;
   });
   protected readonly trace = computed(() => (this.main() ? traceColor(this.main()!) : 'ink'));
-  /** Remplissage des curseurs : la couleur du son, sauf les plus pâles ou les plus sombres. */
+  /** Slider fill: the color of the sound, except for the palest and darkest ones. */
   protected readonly fill = computed(() => {
     const c = this.main();
     return !c || c === 'white' || c === 'grey' || c === 'black' ? 'var(--ink)' : COLORS[c].hue;
@@ -270,7 +270,7 @@ export class SoundSheet {
     void this.router.navigateByUrl('/studio');
   }
 
-  /** Le son tel qu'on l'entend, réglages rapides compris (dans les filtres généraux du lien). */
+  /** The sound as it is heard, quick settings included (in the overall filters of the link). */
   protected share(s: Sound): void {
     const tweak = this.tweak();
     const layers = s.layers.map((l) => ({

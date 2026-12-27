@@ -1,6 +1,6 @@
 /**
- * Générateur pseudo-aléatoire xoshiro128** (32 bits), initialisé par splitmix32.
- * Rapide, sans allocation, et reproductible à graine égale : indispensable pour les tests.
+ * Pseudo-random generator xoshiro128** (32 bits), initialized by splitmix32.
+ * Fast, without allocation, and reproducible with the same seed: essential for the tests.
  */
 export class Rng {
   private a = 0;
@@ -26,7 +26,7 @@ export class Rng {
     if ((this.a | this.b | this.c | this.d) === 0) this.a = 1;
   }
 
-  /** Entier non signé sur 32 bits. */
+  /** Unsigned 32-bit integer. */
   nextU32(): number {
     const result = Math.imul(rotl(Math.imul(this.b, 5), 7), 9) >>> 0;
     const t = this.b << 9;
@@ -39,17 +39,17 @@ export class Rng {
     return result;
   }
 
-  /** Réel uniforme dans [0, 1). */
+  /** Uniform real number in [0, 1). */
   unit(): number {
     return this.nextU32() * 2.3283064365386963e-10;
   }
 
-  /** Réel uniforme dans [-1, 1). */
+  /** Uniform real number in [-1, 1). */
   uniform(): number {
     return this.nextU32() * 4.656612873077393e-10 - 1;
   }
 
-  /** Loi normale centrée réduite (Box-Muller, une valeur gardée en réserve). */
+  /** Standard normal distribution (Box-Muller, one value kept in reserve). */
   gauss(): number {
     if (this.hasSpare) {
       this.hasSpare = false;
@@ -70,7 +70,7 @@ function rotl(x: number, k: number): number {
   return (x << k) | (x >>> (32 - k));
 }
 
-/** Mélange deux entiers en une graine (pour dériver une graine par canal, par couche, etc.). */
+/** Mixes two integers into a seed (to derive one seed per channel, per layer, etc.). */
 export function mixSeed(a: number, b: number): number {
   let h = Math.imul(a ^ 0x5bd1e995, 0x27d4eb2d) ^ b;
   h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
@@ -78,7 +78,7 @@ export function mixSeed(a: number, b: number): number {
   return (h ^ (h >>> 15)) | 0;
 }
 
-/** Graine stable à partir d'une chaîne (identifiant de couche). */
+/** Stable seed from a string (layer id). */
 export function hashString(text: string): number {
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) {

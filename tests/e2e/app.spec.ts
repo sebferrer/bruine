@@ -7,7 +7,7 @@ import { it } from '../../src/app/i18n/it';
 import { ja } from '../../src/app/i18n/ja';
 import { pt } from '../../src/app/i18n/pt';
 
-/** Niveau crête de ce qui sort du moteur, lu sur l'AnalyserNode (crochet exposé sous automatisation). */
+/** Peak level of what comes out of the engine, read from the AnalyserNode (hook exposed under automation). */
 async function outputPeak(page: Page): Promise<number> {
   return page.evaluate(async () => {
     const audio = (window as unknown as { bruineAudio?: { analyser: AnalyserNode | null } }).bruineAudio;
@@ -35,7 +35,7 @@ function collectErrors(page: Page): string[] {
 
 const player = (page: Page) => page.locator('b-player-bar');
 
-/** Régler le son en cours : la barre de lecture ouvre l'écran de nuit, qui ouvre les réglages. */
+/** Adjusting the current sound: the playback bar opens the night screen, which opens the settings. */
 async function adjustFromPlayer(page: Page, name: string): Promise<void> {
   await player(page).getByRole('button', { name: `Show ${name} full screen` }).click();
   await page.getByRole('dialog', { name: 'Night screen' }).getByRole('button', { name: `Adjust ${name}` }).click();
@@ -47,7 +47,7 @@ test.describe('listen', () => {
     await page.goto('/');
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect(tab(page, 'Colors')).toBeVisible();
-    // Le menu et la barre de lecture sont en haut ; aucun élément fixé en bas de l'écran
+    // The menu and the playback bar are at the top; nothing is fixed at the bottom of the screen
     const fixedAtBottom = await page.evaluate(() =>
       [...document.querySelectorAll<HTMLElement>('body *')].some((el) => {
         const s = getComputedStyle(el);
@@ -103,7 +103,7 @@ test.describe('listen', () => {
     await expect(night).toContainText('Paused');
     await night.getByRole('button', { name: 'Play' }).click();
     await expect.poll(() => outputPeak(page)).toBeGreaterThan(0.002);
-    // La minuterie s'ouvre par-dessus, et Échap referme d'abord la minuterie, puis l'écran de nuit
+    // The timer opens on top, and Escape closes the timer first, then the night screen
     await night.getByRole('button', { name: 'Timer' }).click();
     await expect(page.getByRole('dialog', { name: 'Sleep timer' })).toBeVisible();
     await page.keyboard.press('Escape');
@@ -252,7 +252,7 @@ test.describe('studio', () => {
     const low = editor.getByRole('radiogroup', { name: 'Slope of the low cut' });
     await low.getByRole('radio', { name: 'Gentle' }).click();
     await expect(low.getByRole('radio', { name: 'Gentle' })).toHaveAttribute('aria-checked', 'true');
-    // Changer la coupure garde la pente choisie
+    // Changing the cutoff keeps the chosen slope
     await editor.getByLabel('Lighten the lows').fill('400');
     await expect(low.getByRole('radio', { name: 'Gentle' })).toHaveAttribute('aria-checked', 'true');
   });
@@ -282,7 +282,7 @@ test.describe('studio', () => {
     await page.getByRole('button', { name: 'Add pink' }).click();
     await page.getByRole('button', { name: 'More options' }).click();
     await page.getByRole('button', { name: /Export as WAV/ }).click();
-    // Curseur logarithmique de 10 s à 10 min : 438 sur 1000 tombe sur 1 min
+    // Logarithmic slider from 10 s to 10 min: 438 out of 1000 lands on 1 min
     await page.getByRole('dialog', { name: 'Export as WAV' }).getByLabel('Duration').fill('438');
     await expect(page.getByRole('dialog', { name: 'Export as WAV' })).toContainText('1 min, 12 MB');
     const download = page.waitForEvent('download');
@@ -316,7 +316,7 @@ test.describe('settings', () => {
     await expect(sheet.getByRole('radio', { name: 'English' })).toHaveAttribute('aria-checked', 'true');
     for (const radio of await sheet.getByRole('radio').all()) await expect(radio).toBeEnabled();
     await expect(sheet.locator('img.flag')).toHaveCount(7);
-    // Les drapeaux se chargent vraiment
+    // The flags really load
     const loaded = await sheet.locator('img.flag').evaluateAll((imgs) => imgs.every((i) => (i as HTMLImageElement).naturalWidth > 0));
     expect(loaded).toBe(true);
   });
@@ -374,7 +374,7 @@ test.describe('settings', () => {
   });
 });
 
-/** Le bouton retour d'Android, tel que l'appli le reçoit (crochet exposé sous automatisation). */
+/** The Android back button, as the app receives it (hook exposed under automation). */
 const back = (page: Page) => page.evaluate(() => (window as unknown as { bruineBack: () => void }).bruineBack());
 
 test.describe('Android back button', () => {
@@ -420,7 +420,7 @@ test('night screen: touching the circle pauses, touching it again plays', async 
   await page.getByRole('button', { name: /^brown,/ }).click();
   await player(page).getByRole('button', { name: 'Show brown full screen' }).click();
   const night = page.getByRole('dialog', { name: 'Night screen' });
-  // Le cercle respire sans arrêt : on touche sans attendre qu'il soit immobile
+  // The circle never stops breathing: tap without waiting for it to be still
   await night.locator('button.breath').click({ force: true });
   await expect(night.getByRole('button', { name: 'Play' })).toBeVisible();
   await night.locator('button.breath').click({ force: true });
@@ -428,7 +428,7 @@ test('night screen: touching the circle pauses, touching it again plays', async 
 });
 
 test.describe('studio', () => {
-  /** Un geste au doigt sur la piste d'un curseur, d'un point à un autre (décalages en pixels). */
+  /** A finger gesture on a slider track, from one point to another (offsets in pixels). */
   async function swipe(page: Page, track: ReturnType<Page['locator']>, dx: number, dy: number): Promise<void> {
     const box = (await track.boundingBox())!;
     const x = box.x + box.width * 0.3;
@@ -451,13 +451,13 @@ test.describe('studio', () => {
     const volume = page.locator('b-layer-editor').first().locator('b-slider').first();
     const input = volume.getByLabel('Volume');
     const before = await input.inputValue();
-    // Le doigt qui fait défiler la page passe sur le curseur
+    // The finger scrolling the page passes over the slider
     await swipe(page, volume.locator('.track'), 3, -60);
     await expect(input).toHaveValue(before);
-    // Un simple toucher ne change rien non plus
+    // A simple tap does not change anything either
     await swipe(page, volume.locator('.track'), 0, 0);
     await expect(input).toHaveValue(before);
-    // Un glissement horizontal, si
+    // A horizontal drag does
     await swipe(page, volume.locator('.track'), -60, 4);
     await expect(input).not.toHaveValue(before);
   });
@@ -481,12 +481,12 @@ test.describe('studio', () => {
     await redo.click();
     await expect(volume).toHaveValue('200');
     await expect(redo).toBeDisabled();
-    // Jusqu'au mélange vide
+    // Back to the empty mix
     await undo.click();
     await undo.click();
     await undo.click();
     await expect(page.getByRole('heading', { name: 'Compose a mix' })).toBeVisible();
-    // « Repartir de zéro » s'annule aussi
+    // "Start over" can be undone too
     await page.getByRole('button', { name: 'Add pink' }).click();
     await page.getByRole('button', { name: 'More options' }).click();
     await page.getByRole('button', { name: /Start over/ }).click();
@@ -550,7 +550,7 @@ test.describe('backup', () => {
           name: 'from my old phone',
           createdAt: 1,
           updatedAt: 1,
-          // Un volume hors limites et une source inconnue : nettoyés ou écartés
+          // An out-of-range volume and an unknown source: cleaned up or discarded
           layers: [
             { id: 'x', source: { kind: 'noise', color: 'brown', variant: 'leaky' }, gain: 7, lowpass: { on: true, freq: 99999 } },
             { id: 'y', source: { kind: 'tone', freq: 440 }, gain: 1 },

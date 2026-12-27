@@ -1,6 +1,6 @@
 import { Translation } from './en';
 
-/** Français. Tutoiement ; noms des sons et leurs images en minuscules. */
+/** French. Informal address (tu); sound names and their images in lowercase. */
 export const fr: Translation = {
   nav: {
     listen: 'Écouter',

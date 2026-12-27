@@ -26,11 +26,11 @@ import java.text.DateFormat;
 import java.util.Date;
 
 /**
- * Service au premier plan de type « mediaPlayback » : c'est lui qui autorise le son à continuer écran
- * éteint. Il affiche la notification de lecture, expose une session média (écran verrouillé, casque,
- * montre), et garde un verrou de veille partiel pendant la lecture.
+ * Foreground service of type "mediaPlayback": this is what allows the sound to continue with the screen off.
+ * It shows the playback notification, exposes a media session (lock screen, headset, watch) and holds a
+ * partial wake lock during playback.
  *
- * Le son lui-même est calculé dans la WebView (AudioWorklet) : ce service ne fait que la tenir en vie.
+ * The sound itself is computed in the WebView (AudioWorklet): this service only keeps it alive.
  */
 public class PlaybackService extends Service {
 
@@ -52,9 +52,9 @@ public class PlaybackService extends Service {
 
     private static final String CHANNEL_ID = "lecture";
     private static final int NOTIFICATION_ID = 1;
-    /** Sans minuterie, le verrou de veille se relâche quand même au bout de 12 heures. */
+    /** Without a timer, the wake lock is still released after 12 hours. */
     private static final long MAX_WAKE_MS = 12L * 60 * 60 * 1000;
-    /** Marge après la fin de la minuterie avant d'arrêter le service si l'appli ne l'a pas fait. */
+    /** Margin after the end of the timer before stopping the service, if the app has not done it. */
     private static final long TIMER_GRACE_MS = 2L * 60 * 1000;
 
     static volatile boolean running = false;
@@ -69,14 +69,14 @@ public class PlaybackService extends Service {
     private String subtitle = "Bruine";
     private boolean playing = true;
     private long endsAt = 0;
-    // Libellés envoyés par l'appli (anglais par défaut tant qu'elle n'a rien dit)
+    // Labels sent by the app (English by default until it has sent any)
     private String labelPlay = "Play";
     private String labelPause = "Pause";
     private String labelStop = "Stop";
     private String labelPaused = "Paused";
     private String labelStopsAt = "Stops around {time}";
 
-    /** Casque débranché ou Bluetooth coupé : on met en pause plutôt que de basculer sur le haut-parleur. */
+    /** Headset unplugged or Bluetooth lost: pause rather than switch to the speaker. */
     private final BroadcastReceiver noisyReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
@@ -157,7 +157,7 @@ public class PlaybackService extends Service {
                 break;
         }
 
-        // Toujours (re)passer au premier plan : obligatoire dans les 5 s après startForegroundService()
+        // Always go (back) to the foreground: required within 5 s of startForegroundService()
         int type = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK : 0;
         ServiceCompat.startForeground(this, NOTIFICATION_ID, buildNotification(), type);
         applyState();
@@ -193,7 +193,7 @@ public class PlaybackService extends Service {
         }
     }
 
-    /** Filet de sécurité : la minuterie est finie depuis un moment et l'appli n'a rien dit. */
+    /** Safety net: the timer ended a while ago and the app has not said anything. */
     private void stopFromTimer() {
         PlaybackPlugin.emitAction("stop");
         stopSelf();
@@ -248,7 +248,10 @@ public class PlaybackService extends Service {
         if (manager != null) manager.createNotificationChannel(channel);
     }
 
-    /** L'appli balayée hors des applis récentes : la WebView disparaît, le service n'a plus de raison d'être. */
+    /**
+     * The app was swiped away from the recent apps: the WebView is gone, so the service has no reason to
+     * stay.
+     */
     @Override
     public void onTaskRemoved(Intent rootIntent) {
         stopSelf();

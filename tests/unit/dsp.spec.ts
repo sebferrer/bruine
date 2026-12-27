@@ -133,7 +133,7 @@ test('la pente réglable donne la pente demandée sur du blanc', () => {
 test('Voss-McCartney : couper les rangées lentes retire des graves', () => {
   const full = new VossMcCartney(new Rng(5));
   const cut = new VossMcCartney(new Rng(5));
-  // Ne garder que les rangées 0 à 3 (les plus rapides)
+  // Only keep rows 0 to 3 (the fastest ones)
   cut.setMask(0x000f);
   const psdFull = welch(renderGenerator(full, 10), 8192);
   const psdCut = welch(renderGenerator(cut, 10), 8192);
@@ -141,7 +141,7 @@ test('Voss-McCartney : couper les rangées lentes retire des graves', () => {
   expect(low(psdCut)).toBeLessThan(low(psdFull) * 0.2);
 });
 
-/** Une scène qui sollicite tout : variantes, filtres lissés, pente, houle, largeur, inversion. */
+/** A scene that exercises everything: variants, smoothed filters, tilt, swell, width, inversion. */
 function busyScene(): Scene {
   const layers: LayerSpec[] = [
     { id: 'a', source: { kind: 'noise', color: 'pink', variant: 'voss' }, gain: 0.8, lowpass: { on: true, freq: 3000, mode: 'svf12' } },
@@ -201,14 +201,14 @@ test('pas de saturation, même avec six couches poussées au maximum', () => {
 test.describe('à réglage égal, toutes les variantes sont calibrées à la même sonie (±1,5 LU, avant le plafond de sécurité)', () => {
   for (const color of Object.keys(CATALOG) as NoiseColor[]) {
     for (const variant of CATALOG[color].variants) {
-      // La marche bornée et le ronronnement sont laissés plus bas exprès (voir le catalogue)
+      // The bounded walk and the purr are left lower on purpose (see the catalog)
       if (variant.id === 'walk' || variant.id === 'purr') continue;
       test(`${color} / ${variant.id}`, () => {
         const e = new Engine(SR, 4);
         e.setScene({ layers: [{ id: 'x', source: { kind: 'noise', color, variant: variant.id }, gain: 1 }], master: { gain: 1 } });
         e.play(1);
         const [l] = renderEngine(e, SR * 10, 128);
-        // Pour un bruit stable, le plafond est un gain fixe : on le retire pour lire le calibrage
+        // For a steady noise, the ceiling is a fixed gain: remove it to read the calibration
         const loud = kWeightedLoudness(l) - 20 * Math.log10(e.safetyGain);
         expect(Math.abs(loud - REFERENCE_LOUDNESS), `${loud.toFixed(2)} LUFS`).toBeLessThan(1.5);
       });
@@ -256,7 +256,7 @@ test("changer de variante en cours de lecture ne fait pas de trou ni de pic", ()
   renderEngine(e, SR, 128);
   e.setScene(spec('voss'));
   const [l] = renderEngine(e, SR / 2, 128);
-  // Fenêtres de 10 ms : le niveau ne doit ni tomber à zéro ni exploser pendant le fondu
+  // 10 ms windows: the level must neither drop to zero nor explode during the fade
   for (let start = 0; start + 480 <= l.length; start += 480) {
     const p = peak(l.subarray(start, start + 480));
     expect(p).toBeGreaterThan(0.005);
@@ -289,7 +289,7 @@ test.describe('couleurs supplémentaires (Wikipédia, « Colors of noise »)', (
       for (let i = k - 10; i <= k + 10; i++) s += p[i];
       return 10 * Math.log10(s);
     };
-    // Par rapport au rose, 500 Hz ressort nettement plus que 4 kHz
+    // Compared with pink, 500 Hz stands out clearly more than 4 kHz
     const lift500 = band(psd, 500) - band(pinkPsd, 500);
     const lift4k = band(psd, 4000) - band(pinkPsd, 4000);
     expect(lift500 - lift4k).toBeGreaterThan(6);
@@ -322,7 +322,7 @@ test.describe('pente des filtres : nette (24 dB/octave), moyenne (12), progressi
   };
   for (const mode of FILTER_MODES) {
     test(`${mode} : ${EXPECTED[mode]} dB par octave, en passe-bas comme en passe-haut`, () => {
-      // Bien au-delà de la coupure, la pente du spectre est celle du filtre
+      // Well beyond the cutoff, the slope of the spectrum is that of the filter
       const low = spectralSlope(whiteThrough({ lowpass: { on: true, freq: 300, mode } }), SR, 1500, 6000);
       const high = spectralSlope(whiteThrough({ highpass: { on: true, freq: 3000, mode } }), SR, 250, 1000);
       expect(Math.abs(low + EXPECTED[mode]), `passe-bas : ${low.toFixed(2)} dB/oct`).toBeLessThan(1.5);
@@ -332,7 +332,7 @@ test.describe('pente des filtres : nette (24 dB/octave), moyenne (12), progressi
 });
 
 test("changer la pente d'un filtre en cours de lecture ne fait pas de clic", () => {
-  // Un passe-bas très bas donne un signal lisse : la moindre remise à zéro d'un filtre ferait un saut
+  // A very low low-pass gives a smooth signal: the slightest filter reset would make a jump
   const scene = (mode: FilterMode): Scene => ({
     layers: [{ id: 'w', source: { kind: 'noise', color: 'white', variant: 'uniform' }, gain: 1, lowpass: { on: true, freq: 150, mode } }],
     master: { gain: 1 },
@@ -349,9 +349,9 @@ test("changer la pente d'un filtre en cours de lecture ne fait pas de clic", () 
   for (const next of ['svf12', 'onepole', 'svf'] as FilterMode[]) {
     e.setScene(scene(next));
     const [after] = renderEngine(e, SR / 2, 128);
-    // Pendant le fondu, on entend l'ancien filtre puis le nouveau : la référence est le plus rugueux des deux
+    // During the fade, the old filter is heard, then the new one: the reference is the rougher of the two
     const steady = Math.max(jump(before.subarray(before.length / 2)), jump(after.subarray(SR / 5)));
-    // Le dernier échantillon d'avant compte : c'est là qu'une remise à zéro ferait son saut
+    // The last sample before counts: that is where a reset would make its jump
     const across = Float32Array.of(before[before.length - 1], ...after.subarray(0, SR / 10));
     expect(jump(across), `vers ${next}`).toBeLessThan(2 * steady);
     before = after;
@@ -390,7 +390,7 @@ test.describe('gouttes de pluie', () => {
     e.play(1);
     return renderEngine(e, SR * 20, 128);
   };
-  /** Énergie par fenêtre de 50 ms. */
+  /** Energy per 50 ms window. */
   const windows = (x: Float32Array) => {
     const out: number[] = [];
     for (let i = 0; i + 2400 <= x.length; i += 2400) {
@@ -408,7 +408,7 @@ test.describe('gouttes de pluie', () => {
   test("elles tombent au hasard et pas toutes pareilles, contrairement aux impulsions régulières du velours", () => {
     const [drops] = render('drops', 300);
     const [sparse] = render('sparse', 300);
-    // Impulsions éparses : une par case de temps, toutes de même force, donc une énergie presque constante
+    // Sparse impulses: one per time slot, all equally strong, so the energy is almost constant
     expect(cv(windows(drops))).toBeGreaterThan(3 * cv(windows(sparse)));
   });
 
@@ -416,7 +416,7 @@ test.describe('gouttes de pluie', () => {
     const balance = (l: Float32Array, r: Float32Array) => {
       const wl = windows(l);
       const wr = windows(r);
-      // Les fenêtres sans goutte ne disent rien de la place des gouttes
+      // Windows without a drop say nothing about where the drops are placed
       const d = wl.flatMap((v, i) => (v > 1e-12 && wr[i] > 1e-12 ? [10 * Math.log10(v / wr[i])] : []));
       const m = d.reduce((a, b) => a + b, 0) / d.length;
       return Math.sqrt(d.reduce((a, b) => a + (b - m) ** 2, 0) / d.length);
@@ -442,7 +442,7 @@ test.describe('ambiances : même sonie (à 2 LU près), sans saturation', () => 
       const e = new Engine(SR, 11);
       e.setScene({ layers: ambiance.layers, master: { gain: 1 } });
       e.play(1);
-      // 30 s : la houle de certaines ambiances fait varier la sonie d'un moment à l'autre
+      // 30 s: the swell of some ambiences makes the loudness vary from one moment to the next
       const [l, r] = renderEngine(e, SR * 31, 128);
       expect(l.every(Number.isFinite) && r.every(Number.isFinite)).toBe(true);
       expect(Math.max(peak(l), peak(r))).toBeLessThan(0.9);
@@ -452,7 +452,7 @@ test.describe('ambiances : même sonie (à 2 LU près), sans saturation', () => 
   }
 });
 
-/** Niveau, par canal, de ce qui est au-dessus de TREBLE_FROM (dBFS), mesuré comme le plafond. */
+/** Level, per channel, of what is above TREBLE_FROM (dBFS), measured the way the ceiling does. */
 function trebleLevel(x: Float32Array): number {
   const [a, b] = butterworthHighpass4(TREBLE_FROM, SR);
   let ms = 0;
@@ -464,7 +464,7 @@ function trebleLevel(x: Float32Array): number {
   return 10 * Math.log10(ms / (x.length - skip));
 }
 
-/** Rend une scène et renvoie aussi le gain le plus bas appliqué par le plafond (après la mise en route). */
+/** Renders a scene and also returns the lowest gain applied by the ceiling (after it has settled). */
 function renderWithCeiling(scene: Scene, seconds: number): { l: Float32Array; minGain: number } {
   const e = new Engine(SR, 21);
   e.setScene(scene);
@@ -492,7 +492,7 @@ test.describe('plafond de sécurité', () => {
       const treble = trebleLevel(l.subarray(SR * 2));
       const loud = kWeightedLoudness(l.subarray(SR * 2));
       expect(treble, `${c} : aigus à ${treble.toFixed(1)} dBFS`).toBeLessThan(TREBLE_CEILING + 0.5);
-      // Au moins 4 dB plus bas qu'avant : au niveau des ambiances
+      // At least 4 dB lower than before: at the level of the ambiences
       expect(loud, `${c} : ${loud.toFixed(1)} LUFS`).toBeLessThan(REFERENCE_LOUDNESS - 4);
     }
   });
@@ -525,7 +525,7 @@ test.describe('plafond de sécurité', () => {
     const settled = kWeightedLoudness(l.subarray(SR * 2));
     const meanSquareDb = (x: Float32Array) => 10 * Math.log10(x.reduce((a, v) => a + v * v, 0) / x.length + 1e-20);
     const settledRms = meanSquareDb(l.subarray(SR * 2));
-    // Fenêtres de 100 ms sur les deux premières secondes
+    // 100 ms windows over the first two seconds
     const win = SR / 10;
     for (let start = 0; start + win <= SR * 2; start += win) {
       const rmsDb = meanSquareDb(l.subarray(start, start + win));

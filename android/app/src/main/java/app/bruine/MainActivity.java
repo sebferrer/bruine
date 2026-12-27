@@ -12,9 +12,9 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(PlaybackPlugin.class);
         super.onCreate(savedInstanceState);
 
-        // Le moteur audio (AudioWorklet) tourne dans le processus de rendu de la WebView.
-        // On lui garde une priorité haute même quand l'appli n'est plus visible (écran éteint).
-        // Capacitor, lui, ne met pas la WebView en pause en arrière-plan (préférence KeepRunning à true par défaut).
+        // The audio engine (AudioWorklet) runs in the WebView's renderer process. Keep that process at high
+        // priority even when the app is no longer visible (screen off). Capacitor itself does not pause the
+        // WebView in the background (the KeepRunning preference is true by default).
         WebView webView = getBridge().getWebView();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             webView.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);

@@ -4,17 +4,17 @@ export interface PlaybackState {
   title: string;
   subtitle?: string;
   playing: boolean;
-  /** Heure de fin de la minuterie (ms depuis epoch), ou null. */
+  /** End time of the timer (ms since epoch), or null. */
   endsAt?: number | null;
-  /** Libellés de la notification, dans la langue de l'appli. `stopsAt` contient « {time} ». */
+  /** Notification labels, in the app's language. `stopsAt` contains "{time}". */
   labels?: { play: string; pause: string; stop: string; paused: string; stopsAt: string };
 }
 
 export type PlaybackAction = 'play' | 'pause' | 'stop';
 
 /**
- * Plugin natif Android (android/app/src/main/java/app/bruine/PlaybackPlugin.java) : service au premier
- * plan de type mediaPlayback, notification de lecture, boutons du casque, verrou de veille partiel.
+ * Native Android plugin (android/app/src/main/java/app/bruine/PlaybackPlugin.java): foreground service of
+ * type mediaPlayback, playback notification, headset buttons, partial wake lock.
  */
 export interface PlaybackPlugin {
   start(state: PlaybackState): Promise<void>;
@@ -25,7 +25,7 @@ export interface PlaybackPlugin {
   addListener(event: 'action', cb: (e: { action: PlaybackAction }) => void): Promise<PluginListenerHandle>;
 }
 
-/** Dans le navigateur : la Media Session API (contrôles de l'écran verrouillé, touches média). */
+/** In the browser: the Media Session API (lock screen controls, media keys). */
 class WebPlayback implements PlaybackPlugin {
   private listeners: ((e: { action: PlaybackAction }) => void)[] = [];
 
@@ -43,7 +43,7 @@ class WebPlayback implements PlaybackPlugin {
       ms.setActionHandler('pause', () => this.emit('pause'));
       ms.setActionHandler('stop', () => this.emit('stop'));
     } catch {
-      // Action non gérée par ce navigateur
+      // Action not supported by this browser
     }
   }
 

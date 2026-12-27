@@ -1,11 +1,11 @@
 /*
- * Bruine. Clair par défaut, sombre en option (Réglages). Une interface neutre, noir sur blanc :
- * la couleur vient des sons eux-mêmes (les cercles).
+ * Bruine. Light by default, dark as an option (Settings). A neutral interface, black on white: the color
+ * comes from the sounds themselves (the circles).
  */
 
 /*
- * Atkinson Hyperlegible barre ses zéros, ce qui donne un air d'outil de développeur aux chiffres
- * (« 44Ø Hz »). On emprunte donc les seuls chiffres à Source Sans 3.
+ * Atkinson Hyperlegible has slashed zeros, which makes numbers look like a developer tool ("44Ø Hz"). So the
+ * digits alone are borrowed from Source Sans 3.
  */
 @font-face {
   font-family: 'Bruine Chiffres';
@@ -19,8 +19,8 @@
 }
 
 /*
- * La couleur du son en cours teinte légèrement le fond (TintService). Propriétés déclarées pour que
- * le passage d'une couleur à l'autre se fasse en fondu.
+ * The color of the current sound lightly tints the background (TintService). These properties are declared so
+ * that going from one color to another fades.
  */
 @property --tint {
   syntax: '<color>';
@@ -38,7 +38,7 @@
   --bg-base: #fbfaf7;
   --surface-base: #ffffff;
   --panel-base: #f3f0eb;
-  /* Part de la couleur du son dans le fond, quand un son est choisi */
+  /* Share of the sound's color in the background, when a sound is chosen */
   --tint-amount: 9%;
   --bg: color-mix(in oklab, var(--tint) calc(var(--tint-on) * var(--tint-amount)), var(--bg-base));
   --surface: color-mix(in oklab, var(--tint) calc(var(--tint-on) * var(--tint-amount) / 3), var(--surface-base));
@@ -50,7 +50,7 @@
   --line: #ebe7e1;
   --line-strong: #dbd5cd;
   --danger: #b4452a;
-  /* Brun très sombre plutôt que noir : le clin d'œil de « bruine » (brun, en néerlandais) */
+  /* Very dark brown rather than black: the wink in "bruine" (brown, in Dutch) */
   --primary: #2a211c;
   --on-primary: #ffffff;
   --track: #e6e1da;
@@ -60,7 +60,7 @@
 
   --text: 'Bruine Chiffres', 'Atkinson Hyperlegible Next Variable', 'Atkinson Hyperlegible', system-ui, sans-serif;
   --mono: var(--text);
-  /* Les grands titres et les noms des sons : une serif douce, qui donne une voix à l'appli */
+  /* Big titles and sound names: a soft serif, which gives the app a voice */
   --display: 'Fraunces Variable', Georgia, serif;
 
   --gutter: 20px;
@@ -73,7 +73,7 @@
     --tint-on 1.6s ease;
 }
 
-/* Le thème du coucher, en bleu nuit : rien ne doit faire lampe dans une chambre noire */
+/* The bedtime theme, in night blue: nothing must act as a lamp in a dark bedroom */
 :root[data-theme='dark'] {
   --bg-base: #0f131b;
   --surface-base: #161b25;
@@ -95,7 +95,7 @@
   color-scheme: dark;
 }
 
-/* Fraunces n'a pas de caractères japonais : en japonais, les titres gardent la police du texte */
+/* Fraunces has no Japanese characters: in Japanese, titles keep the text font */
 html:lang(ja) {
   --display: var(--text);
 }
@@ -186,8 +186,8 @@ input[type='text'] {
 }
 
 /*
- * Trois niveaux de boutons, pas un de plus :
- * principal (plein), secondaire (fond doux), tertiaire (texte avec chevron).
+ * Three levels of buttons, no more: primary (solid), secondary (soft background), tertiary (text with a
+ * chevron).
  */
 .btn {
   display: inline-flex;
@@ -235,7 +235,7 @@ input[type='text'] {
   color: var(--danger);
 }
 
-/* Durées : une rangée de puces sur un même fond, la puce choisie en plein (pastille qui glisse) */
+/* Lengths: a row of chips on a shared background, the chosen chip in solid color (sliding pill) */
 .chips {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -268,8 +268,8 @@ input[type='text'] {
 }
 
 /*
- * Indicateur qui glisse sous l'élément actif d'un groupe (directive bSlide, src/app/ui/slide.ts).
- * Couleurs réglables par groupe : --slide-bg, --slide-shadow, --slide-radius.
+ * Indicator that slides under the active item of a group (bSlide directive, src/app/ui/slide.ts).
+ * Colors adjustable per group: --slide-bg, --slide-shadow, --slide-radius.
  */
 .slide-host {
   position: relative;
@@ -300,7 +300,7 @@ input[type='text'] {
   box-shadow: var(--slide-shadow, 0 0 0 1px var(--line-strong));
 }
 
-/* Le trait mesure 100 px et prend la largeur de l'onglet par scaleX (voir slide.ts) */
+/* The line is 100 px long and takes the width of the tab through scaleX (see slide.ts) */
 .slide-line {
   top: auto;
   bottom: 0;
@@ -324,7 +324,7 @@ input[type='text'] {
   }
 }
 
-/* En-tête commun à tous les écrans : une barre (logo ou retour, action), puis le titre */
+/* Header shared by all screens: a bar (logo or back, action), then the title */
 .page-bar {
   display: flex;
   align-items: center;
@@ -341,7 +341,7 @@ input[type='text'] {
   letter-spacing: -0.01em;
 }
 
-/* Titre en serif douce (noms des sons, titres des feuilles) */
+/* Title in a soft serif (sound names, sheet titles) */
 .display {
   font-family: var(--display);
   font-variation-settings: 'SOFT' 100;
@@ -360,7 +360,7 @@ input[type='text'] {
   text-decoration: none;
 }
 
-/* Choix exclusifs : une rangée de cases, la case choisie ressort */
+/* Exclusive choices: a row of cells, the chosen one stands out */
 .segmented {
   display: flex;
   padding: 3px;
@@ -400,7 +400,7 @@ input[type='text'] {
   color: var(--ink-3);
 }
 
-/* Les capitales espacées ne vont qu'à l'alphabet latin : en japonais, l'espacement écarte les caractères */
+/* Spaced capitals only suit the Latin alphabet: in Japanese, the spacing pulls the characters apart */
 html:lang(ja) .section-title {
   letter-spacing: normal;
 }

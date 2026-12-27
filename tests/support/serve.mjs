@@ -1,6 +1,6 @@
-// Petit serveur statique pour les tests : sert le build de production (dist/bruine/browser, ou le
-// dossier donné en second argument, comme dist/web), avec repli sur index.html pour les routes de l'appli.
-// Usage : node tests/support/serve.mjs [port] [dossier]
+// Small static server for the tests: serves the production build (dist/bruine/browser, or the folder given as
+// the second argument, like dist/web), falling back to index.html for the app's routes.
+// Usage: node tests/support/serve.mjs [port] [folder]
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';

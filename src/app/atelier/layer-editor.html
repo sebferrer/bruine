@@ -117,7 +117,7 @@
   }
 </div>
 
-<!-- Pente d'un filtre : nette (24 dB/octave), moyenne (12) ou progressive (6) -->
+<!-- Slope of a filter: sharp (24 dB/octave), medium (12) or gentle (6) -->
 <ng-template #slope let-filter let-label="label">
   <div class="segmented" bSlide role="radiogroup" [attr.aria-label]="label">
     @for (m of modes; track m) {

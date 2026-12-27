@@ -12,8 +12,8 @@ import { playerState } from './player-state';
 import { TimerSheet } from './timer-sheet';
 
 /**
- * La barre de lecture, en haut de l'écran sur toutes les pages : ce qui joue, la minuterie, lecture/pause,
- * et le volume général de l'appli.
+ * The playback bar, at the top of the screen on every page: what is playing, the timer, play/pause, and the
+ * main volume of the app.
  */
 @Component({
   selector: 'b-player-bar',

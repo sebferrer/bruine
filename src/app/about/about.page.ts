@@ -22,7 +22,10 @@ import { Slide } from '../ui/slide';
 
 export const VERSION = '0.1.0';
 
-/** Réglages : apparence, langue, volume, ordre des onglets, lecture écran éteint, et d'où vient l'appli. */
+/**
+ * Settings: appearance, language, volume, tab order, playback with the screen off, and where the app comes
+ * from.
+ */
 @Component({
   selector: 'b-about',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -155,7 +158,7 @@ export const VERSION = '0.1.0';
     section p { color: var(--ink-2); font-size: 15px; margin: 10px 0; }
     .segmented { margin-top: 12px; }
 
-    /* Une ligne qui s'ouvre ou s'active : langue, curseur de volume */
+    /* A row that opens or toggles: language, volume slider */
     .row {
       display: flex;
       align-items: center;
@@ -171,7 +174,7 @@ export const VERSION = '0.1.0';
     }
     .row-text { flex: 1; font-size: 16px; font-weight: 600; }
     .row b-icon { color: var(--ink-3); }
-    /* Les drapeaux (repris de Life Notes) sont dessinés dans un carré, avec leur propre liseré : on recadre en 3:2 */
+    /* The flags (taken from Life Notes) are drawn in a square, with their own edge: crop them to 3:2 */
     .flag {
       flex: none;
       width: 30px;
@@ -180,7 +183,7 @@ export const VERSION = '0.1.0';
       object-fit: cover;
     }
 
-    /* Interrupteur */
+    /* Switch */
     .switch {
       flex: none;
       position: relative;
@@ -207,7 +210,7 @@ export const VERSION = '0.1.0';
     :host-context([data-theme='dark']) [aria-checked='true'] .knob { transform: translateX(18px); background: var(--on-primary); }
 
     .order { list-style: none; margin: 10px 0 0; padding: 0; border-radius: 14px; background: var(--panel); overflow: hidden; }
-    /* Un fond plein par ligne : pendant l'animation, la ligne qui passe recouvre proprement l'autre */
+    /* A solid background per row: during the animation, the moving row cleanly covers the other one */
     .order li { display: flex; align-items: center; gap: 4px; min-height: 52px; padding: 0 6px 0 14px; background: var(--panel); }
     .order li + li { border-top: 1px solid var(--line); }
     .tab-name { flex: 1; display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
@@ -262,7 +265,7 @@ export class AboutPage implements OnInit {
       try {
         this.battery.set(await Playback.batteryStatus());
       } catch {
-        // Plugin absent : on n'affiche pas le bloc batterie
+        // Plugin missing: do not show the battery block
       }
     }
   }
@@ -278,8 +281,8 @@ export class AboutPage implements OnInit {
   }
 
   /**
-   * Monte ou descend un onglet. Les lignes glissent jusqu'à leur nouvelle place (technique FLIP :
-   * on note les positions avant, on change l'ordre, puis on anime depuis l'ancienne position).
+   * Moves a tab up or down. The rows slide to their new place (FLIP technique: record the positions, change
+   * the order, then animate from the old position).
    */
   protected move(tab: ListenTab, delta: -1 | 1): void {
     const list = this.orderList()?.nativeElement;
@@ -289,7 +292,8 @@ export class AboutPage implements OnInit {
     afterNextRender(
       () => {
         if (!list) return;
-        // Le bouton touché a bougé avec sa ligne : on lui rend le focus (ou à son voisin s'il est grisé)
+        // The pressed button moved with its row: give it back the focus (or give it to its neighbor if it is
+        // disabled)
         const row = list.querySelector<HTMLElement>(`li[data-tab="${tab}"]`);
         const same = row?.querySelector<HTMLButtonElement>(`button[data-dir="${delta}"]`);
         const other = row?.querySelector<HTMLButtonElement>(`button[data-dir="${-delta}"]`);
@@ -321,7 +325,7 @@ export class AboutPage implements OnInit {
     const file = input.files?.[0];
     input.value = '';
     if (!file) return;
-    // Une sauvegarde pèse quelques kilo-octets : au-delà de 5 Mo, ce n'en est pas une
+    // A backup weighs a few kilobytes: above 5 MB, it is not one
     const result = file.size > 5e6 ? null : this.backups.import(await file.text());
     if (!result) this.backupStatus.set(this.i18n.t('settings.backupInvalid'));
     else if (!result.mixes && !result.favorites) this.backupStatus.set(this.i18n.t('settings.backupNothing'));

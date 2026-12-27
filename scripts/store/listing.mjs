@@ -1,11 +1,11 @@
 /*
- * Images de la fiche Google Play, prêtes à envoyer : les captures de l'appli (play-store/<langue>/extras, prises
- * par npm run screenshots:store) dans un téléphone, avec leur légende, sur le fond de la fiche. Plus la bannière
- * (feature graphic, 1024 x 500) et le logo sous toutes ses formes (play-store/logo).
- * Même construction que les images de Life Notes (play-store/listing-generator), aux couleurs de Bruine.
+ * Google Play listing images, ready to upload: the app screenshots (play-store/<language>/extras, taken by
+ * npm run screenshots:store) inside a phone, with their caption, on the listing background. Plus the banner
+ * (feature graphic, 1024 x 500) and the logo in all its forms (play-store/logo).
+ * Built the same way as the Life Notes images (play-store/listing-generator), in Bruine's colors.
  *
- * Usage : npm run listing:store [-- fr] [-- en]
- * Textes, captures et couleurs : scripts/store/config/<langue>.json. Voir tests/store/README.md.
+ * Usage: npm run listing:store [-- fr] [-- en]
+ * Texts, screenshots and colors: scripts/store/config/<language>.json. See tests/store/README.md.
  */
 import { chromium } from '@playwright/test';
 import { build } from 'esbuild';
@@ -17,12 +17,12 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..');
 const OUT = process.env.STORE_OUT || join(ROOT, 'play-store');
 const CSS = readFileSync(join(HERE, 'template.css'), 'utf-8');
-// Largeur et hauteur de chaque type d'image (Google Play : le grand côté au plus deux fois le petit)
+// Width and height of each type of image (Google Play: the long side at most twice the short one)
 const SIZES = { standard: [1080, 1920], feature: [1024, 500] };
 
 const font = (file) =>
   `data:font/woff2;base64,${readFileSync(join(ROOT, 'node_modules/@fontsource-variable', file)).toString('base64')}`;
-// Les polices de l'appli : Fraunces pour les titres, Atkinson Hyperlegible pour le reste
+// The app's fonts: Fraunces for titles, Atkinson Hyperlegible for the rest
 const FONTS = `
 @font-face { font-family: 'Fraunces Variable'; font-weight: 100 900; src: url(${font('fraunces/files/fraunces-latin-soft-normal.woff2')}) format('woff2-variations');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
@@ -31,7 +31,7 @@ const FONTS = `
 @font-face { font-family: 'Atkinson Hyperlegible Next Variable'; font-weight: 200 800; src: url(${font('atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2')}) format('woff2-variations'); }
 `;
 
-/** Le fond de la fiche : le bleu nuit de l'icône, qui tourne au prune vers le bas. */
+/** The listing background: the icon's night blue, turning to plum towards the bottom. */
 const BACKGROUND = {
   standard: 'linear-gradient(180deg, #111723 0%, #1b1d33 45%, #3a2342 100%)',
   feature: 'linear-gradient(150deg, #111723 0%, #1d1e36 50%, #42264a 100%)',
@@ -43,7 +43,7 @@ function escapeHtml(text) {
 
 const dataUrl = (file) => `data:image/png;base64,${readFileSync(file).toString('base64')}`;
 
-// Une capture de play-store/<langue>/extras
+// A screenshot from play-store/<language>/extras
 function screenshot(lang, name) {
   const file = join(OUT, lang, 'extras', `${name}.png`);
   if (!existsSync(file)) throw new Error(`${file} manque : lancer d'abord « npm run screenshots:store »`);
@@ -100,7 +100,7 @@ function slideHtml(slide, config, lang, logo) {
   </div>`);
 }
 
-/** Le logo et le nom côte à côte, pour un fond clair (light) ou sombre (dark). */
+/** The logo and the name side by side, for a light (light) or dark (dark) background. */
 function wordmarkHtml(symbol, ink) {
   return page(`<div class="wordmark" style="display: inline-flex; align-items: center; gap: 56px; padding: 40px 72px 40px 40px;">
     <img src="${symbol}" style="width: 300px; height: 300px;">
@@ -109,13 +109,14 @@ function wordmarkHtml(symbol, ink) {
   </div>`);
 }
 
-// Dans la page, avant la capture
+// In the page, before the screenshot
 async function prepare() {
   await document.fonts.ready;
   await Promise.all(Array.from(document.images).map((image) => image.decode().catch(() => undefined)));
   const luminance = (d, i) => (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255;
 
-  // La barre d'état prend la couleur du haut de la capture ; la barre de gestes reste lisible sur son bas
+  // The status bar takes the color of the top of the screenshot; the gesture bar stays readable over its
+  // bottom
   for (const screen of document.querySelectorAll('.phone-screen')) {
     const image = screen.querySelector('.screen-image');
     const canvas = document.createElement('canvas');
@@ -131,7 +132,7 @@ async function prepare() {
     screen.style.setProperty('--indicator', luminance(data, bottom) > 0.5 ? 'rgba(0, 0, 0, .35)' : 'rgba(255, 255, 255, .5)');
   }
 
-  // Le grain, toujours le même (xorshift à graine fixe)
+  // The grain, always the same (xorshift with a fixed seed)
   for (const canvas of document.querySelectorAll('canvas.grain')) {
     const context = canvas.getContext('2d');
     const image = context.createImageData(canvas.width, canvas.height);
@@ -147,7 +148,7 @@ async function prepare() {
     context.putImageData(image, 0, 0);
   }
 
-  // Les légendes rapetissent jusqu'à tenir dans leur zone
+  // Captions shrink until they fit in their area
   for (const title of document.querySelectorAll('.fit .template-title')) {
     const box = title.parentElement;
     let size = parseFloat(getComputedStyle(title).fontSize);
@@ -156,7 +157,7 @@ async function prepare() {
       title.style.fontSize = `${size}px`;
     }
   }
-  // Le titre de la bannière aussi, sur une ligne
+  // So does the banner title, on one line
   for (const title of document.querySelectorAll('.template-feature .template-title')) {
     const row = title.closest('.feature-title-row');
     let size = parseFloat(getComputedStyle(title).fontSize);
@@ -186,7 +187,7 @@ async function logos(browser) {
     writeFileSync(join(dir, name), Buffer.from(url.split(',')[1], 'base64'));
     console.log(`${relative(ROOT, join(dir, name))}`);
   }
-  // Le logo et le nom, en PNG transparent
+  // The logo and the name, as a transparent PNG
   const symbol = dataUrl(join(dir, 'bruine-symbol-1024.png'));
   for (const [name, ink] of [
     ['bruine-wordmark-light.png', '#221c18'],
@@ -204,7 +205,8 @@ async function logos(browser) {
 
 async function main() {
   const langs = process.argv.slice(2).length > 0 ? process.argv.slice(2) : ['fr', 'en'];
-  // Chrome installé, comme les tests (PW_CHANNEL=chromium : celui de « npx playwright install chromium »)
+  // The installed Chrome, like the tests (PW_CHANNEL=chromium: the one from "npx playwright install
+  // chromium")
   const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'chrome' });
   try {
     const logo = await logos(browser);
@@ -219,7 +221,7 @@ async function main() {
         const tab = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
         await tab.setContent(slideHtml(slide, config, lang, logo));
         await tab.waitForSelector('body[data-ready]', { state: 'attached', timeout: 30000 });
-        // La bannière sans couche alpha, comme le demande Google Play : un JPEG
+        // The banner without an alpha channel, as Google Play requires: a JPEG
         const feature = slide.type === 'feature';
         const file = join(out, `${slide.id}.${feature ? 'jpg' : 'png'}`);
         await tab.locator('.template').screenshot(feature ? { path: file, type: 'jpeg', quality: 95 } : { path: file });

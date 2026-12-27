@@ -43,7 +43,7 @@ export class ListenPage {
   private readonly route = inject(ActivatedRoute);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
-  /** Tous les cercles ont la même taille : seuls la teinte et le grain distinguent les sons. */
+  /** All circles have the same size: only the color and the grain tell the sounds apart. */
   protected readonly discSize = 112;
   protected readonly colorSounds = COLOR_SOUNDS;
   protected readonly ambiances = AMBIANCES;
@@ -56,12 +56,12 @@ export class ListenPage {
   private longPressed = false;
 
   constructor() {
-    // Un onglet demandé dans l'adresse (retour de l'atelier après un enregistrement) l'emporte
+    // A tab requested in the address (coming back from the Studio after saving) takes precedence
     effect(() => {
       const asked = this.askedTab();
       if (asked && DEFAULT_TABS.includes(asked)) untracked(() => this.ui.listenTab.set(asked));
     });
-    // Sur un écran étroit, la rangée d'onglets défile : l'onglet choisi doit rester visible
+    // On a narrow screen, the row of tabs scrolls: the chosen tab must stay visible
     afterRenderEffect(() => {
       const row = this.host.nativeElement.querySelector<HTMLElement>('.tabs');
       const button = row?.querySelector<HTMLElement>(`#tab-${this.tab()}`);
@@ -71,14 +71,14 @@ export class ListenPage {
       if (b.right > r.right) row.scrollLeft += b.right - r.right + 8;
       else if (b.left < r.left) row.scrollLeft -= r.left - b.left + 8;
     });
-    // Les cercles des autres onglets se préparent pendant les temps morts : changer d'onglet reste instantané
+    // The circles of the other tabs are prepared during idle time: switching tabs stays instant
     afterNextRender(() => {
       const sounds = [...COLOR_SOUNDS, ...AMBIANCES, ...this.library.mine()];
       warmTextures(sounds.flatMap((s) => layerColors(s.layers).map((p) => [{ ...p, weight: 1 }])));
     });
   }
 
-  /** Le premier onglet de l'ordre choisi qui contient quelque chose. */
+  /** The first tab of the chosen order that contains something. */
   private defaultTab(): ListenTab {
     const order = this.store.tabs();
     return (

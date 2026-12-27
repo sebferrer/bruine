@@ -3,14 +3,14 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 import { Lang, StoreService } from '../core/store.service';
 import { I18nService, LANGS } from '../i18n/i18n.service';
 
-/** Les pages annexes du site, dans l'ordre du pied de page. Les adresses sont aussi dans start.routes.web.ts. */
+/** The secondary pages of the site, in footer order. The addresses are also in start.routes.web.ts. */
 const LINKS = [
   { path: '/updates', label: 'site.updates' },
   { path: '/privacy', label: 'site.privacy' },
   { path: '/terms-conditions', label: 'site.terms' },
 ] as const;
 
-/** Pied de page du site : le choix de la langue, les pages annexes, et qui fait Bruine. */
+/** Footer of the site: the language choice, the secondary pages, and who makes Bruine. */
 @Component({
   selector: 'b-site-foot',
   changeDetection: ChangeDetectionStrategy.OnPush,

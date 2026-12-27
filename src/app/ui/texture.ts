@@ -4,25 +4,25 @@ import { NoiseColor } from '../../dsp/types';
 import { COLORS } from '../core/sounds';
 
 /**
- * Textures des cercles : du bruit en deux dimensions, de la même couleur que le son.
- * Le blanc donne de la neige, le rose des nuages, le brun de grosses taches, le violet un grain très fin.
- * Synthèse par FFT, donc la texture se répète sans raccord visible (elle peut défiler à l'infini).
+ * Textures of the circles: two-dimensional noise, of the same color as the sound.
+ * White gives snow, pink gives clouds, brown gives large patches, violet gives a very fine grain.
+ * Synthesized by FFT, so the texture tiles without a visible seam (it can scroll forever).
  */
 export const TEXTURE_SIZE = 256;
 
 export interface TexturePart {
   color: NoiseColor;
   weight: number;
-  /** Correction de l'exposant selon les filtres (négatif : grain plus gros, plus flou). */
+  /** Correction of the exponent according to the filters (negative: coarser, blurrier grain). */
   grain?: number;
-  /** Houle de la couche (0 à 1) : dessinée en larges bandes lentes. */
+  /** Swell of the layer (0 to 1): drawn as wide, slow bands. */
   swell?: number;
 }
 
 const fields = new Map<string, Float32Array>();
 const urls = new Map<string, string>();
 
-/** Champ 2D normalisé dont l'amplitude spectrale suit |k|^exposant. */
+/** Normalized 2D field whose spectral amplitude follows |k|^exponent. */
 function field(exponent: number, seed: number): Float32Array {
   const e = Math.round(exponent * 10) / 10;
   const key = `${e}:${seed}`;
@@ -37,7 +37,7 @@ function field(exponent: number, seed: number): Float32Array {
     for (let x = 0; x < n; x++) {
       const kx = x <= n / 2 ? x : x - n;
       const r = Math.sqrt(kx * kx + ky * ky);
-      // Au-delà d'un rayon, on coupe : le grain le plus fin ne doit pas faire un damier
+      // Beyond a certain radius, cut: the finest grain must not turn into a checkerboard
       const a = r === 0 ? 0 : Math.pow(r, e) * (r > n * 0.42 ? 0 : 1);
       re[y * n + x] = a * rng.gauss();
       im[y * n + x] = a * rng.gauss();
@@ -79,8 +79,8 @@ function hexToRgb(hex: string): [number, number, number] {
 }
 
 /**
- * URL d'une texture. Une couleur seule garde son grain. Un mélange devient une seule matière : la teinte
- * moyenne de ses couches, le grain de sa pente réelle (filtres compris), et des bandes lentes s'il ondule.
+ * URL of a texture. A single color keeps its own grain. A mix becomes a single material: the average tint of
+ * its layers, the grain of its real slope (filters included), and slow bands if it has a swell.
  */
 export function textureUrl(parts: TexturePart[]): string {
   const list = parts.length ? parts : [{ color: 'grey' as NoiseColor, weight: 1 }];
@@ -114,10 +114,10 @@ export function textureUrl(parts: TexturePart[]): string {
   for (let i = 0; i < n * n; i++) {
     const x = i % n;
     const y = (i - x) / n;
-    // Un grain discret : on doit sentir la matière du bruit sans salir la couleur
+    // A subtle grain: the texture of the noise must be felt without muddying the color
     let shade = 1 + 0.11 * Math.tanh(f[i] * 0.8);
     if (swell > 0) {
-      // Deux vagues par motif, légèrement ondulées : le motif reste raccordable dans les deux sens
+      // Two waves per tile, slightly wavy: the pattern still tiles in both directions
       const wave = Math.sin(2 * Math.PI * ((2 * y) / n + 0.08 * Math.sin((2 * Math.PI * x) / n)));
       shade *= 1 + 0.24 * swell * wave;
     }
@@ -127,15 +127,16 @@ export function textureUrl(parts: TexturePart[]): string {
     img.data[i * 4 + 3] = 255;
   }
   ctx.putImageData(img, 0, 0);
-  // JPEG plutôt que PNG : du grain se compresse mal sans perte (≈ 150 Ko par texture en PNG), et l'encodage est plus rapide
+  // JPEG rather than PNG: grain compresses badly without loss (≈ 150 KB per texture in PNG), and encoding is
+  // faster
   const url = canvas.toDataURL('image/jpeg', 0.9);
   urls.set(key, url);
   return url;
 }
 
 /**
- * Prépare des textures à l'avance, une par temps mort du navigateur. Sans ça, ouvrir un onglet plein de
- * cercles (les ambiances) calcule une vingtaine de textures d'un coup et fige l'écran un instant.
+ * Prepares textures in advance, one per idle period of the browser. Without this, opening a tab full of
+ * circles (the ambiences) computes about twenty textures at once and freezes the screen for a moment.
  */
 export function warmTextures(list: TexturePart[][]): void {
   if (typeof document === 'undefined') return;

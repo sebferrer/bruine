@@ -1,18 +1,18 @@
 import { Localized } from './localized';
 
-/** Une version de l'appli, telle qu'elle apparaît sur la page /updates du site. */
+/** A version of the app, as it appears on the /updates page of the site. */
 export interface Release {
-  /** Sans le « v » : '0.1.0'. La plus récente doit être celle de VERSION (about.page.ts). */
+  /** Without the "v": '0.1.0'. The most recent one must match VERSION (about.page.ts). */
   version: string;
-  /** Date de sortie, AAAA-MM-JJ. */
+  /** Release date, YYYY-MM-DD. */
   date: string;
-  /** Une phrase par changement, dans le même ordre dans les deux langues. */
+  /** One sentence per change, in the same order in both languages. */
   notes: Localized<string[]>;
 }
 
 /**
- * Le journal des versions, de la plus récente à la plus ancienne. Pour annoncer une version : ajouter
- * une entrée en tête. Un test (tests/unit/site.spec.ts) vérifie l'ordre, les dates et les deux langues.
+ * The changelog, from the most recent version to the oldest. To announce a version: add an entry at the top.
+ * A test (tests/unit/site.spec.ts) checks the order, the dates and both languages.
  */
 export const RELEASES: Release[] = [
   {

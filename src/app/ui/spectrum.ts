@@ -14,8 +14,8 @@ import { traceColor } from '../core/sounds';
 import { layerShares } from './spectrum-model';
 
 /**
- * Spectre en direct de ce qui sort du moteur. Lissé par tiers d'octave et dans le temps : on veut
- * voir la pente d'un bruit, pas son agitation.
+ * Live spectrum of what comes out of the engine. Smoothed by third of an octave and over time: the point is
+ * to see the slope of a noise, not its agitation.
  */
 @Component({
   selector: 'b-spectrum',
@@ -36,24 +36,24 @@ import { layerShares } from './spectrum-model';
 })
 export class Spectrum {
   readonly height = input(120);
-  /** Couleur du tracé ; 'ink' prend la couleur du texte (pour le blanc, invisible en thème clair). */
+  /** Color of the line; 'ink' takes the text color (for white, invisible in the light theme). */
   readonly color = input('ink');
   readonly scale = input<'log' | 'linear'>('log');
-  /** Lignes des bandes d'octave de l'article (bande 0 = 31,25 Hz, jusqu'à la bande 9 = 16 kHz). */
+  /** Lines of the octave bands from the article (band 0 = 31.25 Hz, up to band 9 = 16 kHz). */
   readonly octaves = input(false);
-  /** Pente de référence à tracer, en dB/octave. */
+  /** Reference slope to draw, in dB/octave. */
   readonly guide = input<number | null>(null);
   readonly label = input('Spectre du son en cours');
-  /** Analyseur à lire (par défaut, la sortie du moteur). */
+  /** Analyser to read (by default, the engine's output). */
   readonly source = input<AnalyserNode | null>(null);
-  /** Texte affiché quand rien ne joue (vide : rien, le parent affiche déjà quelque chose). */
+  /** Text shown when nothing is playing (empty: nothing, the parent already shows something). */
   readonly hint = input('');
   /**
-   * Couches du mélange : à partir de deux, l'aire sous la courbe est partagée entre leurs couleurs,
-   * selon la part de chaque couche à chaque fréquence (modèle, spectrum-model.ts).
+   * Layers of the mix: from two up, the area under the curve is split between their colors, according to the
+   * share of each layer at each frequency (model, spectrum-model.ts).
    */
   readonly layers = input<LayerSpec[] | null>(null);
-  /** Faux : la courbe s'efface en fondu (le parent peut alors afficher autre chose à sa place). */
+  /** False: the curve fades out (the parent can then show something else in its place). */
   readonly active = input(true);
 
   private readonly audio = inject(AudioEngineService);
@@ -64,7 +64,7 @@ export class Spectrum {
   private prefix: Float64Array | null = null;
   private curve: Float32Array | null = null;
   private top = Number.NaN;
-  /** Opacité de la courbe, qui suit `active` en fondu rapide (environ 0,2 s). */
+  /** Opacity of the curve, which follows `active` with a quick fade (about 0.2 s). */
   private fade = 1;
   private sharesKey: unknown[] = [];
   private shares: Float32Array[] = [];
@@ -79,7 +79,7 @@ export class Spectrum {
 
   private loop = (): void => {
     this.raf = requestAnimationFrame(this.loop);
-    // 30 images par seconde suffisent, et la batterie en profite
+    // 30 frames per second are enough, and the battery benefits
     if (this.frame++ % 2 !== 0 || document.hidden) return;
     this.draw();
   };
@@ -114,7 +114,7 @@ export class Spectrum {
     const fMin = 20;
     const fMax = Math.min(20000, nyquist);
     const xOf = (f: number) => (log ? (Math.log(f / fMin) / Math.log(fMax / fMin)) * w : (f / fMax) * w);
-    // Zone du tracé au-dessus, repères de fréquence en dessous (jamais l'un sur l'autre)
+    // Plot area above, frequency marks below (never on top of each other)
     const ph = h - 18 * dpr;
     const font = styles.getPropertyValue('--text') || 'sans-serif';
 
@@ -135,7 +135,7 @@ export class Spectrum {
           ];
     for (const [f, text] of marks) {
       const x = Math.round(xOf(f)) + 0.5;
-      // Au repos, pas de grille : le texte d'attente ne doit pas être barré
+      // At rest, no grid: the waiting text must not be crossed out
       if (!analyser || !live) {
         ctx.fillStyle = ink3;
         const tw0 = ctx.measureText(text).width;
@@ -190,7 +190,7 @@ export class Spectrum {
       this.curve[i] += (db - this.curve[i]) * 0.18;
       peak = Math.max(peak, this.curve[i]);
     }
-    // Échelle verticale qui suit doucement le niveau : 60 dB de dynamique sous le maximum
+    // Vertical scale that gently follows the level: 60 dB of range below the maximum
     if (peak > -139) this.top = Number.isNaN(this.top) ? peak + 4 : this.top + (peak + 4 - this.top) * 0.05;
     if (Number.isNaN(this.top)) return;
     const range = 60;
@@ -200,7 +200,7 @@ export class Spectrum {
     const layered = this.layeredShares(cols, fMin, fMax, log);
     const color = this.color() === 'ink' ? ink : this.color();
     if (layered) {
-      // Les couleurs empilées dessinent déjà la courbe : pas de trait par-dessus
+      // The stacked colors already draw the curve: no line on top
       this.fillLayers(ctx, cols, w, ph, yOf, ink);
     } else {
       ctx.beginPath();
@@ -227,7 +227,7 @@ export class Spectrum {
 
     const guide = this.guide();
     if (guide !== null && log) {
-      // Droite de pente donnée, calée sur le niveau mesuré à 1 kHz
+      // Line with a given slope, aligned with the level measured at 1 kHz
       const i1k = Math.round((Math.log(1000 / fMin) / Math.log(fMax / fMin)) * cols);
       const ref = this.curve[Math.min(cols - 1, Math.max(0, i1k))];
       ctx.beginPath();
@@ -247,7 +247,7 @@ export class Spectrum {
     }
   }
 
-  /** Parts des couches par colonne, recalculées seulement quand les couches ou la géométrie changent. */
+  /** Shares of the layers per column, only recomputed when the layers or the geometry change. */
   private layeredShares(cols: number, fMin: number, fMax: number, log: boolean): boolean {
     const layers = (this.layers() ?? []).filter((l) => l.source.kind === 'noise' && !l.muted && l.gain > 0);
     if (layers.length < 2) return false;
@@ -266,7 +266,7 @@ export class Spectrum {
     return true;
   }
 
-  /** L'aire sous la courbe, découpée en bandes empilées, une par couche, dans sa couleur. */
+  /** The area under the curve, cut into stacked bands, one per layer, in its color. */
   private fillLayers(ctx: CanvasRenderingContext2D, cols: number, w: number, ph: number, yOf: (db: number) => number, ink: string): void {
     const curve = this.curve!;
     const lower = this.lower!;

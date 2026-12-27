@@ -4,14 +4,14 @@ import { Rng } from '../../dsp/rng';
 import { Scene } from '../../dsp/types';
 
 /**
- * Export WAV : le même moteur que la lecture, rendu hors temps réel dans un Worker.
- * On écrit du PCM 16 bits stéréo par morceaux d'une seconde, sans jamais tout garder en mémoire.
+ * WAV export: the same engine as playback, rendered offline in a Worker.
+ * Writes 16-bit stereo PCM in one-second chunks, without ever holding everything in memory.
  */
 export interface ExportRequest {
   scene: Scene;
   seconds: number;
   sampleRate: number;
-  /** Morceaux en base64 (pour le plugin Filesystem sur Android) plutôt qu'en binaire. */
+  /** Chunks in base64 (for the Filesystem plugin on Android) rather than binary. */
   base64: boolean;
 }
 
@@ -33,7 +33,7 @@ function wavHeader(frames: number, sampleRate: number): Uint8Array {
   text(12, 'fmt ');
   v.setUint32(16, 16, true);
   v.setUint16(20, 1, true); // PCM
-  v.setUint16(22, 2, true); // stéréo
+  v.setUint16(22, 2, true); // stereo
   v.setUint32(24, sampleRate, true);
   v.setUint32(28, sampleRate * 4, true);
   v.setUint16(32, 4, true);
@@ -79,7 +79,7 @@ addEventListener('message', ({ data }: MessageEvent<ExportRequest>) => {
         if (t < fadeIn) g = t / fadeIn;
         const rest = frames - t;
         if (rest < fadeOut) g = Math.min(g, rest / fadeOut);
-        // Dither triangulaire avant de passer en 16 bits
+        // Triangular dither before converting to 16 bits
         const l = left[i] * g * 32767 + (dither.unit() - dither.unit());
         const r = right[i] * g * 32767 + (dither.unit() - dither.unit());
         pcm.setInt16(i * 4, Math.max(-32768, Math.min(32767, Math.round(l))), true);

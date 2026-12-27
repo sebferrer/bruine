@@ -11,19 +11,19 @@ import { it } from './it';
 import { ja } from './ja';
 import { pt } from './pt';
 
-/** Une langue du menu des réglages. Son nom est écrit dans la langue elle-même. */
+/** A language of the settings menu. Its name is written in the language itself. */
 export interface Language {
   id: Lang;
   name: string;
-  /** Drapeau dans public/flags (repris de Life Notes, mêmes langues). */
+  /** Flag in public/flags (taken from Life Notes, same languages). */
   flag: string;
-  /** Pour les heures (Intl). */
+  /** For times (Intl). */
   locale: string;
-  /** Traduction disponible. Une langue pas encore prête est affichée, mais pas choisissable. */
+  /** Translation available. A language that is not ready yet is shown, but cannot be chosen. */
   ready: boolean;
 }
 
-/** Les sept langues, comme Life Notes. Pour en ajouter une : son dictionnaire, ici, puis dans `Lang`. */
+/** The seven languages, like Life Notes. To add one: its dictionary, an entry here, then its code in `Lang`. */
 export const LANGUAGES: Language[] = [
   { id: 'en', name: 'English', flag: 'flags/en.svg', locale: 'en-US', ready: true },
   { id: 'fr', name: 'Français', flag: 'flags/fr.svg', locale: 'fr-FR', ready: true },
@@ -38,12 +38,12 @@ export const LANGS = LANGUAGES.filter((l) => l.ready);
 
 const DICTIONARIES: Record<Lang, Translation> = { en, fr, de, es, it, pt, ja };
 
-/** Virgule décimale (« 3,26 kHz ») dans ces langues, point dans les autres. */
+/** Decimal comma ("3,26 kHz") in these languages, a point in the others. */
 const DECIMAL_COMMA: ReadonlySet<Lang> = new Set<Lang>(['fr', 'de', 'es', 'it', 'pt']);
-/** Une espace avant le signe % (« 42 % ») dans ces langues, collé dans les autres. */
+/** A space before the % sign ("42 %") in these languages, none in the others. */
 const SPACED_PERCENT: ReadonlySet<Lang> = new Set<Lang>(['fr', 'de', 'es']);
 
-/** Les traductions sont dans le code : rien à télécharger, disponibles dès le démarrage, même hors ligne. */
+/** The translations are in the code: nothing to download, available from startup, even offline. */
 class BundledLoader implements TranslocoLoader {
   getTranslation(lang: string): Observable<TranslocoTranslation> {
     return of((DICTIONARIES[lang as Lang] ?? en) as unknown as TranslocoTranslation);
@@ -63,7 +63,7 @@ export function provideI18n(): (Provider | EnvironmentProviders)[] {
       },
       loader: BundledLoader,
     }),
-    // Toutes les langues sont chargées avant le premier affichage : translate() répond tout de suite
+    // All languages are loaded before the first render: translate() answers right away
     provideAppInitializer(() => {
       const transloco = inject(TranslocoService);
       return firstValueFrom(forkJoin(LANGS.map((l) => transloco.load(l.id))));
@@ -72,8 +72,8 @@ export function provideI18n(): (Provider | EnvironmentProviders)[] {
 }
 
 /**
- * Point d'entrée des textes de l'appli. `t()` lit la langue courante (un signal) : les gabarits et les
- * `computed` qui l'appellent se mettent à jour d'eux-mêmes quand on change de langue.
+ * Entry point for the app's texts. `t()` reads the current language (a signal): the templates and `computed`
+ * that call it update by themselves when the language changes.
  */
 @Injectable({ providedIn: 'root' })
 export class I18nService {
@@ -100,7 +100,7 @@ export class I18nService {
     return DECIMAL_COMMA.has(this.lang()) ? s.replace('.', ',') : s;
   }
 
-  /** Séparateur de liste : « , » ou la virgule japonaise « 、 ». */
+  /** List separator: ", " or the Japanese comma "、". */
   comma(): string {
     return this.lang() === 'ja' ? '、' : ', ';
   }
@@ -123,7 +123,7 @@ export class I18nService {
     return this.t('effects.perOctave', { value: `${v > 0 ? '+' : v < 0 ? '-' : ''}${s}` });
   }
 
-  /** « 42 min », « 1 h 05 », « 50 s ». */
+  /** "42 min", "1 h 05", "50 s". */
   duration(ms: number): string {
     const seconds = Math.round(ms / 1000);
     if (seconds < 60) return this.t('units.seconds', { n: seconds });
@@ -134,7 +134,7 @@ export class I18nService {
     return m === 0 ? this.t('units.hours', { h }) : this.t('units.hoursMinutes', { h, m: String(m).padStart(2, '0') });
   }
 
-  /** Heure du jour, à la façon de la langue (« 23:40 », « 11:40 PM », « 23時40分 »...). */
+  /** Time of day, written the way the language does ("23:40", "11:40 PM", "23時40分"...). */
   clock(epoch: number): string {
     const locale = LANGUAGES.find((l) => l.id === this.lang())?.locale ?? 'en-US';
     return new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(new Date(epoch));

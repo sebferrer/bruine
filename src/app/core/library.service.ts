@@ -6,7 +6,7 @@ import { Playable, PlayerService } from './player.service';
 import { AMBIANCES, COLOR_SOUNDS, Sound } from './sounds';
 import { SoundTweak, StoreService } from './store.service';
 
-/** Les sons de l'écran Écouter : couleurs, ambiances, et les mélanges enregistrés depuis l'atelier. */
+/** The sounds of the Listen screen: colors, ambiences, and the mixes saved from the Studio. */
 @Injectable({ providedIn: 'root' })
 export class LibraryService {
   private readonly store = inject(StoreService);
@@ -22,7 +22,7 @@ export class LibraryService {
 
   readonly all = computed(() => [...COLOR_SOUNDS, ...AMBIANCES, ...this.mine()]);
 
-  /** Les favoris, dans l'ordre où on les a ajoutés (un mélange supprimé disparaît de lui-même). */
+  /** The favorites, in the order they were added (a deleted mix disappears by itself). */
   readonly favorites = computed(() =>
     this.store
       .favorites()
@@ -31,7 +31,7 @@ export class LibraryService {
   );
 
   constructor() {
-    // Au démarrage, on retrouve le dernier son écouté (sans le lancer)
+    // At startup, restore the last sound played (without starting it)
     const last = this.store.lastSoundId();
     const sound = last ? this.find(last) : undefined;
     if (sound && !this.player.current()) {
@@ -39,7 +39,7 @@ export class LibraryService {
       this.player.current.set(item);
       this.audio.setScene(this.player.sceneOf(item));
     }
-    // Changer de langue renomme aussi ce qui joue (barre de lecture, notification)
+    // Changing the language also renames what is playing (playback bar, notification)
     effect(() => {
       this.i18n.lang();
       untracked(() => {
@@ -76,13 +76,13 @@ export class LibraryService {
       id: sound.id,
       title: this.label(sound),
       kind: 'sound',
-      // Identifiants préfixés : passer d'un son à l'autre fait toujours un fondu enchaîné
+      // Prefixed ids: going from one sound to another always crossfades
       layers: sound.layers.map((l) => ({ ...l, id: `${sound.id}/${l.id}` })),
       master: masterOf(this.store.tweakFor(sound.id)),
     };
   }
 
-  /** Toucher un cercle : lance le son, ou le met en pause s'il jouait déjà. */
+  /** Tapping a circle: plays the sound, or pauses it if it was already playing. */
   tap(sound: Sound): void {
     if (this.player.isCurrent(sound.id)) {
       this.player.toggle();

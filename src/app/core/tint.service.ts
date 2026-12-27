@@ -3,8 +3,8 @@ import { PlayerService } from './player.service';
 import { COLORS, layerColors } from './sounds';
 
 /**
- * L'appli prend la couleur du son choisi : le fond se teinte légèrement de sa teinte (la moyenne de ses
- * couches, pondérée par leur volume). Le fondu est fait en CSS (--tint, --tint-on dans styles.css).
+ * The app takes the color of the chosen sound: the background is lightly tinted with it (the average of its
+ * layers, weighted by their volume). The fade is done in CSS (--tint, --tint-on in styles.css).
  */
 @Injectable({ providedIn: 'root' })
 export class TintService {

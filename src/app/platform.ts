@@ -1,14 +1,13 @@
 /**
- * Ce qui distingue l'appli Android du site web. Le build du site (npm run build:web) remplace ce fichier
- * par platform.web.ts (angular.json, configuration « web »). Rien d'autre que des constantes ici : beaucoup
- * de fichiers l'importent.
+ * What sets the Android app apart from the website. The site build (npm run build:web) replaces this file
+ * with platform.web.ts (angular.json, "web" configuration). Nothing but constants here: many files import it.
  */
 
-/** Build du site web : page d'accueil à la racine, l'appli sous /listen. */
+/** Website build: home page at the root, the app under /listen. */
 export const WEB_SITE = false;
 
-/** Adresse de l'écran Écouter. Dans l'appli, c'est la racine. */
+/** Address of the Listen screen. In the app, it is the root. */
 export const LISTEN_URL = '/';
 
-/** Pages qui ont leur propre mise en page, sans le menu ni la barre de lecture. Aucune dans l'appli. */
+/** Pages with their own layout, without the menu or the playback bar. None in the app. */
 export const SITE_PAGES: readonly string[] = [];

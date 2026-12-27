@@ -27,7 +27,7 @@ export type IconName =
   | 'share'
   | 'redo';
 
-/** Quelques icônes dessinées à la main, rien de plus. */
+/** A few hand-drawn icons, nothing more. */
 @Component({
   selector: 'b-icon',
   changeDetection: ChangeDetectionStrategy.OnPush,

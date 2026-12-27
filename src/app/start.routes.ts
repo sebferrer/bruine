@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
 import { ListenPage } from './listen/listen.page';
 
-/** Les premières routes de l'appli : elle s'ouvre directement sur Écouter. Le site web a les siennes (start.routes.web.ts). */
+/** The first routes of the app: it opens directly on Listen. The website has its own (start.routes.web.ts). */
 export const START_ROUTES: Routes = [{ path: '', component: ListenPage, title: 'Bruine' }];

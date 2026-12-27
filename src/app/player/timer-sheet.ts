@@ -10,8 +10,8 @@ import { Slider } from '../ui/slider';
 const MAX_MINUTES = 12 * 60;
 
 /**
- * Minuterie de sommeil, réglable à la minute près : un curseur pour aller vite, des boutons heures et
- * minutes (qu'on peut laisser appuyés) pour ajuster. Le son baisse doucement puis s'arrête.
+ * Sleep timer, adjustable to the minute: a slider to go fast, hour and minute buttons (which can be held
+ * down) to fine-tune. The sound fades gently, then stops.
  */
 @Component({
   selector: 'b-timer-sheet',
@@ -150,7 +150,7 @@ export class TimerSheet {
   protected readonly i18n = inject(I18nService);
   private readonly store = inject(StoreService);
 
-  /** Durée choisie, en minutes. */
+  /** Chosen length, in minutes. */
   protected readonly total = signal(this.store.lastTimer() ?? 30);
   protected readonly hours = computed(() => Math.floor(this.total() / 60));
   protected readonly minutesPart = computed(() => String(this.total() % 60).padStart(2, '0'));
@@ -169,7 +169,7 @@ export class TimerSheet {
   private held = false;
 
   constructor() {
-    // À l'ouverture, on repart de la minuterie en cours, sinon de la dernière choisie
+    // When opened, start from the running timer, otherwise from the last one chosen
     effect(() => {
       if (!this.ui.timerSheet()) return;
       untracked(() => {
@@ -184,7 +184,7 @@ export class TimerSheet {
     this.total.update((t) => Math.min(MAX_MINUTES, Math.max(0, t + delta)));
   }
 
-  /** Un appui long fait défiler la valeur, de plus en plus vite. */
+  /** A long press scrolls the value, faster and faster. */
   protected hold(delta: number): void {
     this.release();
     this.held = false;
@@ -203,7 +203,7 @@ export class TimerSheet {
     this.repeat = null;
   }
 
-  /** Un simple toucher (pas un appui long, qui a déjà fait défiler) avance d'un cran. */
+  /** A simple tap (not a long press, which has already scrolled) moves one step. */
   protected tapStep(delta: number): void {
     if (this.held) {
       this.held = false;

@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   appName: 'Bruine',
   webDir: 'dist/bruine/browser',
   android: {
-    // Fond de la WebView au démarrage, avant le premier rendu (le thème clair par défaut)
+    // WebView background at startup, before the first render (the light theme, used by default)
     backgroundColor: '#ffffff',
   },
 };

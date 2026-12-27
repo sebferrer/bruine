@@ -15,22 +15,22 @@ import { PlayerBar } from './player/player-bar';
 import { Icon } from './ui/icon';
 import { Slide } from './ui/slide';
 
-/** « /updates », « /updates/ » et « /updates#v0.1.0 » désignent la même page du site. */
+/** "/updates", "/updates/" and "/updates#v0.1.0" are the same page of the site. */
 function isSitePage(url: string): boolean {
   const path = url.split(/[?#]/)[0];
   return SITE_PAGES.includes(path.length > 1 ? path.replace(/\/$/, '') : path);
 }
 
 /**
- * Tout ce qui reste à l'écran est en haut : menu et barre de lecture. Rien n'est fixé en bas,
- * pour ne jamais passer sous la barre de navigation d'Android, quel que soit le téléphone (boutons
- * retour/accueil des anciens modèles compris).
+ * Everything that stays on screen is at the top: menu and playback bar. Nothing is fixed at the bottom, so
+ * that nothing ever ends up under the Android navigation bar, whatever the phone (including the back/home
+ * buttons of older models).
  *
- * Trois niveaux qui ne se ressemblent pas, pour qu'on ne les confonde pas : le sélecteur de page
- * (pastille sur fond gris), ce qui joue (cercle, titre, lecture), puis les onglets de la page (soulignés).
+ * Three levels that look different, so that they are not confused: the page selector (pill on a grey
+ * background), what is playing (circle, title, playback), then the page's tabs (underlined).
  *
- * Sur le site web, l'accueil et ses pages annexes (mises à jour, pages légales) ont leur propre mise
- * en page : ni menu ni barre de lecture.
+ * On the website, the home page and the pages around it (updates, legal pages) have their own layout: no menu
+ * and no playback bar.
  */
 @Component({
   selector: 'b-root',
@@ -99,7 +99,7 @@ function isSitePage(url: string): boolean {
       margin: 0 auto;
       padding: 8px 8px 0 16px;
     }
-    /* Le sélecteur de page : deux cases égales, la pastille glisse de l'une à l'autre (bSlide) */
+    /* The page selector: two equal cells, the pill slides from one to the other (bSlide) */
     .home {
       display: grid;
       place-items: center;
@@ -136,7 +136,7 @@ function isSitePage(url: string): boolean {
     .switch a.here {
       color: var(--ink);
     }
-    /* Trois onglets sur un petit écran : les mots suffisent */
+    /* Three tabs on a small screen: words are enough */
     .switch.three b-icon {
       display: none;
     }
@@ -172,10 +172,10 @@ function isSitePage(url: string): boolean {
     main {
       max-width: 640px;
       margin: 0 auto;
-      /* De la marge en bas : même sur un téléphone qui déclarerait mal sa barre de navigation, rien n'est caché */
+      /* Some margin at the bottom: even on a phone that misreports its navigation bar, nothing is hidden */
       padding-bottom: calc(max(env(safe-area-inset-bottom), 48px) + 24px);
     }
-    /* Les pages du site prennent toute la largeur et gèrent leurs marges */
+    /* The site's pages take the full width and handle their own margins */
     main.wide {
       max-width: none;
       padding-bottom: 0;
@@ -188,7 +188,7 @@ export class App {
   protected readonly shared = inject(SharedService);
   protected readonly web = WEB_SITE;
   protected readonly listenUrl = LISTEN_URL;
-  /** Sur une page du site, accueil ou page annexe (jamais dans l'appli Android). */
+  /** On a page of the site, home or secondary (never in the Android app). */
   protected readonly onSite = WEB_SITE
     ? toSignal(
         inject(Router).events.pipe(
@@ -198,7 +198,7 @@ export class App {
         { initialValue: isSitePage(location.pathname) },
       )
     : () => false;
-  /** « Écouter » reste allumé même avec un onglet dans l'adresse (/?tab=mine). */
+  /** "Listen" stays lit even with a tab in the address (/?tab=mine). */
   protected readonly listenActive: IsActiveMatchOptions = {
     paths: 'exact',
     queryParams: 'ignored',
@@ -208,11 +208,11 @@ export class App {
 
   constructor() {
     const store = inject(StoreService);
-    // Retrouve le dernier son écouté dès le démarrage
+    // Restores the last sound played at startup
     inject(LibraryService);
-    // Le fond prend la couleur du son choisi
+    // The background takes the color of the chosen sound
     inject(TintService);
-    // Bouton retour d'Android : ferme ce qui est ouvert, revient en arrière, puis quitte depuis Écouter
+    // Android back button: closes what is open, goes back, then quits from Listen
     inject(BackService);
     effect(() => {
       const theme = store.theme();

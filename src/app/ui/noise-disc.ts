@@ -17,16 +17,16 @@ const SPEED: Record<NoiseColor, number> = {
 };
 
 interface Ring {
-  /** Diamètre en % du cercle. */
+  /** Diameter as a % of the circle. */
   size: number;
   image: string;
   speed: number;
 }
 
-/** Rayon du halo, dans un carré de 100 qui déborde du cercle de 10 % de chaque côté. */
+/** Radius of the halo, in a square of 100 that extends 10% beyond the circle on each side. */
 const HALO_R = 46;
 
-/** Un cercle dont le rayon ondule : k vagues sur le tour, d'amplitude amp. */
+/** A circle whose radius undulates: k waves around it, with amplitude amp. */
 function wavePath(k: number, amp: number, n = 120): string {
   let d = '';
   for (let i = 0; i < n; i++) {
@@ -37,16 +37,16 @@ function wavePath(k: number, amp: number, n = 120): string {
   return `${d}Z`;
 }
 
-/** Deux vagues dont l'amplitude enfle et retombe (morphing SVG), l'une plus fine que l'autre. */
+/** Two waves whose amplitude swells and falls (SVG morphing), one finer than the other. */
 const WAVE_A = { from: wavePath(7, 1), values: [wavePath(7, 1), wavePath(7, 2.8), wavePath(7, 1)].join(';') };
 const WAVE_B = { from: wavePath(5, 2.2), values: [wavePath(5, 2.2), wavePath(5, 0.7), wavePath(5, 2.2)].join(';') };
 
 /**
- * Un cercle de bruit. Une couleur seule : un disque dont le grain suit la couleur du son.
- * Un mélange : des anneaux concentriques, un par couche, dont la surface suit le volume de la couche.
- * Pendant la lecture, le grain dérive doucement et le cercle suit le niveau du son. Avec `halo`, un
- * anneau en forme de vague, dans la couleur du son, tourne lentement autour, enfle et pulse ; en pause,
- * il ne reste qu'un fin cercle discret.
+ * A noise circle. A single color: a disc whose grain follows the color of the sound.
+ * A mix: concentric rings, one per layer, whose area follows the volume of the layer.
+ * During playback, the grain drifts slowly and the circle follows the level of the sound. With `halo`, a
+ * wave-shaped ring in the color of the sound turns slowly around it, swells and pulses; when paused, only a
+ * thin, discreet circle remains.
  */
 @Component({
   selector: 'b-disc',
@@ -125,12 +125,12 @@ const WAVE_B = { from: wavePath(5, 2.2), values: [wavePath(5, 2.2), wavePath(5, 
     :host(.live) .ring {
       animation-play-state: running;
     }
-    /* Le cercle qui joue suit le niveau réel du son (LevelService) */
+    /* The playing circle follows the real level of the sound (LevelService) */
     :host(.live) {
       scale: calc(1 + var(--pulse, 0) * 0.035);
       transition: scale 0.2s linear;
     }
-    /* La nuit, les cercles ne doivent pas éblouir */
+    /* At night, the circles must not dazzle */
     :host-context([data-theme='dark']) {
       filter: brightness(0.82) saturate(0.9);
     }
@@ -148,7 +148,7 @@ const WAVE_B = { from: wavePath(5, 2.2), values: [wavePath(5, 2.2), wavePath(5, 
     .halo circle {
       vector-effect: non-scaling-stroke;
     }
-    /* En pause : un fin cercle discret, pour dire « c'est celui-là » */
+    /* Paused: a thin, discreet circle, to say "this is the one" */
     .halo:not(.on) circle {
       stroke: var(--line-strong);
       stroke-width: 1.5;
@@ -192,7 +192,7 @@ export class NoiseDisc {
   readonly colors = input.required<TexturePart[]>();
   readonly size = input(120);
   readonly live = input(false);
-  /** Anneau autour du cercle : en vague pendant la lecture, un fin cercle en pause. */
+  /** Ring around the circle: a wave during playback, a thin circle when paused. */
   readonly halo = input(false);
 
   protected readonly waveA = WAVE_A;
@@ -200,7 +200,7 @@ export class NoiseDisc {
   protected readonly haloR = HALO_R;
   protected readonly reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /** La couleur de la couche la plus forte ; le blanc et le noir prennent un gris doux. */
+  /** The color of the loudest layer; white and black get a soft grey. */
   protected readonly haloColor = computed(() => {
     const parts = this.colors();
     if (!parts.length) return 'var(--ink-3)';
@@ -220,7 +220,7 @@ export class NoiseDisc {
     const parts = this.colors();
     if (parts.length === 0) return [{ size: 100, image: `url(${textureUrl([])})`, speed: 50 }];
     const total = parts.reduce((s, p) => s + p.weight, 0) || 1;
-    // La première couche à l'extérieur ; chaque anneau occupe une surface proportionnelle à son volume
+    // The first layer on the outside; each ring covers an area proportional to its volume
     let remaining = 1;
     return parts.map((p) => {
       const ring: Ring = {

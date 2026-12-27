@@ -9,7 +9,7 @@ export const routes: Routes = [
     title: 'Bruine',
   },
   {
-    // Un son reçu par un lien (https://bruine.app/shared#...)
+    // A sound received through a link (https://bruine.app/shared#...)
     path: 'shared',
     loadComponent: () => import('./shared/shared.page').then((m) => m.SharedPage),
     title: 'Bruine',

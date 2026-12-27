@@ -3,15 +3,15 @@ import { Rng } from './rng';
 import { SpectralShape } from './spectra';
 
 /**
- * Un générateur remplit un tampon, échantillon par échantillon.
- * Tout son état est conservé d'un appel à l'autre : découper un rendu en blocs de 128 ou le faire
- * d'un seul coup doit donner exactement les mêmes échantillons.
+ * A generator fills a buffer, sample by sample.
+ * All its state is kept from one call to the next: splitting a render into blocks of 128 or doing it in one
+ * go must give exactly the same samples.
  */
 export interface Generator {
   fill(out: Float32Array, n: number): void;
 }
 
-/** Bruit blanc : des tirages indépendants, uniformes entre -1 et 1. */
+/** White noise: independent draws, uniform between -1 and 1. */
 export class WhiteUniform implements Generator {
   constructor(private readonly rng: Rng) {}
 
@@ -21,7 +21,7 @@ export class WhiteUniform implements Generator {
   }
 }
 
-/** Bruit blanc gaussien : même couleur, autre distribution des valeurs. */
+/** Gaussian white noise: same color, different distribution of values. */
 export class WhiteGauss implements Generator {
   constructor(private readonly rng: Rng) {}
 
@@ -34,10 +34,10 @@ export class WhiteGauss implements Generator {
 export const VOSS_ROWS = 16;
 
 /**
- * Voss-McCartney à 16 rangées.
- * La rangée 0 change à chaque échantillon, la rangée j tous les 2^j échantillons : on compte les zéros
- * de poids faible d'un compteur, donc une seule des rangées 1 à 15 change à chaque pas.
- * La sortie est la somme glissante des rangées actives, divisée par 16.
+ * Voss-McCartney with 16 rows.
+ * Row 0 changes on every sample, row j every 2^j samples: the trailing zeros of a counter are counted, so
+ * only one of rows 1 to 15 changes at each step.
+ * The output is the running sum of the active rows, divided by 16.
  */
 export class VossMcCartney implements Generator {
   private readonly rows = new Float64Array(VOSS_ROWS);
@@ -50,7 +50,7 @@ export class VossMcCartney implements Generator {
     this.recomputeSum();
   }
 
-  /** Masque des rangées actives (bit j = rangée j). Utilisé par la démo qui coupe les rangées. */
+  /** Mask of the active rows (bit j = row j). Used by the demo that mutes rows. */
   setMask(mask: number): void {
     const m = mask & ((1 << VOSS_ROWS) - 1);
     if (m !== this.mask) {
@@ -59,7 +59,7 @@ export class VossMcCartney implements Generator {
     }
   }
 
-  /** Valeurs actuelles des rangées (pour l'animation de la démo). */
+  /** Current values of the rows (for the demo's animation). */
   peekRows(target: Float64Array): void {
     target.set(this.rows);
   }
@@ -77,11 +77,11 @@ export class VossMcCartney implements Generator {
     let sum = this.sum;
     let counter = this.counter;
     for (let i = 0; i < n; i++) {
-      // Rangée 0 : à chaque échantillon
+      // Row 0: on every sample
       let v = rng.uniform();
       if (mask & 1) sum += v - rows[0];
       rows[0] = v;
-      // Rangées 1 à 15 : celle d'indice (zéros de poids faible + 1)
+      // Rows 1 to 15: the one with index (trailing zeros + 1)
       counter = (counter + 1) & 0xffff;
       if (counter !== 0) {
         const j = 32 - Math.clz32(counter & -counter);
@@ -91,8 +91,8 @@ export class VossMcCartney implements Generator {
           rows[j] = v;
         }
       }
-      // La somme glissante accumule des erreurs d'arrondi : on la recalcule tous les 4096 échantillons,
-      // toujours aux mêmes instants pour que le résultat ne dépende pas du découpage en blocs.
+      // The running sum accumulates rounding errors: it is recomputed every 4096 samples, always at the same
+      // instants so that the result does not depend on how the blocks are split.
       if ((counter & 0x0fff) === 0) {
         sum = 0;
         for (let r = 0; r < VOSS_ROWS; r++) if (mask & (1 << r)) sum += rows[r];
@@ -105,15 +105,15 @@ export class VossMcCartney implements Generator {
 }
 
 /**
- * Coefficients des filtres de Paul Kellet, calculés pour 44,1 kHz : on garde les mêmes fréquences
- * de coupure en Hz quelle que soit la fréquence d'échantillonnage.
+ * Coefficients of Paul Kellet's filters, computed for 44.1 kHz: the same cutoff frequencies in Hz are kept
+ * whatever the sample rate.
  */
 function adaptPole(pole: number, gain: number, sampleRate: number): [number, number] {
   const p = Math.pow(pole, 44100 / sampleRate);
   return [p, (gain * (1 - p)) / (1 - pole)];
 }
 
-/** Rose de Paul Kellet, version « economy » : trois filtres à un pôle. Précis à ±0,5 dB. */
+/** Paul Kellet's pink, "economy" version: three one-pole filters. Accurate to ±0.5 dB. */
 export class KelletEconomy implements Generator {
   private b0 = 0;
   private b1 = 0;
@@ -147,7 +147,7 @@ export class KelletEconomy implements Generator {
   }
 }
 
-/** Rose de Paul Kellet, version « refined » : sept termes. Précis à ±0,05 dB au-dessus de 9 Hz. */
+/** Paul Kellet's pink, "refined" version: seven terms. Accurate to ±0.05 dB above 9 Hz. */
 export class KelletRefined implements Generator {
   private readonly b = new Float64Array(7);
   private readonly p: Float64Array;
@@ -182,8 +182,8 @@ export class KelletRefined implements Generator {
 }
 
 /**
- * Brun par intégrateur à fuite : une marche aléatoire qui revient doucement vers zéro,
- * suivie d'un passe-haut qui retire la composante continue. Pente -6 dB/octave au-dessus de ~8 Hz.
+ * Brown from a leaky integrator: a random walk that slowly returns to zero, followed by a high-pass that
+ * removes the DC offset. Slope of -6 dB/octave above ~8 Hz.
  */
 export class LeakyBrown implements Generator {
   private y = 0;
@@ -213,8 +213,8 @@ export class LeakyBrown implements Generator {
 }
 
 /**
- * La marche aléatoire bornée de l'article : v += blanc × pas, bornée à [-1, 1].
- * Elle « colle » aux bornes et accumule de la composante continue : gardée pour la pédagogie.
+ * The bounded random walk from the article: v += white × step, bounded to [-1, 1].
+ * It "sticks" to its bounds and accumulates a DC offset: kept for teaching.
  */
 export class BoundedWalk implements Generator {
   private v = 0;
@@ -241,9 +241,9 @@ export class BoundedWalk implements Generator {
 }
 
 /**
- * Bruit velours : une impulsion de signe aléatoire par case de temps, à une position aléatoire dans la
- * case. Spectre plat comme le blanc, mais beaucoup plus doux à l'oreille quand la densité est haute ;
- * à faible densité, on entend des gouttes ou des crépitements.
+ * Velvet noise: one impulse of random sign per time slot, at a random position in the slot. Flat spectrum
+ * like white noise, but much softer to the ear at high density; at low density, it sounds like drops or
+ * crackles.
  */
 export class VelvetNoise implements Generator {
   private period = 1;
@@ -280,12 +280,12 @@ export class VelvetNoise implements Generator {
   }
 }
 
-/** Un générateur qui fabrique directement ses deux canaux : des sons placés dans l'espace. */
+/** A generator that makes its two channels directly: sounds placed in space. */
 export interface StereoGenerator {
   fillStereo(left: Float32Array, right: Float32Array, n: number): void;
   /**
-   * Largeur, comme pour les bruits : 0 = la même chose dans les deux oreilles, au centre ; 1 = des sons
-   * décorrélés, étalés de gauche à droite.
+   * Width, as for the noises: 0 = the same thing in both ears, centered; 1 = decorrelated sounds, spread from
+   * left to right.
    */
   setSpread(spread: number): void;
 }
@@ -294,40 +294,40 @@ export function isStereo(gen: Generator): gen is Generator & StereoGenerator {
   return typeof (gen as Partial<StereoGenerator>).fillStereo === 'function';
 }
 
-/** Nombre maximal de « tocs » graves (grosses gouttes, gros crépitements) en même temps. */
+/** Maximum number of low "thuds" (big drops, big crackles) at the same time. */
 const THUMP_VOICES = 16;
 
-/** Le caractère d'un son fait d'impacts : gouttes de pluie, crépitements de feu. */
+/** The character of a sound made of impacts: raindrops, fire crackles. */
 export interface ImpactProfile {
-  /** Écart de niveau entre le plus petit et le plus gros impact. */
+  /** Level gap between the smallest and the biggest impact. */
   rangeDb: number;
-  /** Fréquences de résonance, du plus gros au plus petit impact. */
+  /** Resonance frequencies, from the biggest to the smallest impact. */
   fLow: number;
   fHigh: number;
-  /** Nombre de résonances partagées entre fLow et fHigh (un impact se place entre deux voisines). */
+  /** Number of resonances spread between fLow and fHigh (an impact sits between two neighbors). */
   bands: number;
-  /** Sélectivité des résonances : plus c'est bas, plus c'est un « tic » et moins un bip. */
+  /** Selectivity of the resonances: the lower it is, the more of a "tick" and the less of a beep. */
   q: number;
-  /** Durée de l'impact (constante de temps de la décroissance), en ms. */
+  /** Duration of the impact (time constant of the decay), in ms. */
   tauMin: number;
   tauSize: number;
   tauRandom: number;
-  /** Durées tenues par chaque résonance (ms) : un impact se place entre deux voisines. */
+  /** Durations held by each resonance (ms): an impact sits between two neighbors. */
   taus: number[];
-  /** Montée de l'impact (ms) : 0 = d'un coup (sec, qui claque), quelques dixièmes = plus doux. */
+  /** Rise of the impact (ms): 0 = all at once (dry, snapping), a few tenths = softer. */
   attackMs: number;
-  /** Petite traîne après chaque impact, comme la résonance de la pièce : durée (ms) et niveau. */
+  /** Small tail after each impact, like the resonance of the room: duration (ms) and level. */
   tailMs: number;
   tailLevel: number;
-  /** Écart maximal de place gauche-droite (en angle de panoramique, π/4 = un côté entier). */
+  /** Maximum left-right offset (as a panning angle, π/4 = all the way to one side). */
   pan: number;
-  /** « Toc » grave des plus gros impacts : seuil de taille, fréquences, niveau, durée (ms). */
+  /** Low "thud" of the biggest impacts: size threshold, frequencies, level, duration (ms). */
   thump: { above: number; fLow: number; fHigh: number; level: number; msMin: number; msRandom: number };
-  /** Petites rafales : après un impact, probabilité d'en suivre d'autres, combien au plus, écart (ms), taille relative. */
+  /** Small bursts: after an impact, probability that others follow, how many at most, gap (ms), relative size. */
   burst: { chance: number; max: number; gapMin: number; gapRandom: number; scale: number };
 }
 
-/** Gouttes de pluie sur une vitre, mesurées sur deux enregistrements. Montée douce, petite traîne. */
+/** Raindrops on a window, measured on two recordings. Soft rise, small tail. */
 export const RAIN_PROFILE: ImpactProfile = {
   rangeDb: 20,
   fLow: 500,
@@ -347,8 +347,8 @@ export const RAIN_PROFILE: ImpactProfile = {
 };
 
 /**
- * Crépitements de feu : secs (aucune montée), très contrastés, plus aigus que des gouttes, parfois en
- * petites rafales (un éclat, puis deux ou trois plus petits), et un « pop » grave pour les gros.
+ * Fire crackles: dry (no rise), very contrasted, higher-pitched than drops, sometimes in small bursts (a
+ * snap, then two or three smaller ones), and a low "pop" for the big ones.
  */
 export const FIRE_PROFILE: ImpactProfile = {
   rangeDb: 30,
@@ -369,26 +369,26 @@ export const FIRE_PROFILE: ImpactProfile = {
 };
 
 /**
- * Des impacts au hasard : gouttes de pluie sur une vitre, ou crépitements de feu, selon le profil.
- * - Les impacts arrivent au hasard (processus de Poisson), jamais à intervalles réguliers : c'est la
- *   régularité qui donne un grésillement électronique.
- * - Chaque impact est un petit coup de bruit qui s'éteint en quelques millisecondes, coloré par une
- *   résonance large. Beaucoup de petits, peu de gros ; un gros est plus fort, plus grave, plus long.
- * - Pour la pluie, chaque goutte monte en un tiers de milliseconde au lieu d'un échantillon, et laisse
- *   une petite traîne : c'est ce qui la rend douce plutôt que craquante.
- * - Chaque oreille reçoit son propre bruit, comme avec deux micros : les impacts sont placés dans
- *   l'espace sans sonner « dans la tête ».
+ * Random impacts: raindrops on a window, or fire crackles, depending on the profile.
+ * - The impacts arrive at random (Poisson process), never at regular intervals: regularity is what gives an
+ *   electronic buzz.
+ * - Each impact is a small burst of noise that dies out within a few milliseconds, colored by a wide
+ *   resonance. Many small ones, few big ones; a big one is louder, lower and longer.
+ * - For rain, each drop rises in a third of a millisecond instead of one sample, and leaves a small tail:
+ *   this is what makes it soft rather than crackly.
+ * - Each ear receives its own noise, as with two microphones: the impacts are placed in space without
+ *   sounding "inside the head".
  *
- * Pour ménager la batterie, rien n'est calculé impact par impact. Chaque résonance tient quelques
- * enveloppes qui décroissent chacune à son rythme ; un nouvel impact s'y ajoute, puis s'éteint tout
- * seul. Le coût ne dépend presque pas du nombre d'impacts, et une résonance sans rien à faire ne
- * calcule rien. Tout l'état tient dans des tableaux préalloués : aucune allocation pendant le rendu.
+ * To spare the battery, nothing is computed impact by impact. Each resonance holds a few envelopes that each
+ * decay at their own pace; a new impact is added to them, then dies out by itself. The cost hardly depends on
+ * the number of impacts, and a resonance with nothing to do computes nothing. All the state lives in
+ * preallocated arrays: no allocation during rendering.
  */
 export class RainDrops implements Generator, StereoGenerator {
   private readonly bands: number;
-  /** Les durées du profil, puis la traîne. */
+  /** The durations of the profile, then the tail. */
   private readonly classes: number;
-  // Enveloppes : [bande × durée], gauche et droite, leur décroissance, et la montée (soustraite)
+  // Envelopes: [band × duration], left and right, their decay, and the rise (subtracted)
   private readonly envL: Float64Array;
   private readonly envR: Float64Array;
   private readonly fall: Float64Array;
@@ -397,7 +397,7 @@ export class RainDrops implements Generator, StereoGenerator {
   private readonly atkR: Float64Array;
   private readonly atkFall: number;
   private readonly logTaus: number[];
-  // Résonances (passe-bande, b1 = 0, b2 = -b0), un état par oreille
+  // Resonances (band-pass, b1 = 0, b2 = -b0), one state per ear
   private readonly b0: Float64Array;
   private readonly a1: Float64Array;
   private readonly a2: Float64Array;
@@ -409,9 +409,9 @@ export class RainDrops implements Generator, StereoGenerator {
   private readonly xr2: Float64Array;
   private readonly yr1: Float64Array;
   private readonly yr2: Float64Array;
-  /** Une résonance dort quand ses enveloppes et son état sont éteints. */
+  /** A resonance sleeps when its envelopes and its state have died out. */
   private readonly awake: Uint8Array;
-  // « Tocs » graves : sinusoïdes amorties lancées par une impulsion
+  // Low "thuds": damped sinusoids started by an impulse
   private thumps = 0;
   private readonly c1 = new Float64Array(THUMP_VOICES);
   private readonly c2 = new Float64Array(THUMP_VOICES);
@@ -421,14 +421,14 @@ export class RainDrops implements Generator, StereoGenerator {
   private readonly tl = new Float64Array(THUMP_VOICES);
   private readonly tr = new Float64Array(THUMP_VOICES);
   private readonly tlife = new Int32Array(THUMP_VOICES);
-  // Rafale en cours : impacts restants, attente, et ce qu'ils gardent du premier
+  // Current burst: impacts left, wait, and what they keep from the first one
   private burstLeft = 0;
   private burstWait = 0;
   private burstSize = 0;
   private burstPos = 0;
   private burstPan = 0;
   private density = 2000;
-  /** Mélange des deux bruits d'excitation : corrélation gauche-droite = 1 - largeur. */
+  /** Mix of the two excitation noises: left-right correlation = 1 - width. */
   private spread = 1;
   private mid = Math.SQRT1_2;
   private side = Math.SQRT1_2;
@@ -471,8 +471,8 @@ export class RainDrops implements Generator, StereoGenerator {
     this.atkL = new Float64Array(p.bands);
     this.atkR = new Float64Array(p.bands);
     this.fall = Float64Array.from(taus, (t) => Math.exp(-1 / ((t / 1000) * sampleRate)));
-    // La montée : on retranche une enveloppe qui part du même niveau mais s'éteint en attackMs.
-    // Chaque durée est compensée pour que le sommet garde le niveau voulu.
+    // The rise: subtract an envelope that starts from the same level but dies out in attackMs. Each duration
+    // is compensated so that the peak keeps the intended level.
     const ta = Math.max(p.attackMs, 1e-6);
     this.atkFall = p.attackMs > 0 ? Math.exp(-1 / ((ta / 1000) * sampleRate)) : 0;
     this.lift = Float64Array.from(taus, (t) => {
@@ -484,7 +484,7 @@ export class RainDrops implements Generator, StereoGenerator {
     this.wait = this.interval();
   }
 
-  /** Impacts par seconde, en moyenne. */
+  /** Impacts per second, on average. */
   setDensity(perSecond: number): void {
     this.density = Math.min(20000, Math.max(5, perSecond));
   }
@@ -495,12 +495,15 @@ export class RainDrops implements Generator, StereoGenerator {
     this.mid = Math.sqrt(1 - this.spread / 2);
   }
 
-  /** Temps jusqu'au prochain impact, en échantillons : une loi exponentielle (processus de Poisson). */
+  /** Time until the next impact, in samples: an exponential distribution (Poisson process). */
   private interval(): number {
     return (-Math.log(1 - this.rng.unit()) * this.sampleRate) / this.density;
   }
 
-  /** Verse une enveloppe dans les résonances b et b + 1 (réparties selon bf), durée c et sa voisine (selon cf). */
+  /**
+   * Pours an envelope into resonances b and b + 1 (split according to bf), duration c and its neighbor
+   * (according to cf).
+   */
   private pour(b: number, bf: number, c: number, cf: number, l: number, r: number): void {
     this.pourBand(b, Math.sqrt(1 - bf), c, cf, l, r);
     this.pourBand(b + 1, Math.sqrt(bf), c, cf, l, r);
@@ -525,11 +528,11 @@ export class RainDrops implements Generator, StereoGenerator {
     this.awake[band] = 1;
   }
 
-  /** Un impact. `size`, `pos` et `pan` sont tirés au hasard, sauf dans une rafale. */
+  /** An impact. `size`, `pos` and `pan` are drawn at random, except within a burst. */
   private spawn(size = -1, pos = -1, pan = 2): void {
     const rng = this.rng;
     const p = this.profile;
-    // Taille entre 0 et 1, surtout petite
+    // Size between 0 and 1, mostly small
     if (size < 0) size = rng.unit() * rng.unit();
     const amp = Math.pow(10, (p.rangeDb * (size - 1)) / 20);
     if (pan > 1) pan = this.spread * (2 * rng.unit() - 1);
@@ -537,11 +540,11 @@ export class RainDrops implements Generator, StereoGenerator {
     const gl = Math.cos(angle) * Math.SQRT2;
     const gr = Math.sin(angle) * Math.SQRT2;
 
-    // Plus gros, plus grave : une place entre deux résonances voisines
+    // The bigger, the lower: a place between two neighboring resonances
     if (pos < 0) pos = (0.6 * rng.unit() + 0.4 * (1 - size)) * (this.bands - 1);
     const b = Math.min(this.bands - 2, Math.floor(pos));
     const bf = pos - b;
-    // Plus gros, plus long : une place entre deux durées voisines
+    // The bigger, the longer: a place between two neighboring durations
     const tau = p.tauMin + p.tauSize * size + p.tauRandom * rng.unit();
     const lt = Math.log(tau);
     const taus = this.logTaus;
@@ -549,10 +552,10 @@ export class RainDrops implements Generator, StereoGenerator {
     while (c < taus.length - 2 && lt > taus[c + 1]) c++;
     const cf = Math.min(1, Math.max(0, (lt - taus[c]) / (taus[c + 1] - taus[c])));
     this.pour(b, bf, c, cf, amp * gl, amp * gr);
-    // La traîne : la dernière classe, plus discrète
+    // The tail: the last class, quieter
     if (p.tailLevel > 0) this.pour(b, bf, this.classes - 1, 0, amp * gl * p.tailLevel, amp * gr * p.tailLevel);
 
-    // Les plus gros impacts font un « toc » grave
+    // The biggest impacts make a low "thud"
     const t = p.thump;
     if (size > t.above && t.level > 0) {
       let v = this.thumps;
@@ -569,7 +572,7 @@ export class RainDrops implements Generator, StereoGenerator {
       const th = (2 * Math.PI * fb) / sr;
       this.c1[v] = 2 * r * Math.cos(th);
       this.c2[v] = -r * r;
-      // Une impulsion a·sin(θ) donne une sinusoïde amortie d'amplitude a
+      // An impulse a·sin(θ) gives a damped sinusoid of amplitude a
       this.kick[v] = amp * t.level * ((size - t.above) / (1 - t.above)) * Math.sin(th);
       this.z1[v] = this.z2[v] = 0;
       this.tl[v] = gl;
@@ -577,7 +580,7 @@ export class RainDrops implements Generator, StereoGenerator {
       this.tlife[v] = Math.ceil(6.9 * tb * sr) + 1;
     }
 
-    // Une petite rafale qui suit, parfois (crépitements)
+    // A small burst that follows, sometimes (crackles)
     const burst = p.burst;
     if (burst.chance > 0 && this.burstLeft === 0 && rng.unit() < burst.chance) {
       this.burstLeft = 1 + Math.floor(rng.unit() * burst.max);
@@ -588,7 +591,7 @@ export class RainDrops implements Generator, StereoGenerator {
     }
   }
 
-  /** Libère un « toc » fini : le dernier prend sa place. */
+  /** Frees a finished "thud": the last one takes its place. */
   private releaseThump(k: number): void {
     const last = --this.thumps;
     if (k === last) return;
@@ -617,7 +620,7 @@ export class RainDrops implements Generator, StereoGenerator {
         this.spawn(this.burstSize * (0.6 + 0.8 * rng.unit()), Math.min(bands - 1, Math.max(0, this.burstPos + jitter)), this.burstPan);
         this.burstWait = ((profile.burst.gapMin + profile.burst.gapRandom * rng.unit()) / 1000) * this.sampleRate;
       }
-      // Un bruit par oreille (corrélés selon la largeur), modulé par les enveloppes de chaque résonance
+      // One noise per ear (correlated according to the width), modulated by the envelopes of each resonance
       const n1 = rng.uniform();
       const n2 = rng.uniform();
       const nl = this.mid * n1 + this.side * n2;
@@ -626,7 +629,7 @@ export class RainDrops implements Generator, StereoGenerator {
       let r = 0;
       for (let b = 0; b < bands; b++) {
         if (!awake[b]) continue;
-        // eL, eR : la somme des enveloppes (positive) ; gL, gR : moins la montée
+        // eL, eR: the sum of the envelopes (positive); gL, gR: minus the rise
         let eL = 0;
         let eR = 0;
         const base = b * classes;
@@ -660,8 +663,9 @@ export class RainDrops implements Generator, StereoGenerator {
         yr1[b] = yr;
         l += yl;
         r += yr;
-        // Enveloppes et résonance éteintes (sous -140 dB) : la bande s'endort, tout remis à zéro
-        // (on regarde les enveloppes, pas leur différence avec la montée : au tout début d'un impact, elle vaut zéro)
+        // Envelopes and resonance died out (below -140 dB): the band goes to sleep, everything reset to zero
+        // (look at the envelopes, not at their difference with the rise: at the very start of an impact, it
+        // is zero)
         if (eL + eR < 1e-7 && Math.abs(yl) + Math.abs(yr) + Math.abs(yl2[b]) + Math.abs(yr2[b]) < 1e-7) {
           awake[b] = 0;
           for (let c = 0; c < classes; c++) envL[base + c] = envR[base + c] = 0;
@@ -689,7 +693,7 @@ export class RainDrops implements Generator, StereoGenerator {
     }
   }
 
-  /** Version mono (outil de calibrage) : la somme des deux canaux. */
+  /** Mono version (calibration tool): the sum of the two channels. */
   fill(out: Float32Array, n: number): void {
     for (let done = 0; done < n; done += 128) {
       const m = Math.min(128, n - done);
@@ -700,58 +704,60 @@ export class RainDrops implements Generator, StereoGenerator {
 }
 
 /**
- * Le caractère d'un ronronnement, réglé sur trois enregistrements de chats : 26 à 29 impulsions par
- * seconde, un temps doux 3 à 9 dB sous le temps fort, l'essentiel du son entre 125 Hz et 1 kHz.
+ * The character of a purr, tuned on three recordings of cats: 26 to 29 impulses per second, a soft phase 3 to
+ * 9 dB below the strong one, most of the sound between 125 Hz and 1 kHz.
  */
 export const PURR = {
-  /** Résonances (Hz), une par octave, et leur dosage (dB). */
+  /** Resonances (Hz), one per octave, and their balance (dB). */
   bands: [70, 140, 280, 560, 1120, 2240],
   levels: [-6, -3, 0, -3, -8, -15],
   q: 1.4,
-  /** Impulsions par seconde, au temps fort et au temps doux, et leur écart d'une respiration à l'autre. */
+  /** Impulses per second, in the strong and soft phases, and how much they vary from one breath to the next. */
   rateStrong: 26,
   rateSoft: 24.3,
   rateRandom: 0.8,
-  /** Irrégularité d'une impulsion à la suivante : écart de temps (part de la période) et de force. */
+  /** Irregularity from one impulse to the next: gap in time (share of the period) and in strength. */
   jitter: 0.06,
   shimmer: 0.25,
-  /** Niveau du temps doux et de la retombée qui le suit, par rapport au temps fort. */
+  /** Level of the soft phase and of the lull that follows it, relative to the strong phase. */
   soft: 0.42,
   gap: 0.12,
-  /** Durées (s) : le temps fort, le temps doux, la retombée. Chacune tirée entre son minimum et son maximum. */
+  /**
+   * Durations (s): the strong phase, the soft phase, the lull. Each drawn between its minimum and its
+   * maximum.
+   */
   strong: [0.8, 1.15],
   softer: [0.85, 1.45],
   pause: [0.08, 0.13],
-  /** Une impulsion (ms) : sa montée, son corps, sa traîne, et le niveau de la traîne. */
+  /** An impulse (ms): its rise, its body, its tail, and the level of the tail. */
   riseMs: 1.5,
   bodyMs: 3,
   tailMs: 14,
   tail: 0.18,
-  /** Le « toc » grave de chaque impulsion (le même dans les deux oreilles), jusqu'à cette fréquence. */
+  /** The low "thud" of each impulse (the same in both ears), up to this frequency. */
   kick: 2.5,
   kickBelow: 300,
-  /** Le souffle du chat, entre les impulsions. */
+  /** The cat's breath, between the impulses. */
   air: 0.02,
-  /** Passe-bas à un pôle sur le tout (Hz) : le son traverse la fourrure. */
+  /** One-pole low-pass over everything (Hz): the sound goes through the fur. */
   soften: 700,
 };
 
 /**
- * Ronronnement de chat.
- * - Des impulsions régulières, environ 25 par seconde : trop lentes pour faire une note, on entend un
- *   roulement.
- * - Chaque respiration a deux temps : un temps fort, puis un temps plus doux, un peu plus lent, où le
- *   souffle ressort davantage, et une courte retombée avant de repartir.
- * - La durée de chaque temps, la cadence et la force des impulsions varient un peu au hasard : le son
- *   ne se répète jamais.
+ * Cat purr.
+ * - Regular impulses, about 25 per second: too slow to make a note, they are heard as a roll.
+ * - Each breath has two phases: a strong one, then a softer, slightly slower one, where the breath comes
+ *   through more, and a short lull before starting again.
+ * - The duration of each phase, the pace and the strength of the impulses vary a little at random: the sound
+ *   never repeats.
  *
- * Chaque impulsion est un petit coup de bruit, un par oreille, coloré par des résonances d'une octave
- * de large, plus un « toc » grave commun aux deux oreilles : le chat reste au centre, avec un peu
- * d'air autour. Tout l'état tient dans des tableaux préalloués.
+ * Each impulse is a small burst of noise, one per ear, colored by resonances one octave wide, plus a low
+ * "thud" shared by both ears: the cat stays in the center, with a little air around it. All the state lives
+ * in preallocated arrays.
  */
 export class Purr implements Generator, StereoGenerator {
   private readonly count = PURR.bands.length;
-  // Résonances (passe-bande, b1 = 0, b2 = -b0), un état par oreille
+  // Resonances (band-pass, b1 = 0, b2 = -b0), one state per ear
   private readonly b0 = new Float64Array(this.count);
   private readonly a1 = new Float64Array(this.count);
   private readonly a2 = new Float64Array(this.count);
@@ -765,14 +771,14 @@ export class Purr implements Generator, StereoGenerator {
   private readonly xr2 = new Float64Array(this.count);
   private readonly yr1 = new Float64Array(this.count);
   private readonly yr2 = new Float64Array(this.count);
-  // Enveloppe d'une impulsion : un corps court et une traîne, moins la montée
+  // Envelope of an impulse: a short body and a tail, minus the rise
   private body = 0;
   private tail = 0;
   private rise = 0;
   private readonly bodyFall: number;
   private readonly tailFall: number;
   private readonly riseFall: number;
-  // Respiration : 0 = temps fort, 1 = temps doux, 2 = retombée
+  // Breath: 0 = strong phase, 1 = soft phase, 2 = lull
   private phase = 2;
   private phaseLeft = 0;
   private breath = 0;
@@ -804,7 +810,7 @@ export class Purr implements Generator, StereoGenerator {
       this.b0[b] = alpha * norm;
       this.a1[b] = -2 * Math.cos(w0) * norm;
       this.a2[b] = (1 - alpha) * norm;
-      // Une résonance laisse passer d'autant plus de bruit qu'elle est aiguë : on le compense
+      // The higher a resonance, the more noise it lets through: compensate for it
       this.level[b] = Math.sqrt(Math.pow(10, p.levels[b] / 10) * (p.bands[0] / p.bands[b]));
       this.thump[b] = p.bands[b] < p.kickBelow ? p.kick : 0;
     }
@@ -823,7 +829,7 @@ export class Purr implements Generator, StereoGenerator {
     this.mid = Math.sqrt(1 - s / 2);
   }
 
-  /** Le temps suivant de la respiration : sa durée, son niveau, sa cadence. */
+  /** The next phase of the breath: its duration, its level, its pace. */
   private nextPhase(): void {
     const p = PURR;
     const rng = this.rng;
@@ -862,14 +868,14 @@ export class Purr implements Generator, StereoGenerator {
       this.tail *= tailFall;
       this.rise *= riseFall;
 
-      // Un bruit par oreille (corrélés selon la largeur), ouvert par l'enveloppe
+      // One noise per ear (correlated according to the width), opened by the envelope
       const n1 = rng.uniform();
       const n2 = rng.uniform();
       const nl = mid * n1 + side * n2;
       const nr = mid * n1 - side * n2;
       const el = nl * gate;
       const er = nr * gate;
-      // Le souffle : le même bruit, en continu, qui suit un peu la respiration
+      // The breath: the same noise, continuous, which loosely follows the breathing
       const air = p.air * (0.7 + 0.3 * this.breath);
       let l = nl * air;
       let r = nr * air;
@@ -897,7 +903,7 @@ export class Purr implements Generator, StereoGenerator {
     }
   }
 
-  /** Version mono (outil de calibrage) : la somme des deux canaux. */
+  /** Mono version (calibration tool): the sum of the two channels. */
   fill(out: Float32Array, n: number): void {
     for (let done = 0; done < n; done += 128) {
       const m = Math.min(128, n - done);
@@ -907,7 +913,10 @@ export class Purr implements Generator, StereoGenerator {
   }
 }
 
-/** Dérivée discrète d'un autre générateur : +6 dB/octave. Blanc dérivé = violet, rose dérivé = bleu. */
+/**
+ * Discrete derivative of another generator: +6 dB/octave. White differentiated = violet, pink differentiated
+ * = blue.
+ */
 export class Differentiator implements Generator {
   private last = 0;
 
@@ -926,10 +935,10 @@ export class Differentiator implements Generator {
 }
 
 /**
- * Mise en forme par FFT : chaque bloc est un spectre au hasard (phases et amplitudes gaussiennes)
- * multiplié par la forme voulue, puis remis dans le temps par FFT inverse. Les blocs se recouvrent
- * de moitié avec une fenêtre racine de Hann : la puissance reste constante, sans aucune cassure.
- * La sortie a une valeur efficace de 1.
+ * FFT shaping: each block is a random spectrum (Gaussian phases and amplitudes) multiplied by the desired
+ * shape, then brought back to the time domain by inverse FFT. The blocks overlap by half with a square-root
+ * Hann window: the power stays constant, without any break.
+ * The output has an RMS value of 1.
  */
 export class SpectralNoise implements Generator {
   static readonly SIZE = 4096;
@@ -953,8 +962,8 @@ export class SpectralNoise implements Generator {
       this.mag[k] = m;
       energy += k === half ? m * m : 2 * m * m;
     }
-    // Variance en sortie de la FFT inverse : Σ E|X_k|² / N², avec E|X_k|² = 2·mag_k² sur tout le
-    // spectre (bins miroirs compris), soit 2·energy / N². On la ramène à 1.
+    // Variance at the output of the inverse FFT: Σ E|X_k|² / N², with E|X_k|² = 2·mag_k² over the whole
+    // spectrum (mirror bins included), that is 2·energy / N². It is brought to 1.
     const scale = energy > 0 ? n / Math.sqrt(2 * energy) : 0;
     for (let k = 0; k <= half; k++) this.mag[k] *= scale;
     this.win = new Float64Array(n);
@@ -1000,7 +1009,7 @@ export class SpectralNoise implements Generator {
   }
 }
 
-/** Sinusoïde pure, pour les leçons (440 Hz, somme de sinusoïdes, anti-bruit, etc.). */
+/** Pure sinusoid, for the lessons (440 Hz, sum of sinusoids, noise cancellation, etc.). */
 export class Tone implements Generator {
   private phase = 0;
   private inc = 0;
@@ -1018,7 +1027,7 @@ export class Tone implements Generator {
   }
 
   fill(out: Float32Array, n: number): void {
-    // Glissement doux de la fréquence, sans saut de phase
+    // Smooth glide of the frequency, without a phase jump
     let phase = this.phase;
     let inc = this.inc;
     const target = this.targetInc;
@@ -1035,15 +1044,15 @@ export class Tone implements Generator {
 }
 
 export interface MessageBitmap {
-  /** Pixels ligne par ligne, la ligne 0 en haut (fréquence la plus aiguë). */
+  /** Pixels row by row, row 0 at the top (highest frequency). */
   pixels: ArrayLike<number>;
   rows: number;
   cols: number;
 }
 
 /**
- * Message caché dans le spectrogramme : chaque ligne de l'image est une bande de fréquences faite de
- * plusieurs sinusoïdes proches ; chaque colonne dure `columnMs`. À l'oreille, un souffle.
+ * Message hidden in the spectrogram: each row of the image is a frequency band made of several close
+ * sinusoids; each column lasts `columnMs`. To the ear, a hiss.
  */
 export class SpectrogramMessage implements Generator {
   private readonly oscCount: number;
@@ -1089,7 +1098,7 @@ export class SpectrogramMessage implements Generator {
         const w = (2 * Math.PI * f) / sampleRate;
         this.cosInc[k] = Math.cos(w);
         this.sinInc[k] = Math.sin(w);
-        // Phases de Newman : évite que toutes les sinusoïdes culminent en même temps
+        // Newman phases: keep all the sinusoids from peaking at the same time
         const phase = (Math.PI * k * k) / this.oscCount;
         this.c[k] = Math.cos(phase);
         this.s[k] = Math.sin(phase);
@@ -1123,7 +1132,7 @@ export class SpectrogramMessage implements Generator {
       if (++this.sampleInColumn >= this.samplesPerColumn) {
         this.sampleInColumn = 0;
         this.column = (this.column + 1) % cols;
-        // Les oscillateurs récursifs dérivent lentement : on les renormalise à chaque colonne
+        // Recursive oscillators drift slowly: they are renormalized at each column
         for (let k = 0; k < c.length; k++) {
           const m = 1 / Math.sqrt(c[k] * c[k] + s[k] * s[k]);
           c[k] *= m;

@@ -20,14 +20,17 @@ import { Icon } from '../ui/icon';
 import { NoiseDisc } from '../ui/noise-disc';
 import { playerState } from './player-state';
 
-/** Sans toucher l'écran pendant ce temps, tout s'éteint presque : il ne reste que le cercle, très sombre. */
+/**
+ * When the screen is not touched for this long, everything almost goes dark: only the circle remains, very
+ * dim.
+ */
 const DIM_AFTER_MS = 15_000;
 
 /**
- * L'écran de nuit, ouvert en touchant la barre de lecture : le dernier écran avant de dormir.
- * Toujours sombre, quel que soit le thème, teinté par la couleur du son. Un grand cercle respire
- * lentement ; le nom, la minuterie et la lecture sont en grand. Au bout de quelques secondes, tout
- * s'éteint presque ; le premier toucher rallume sans rien déclencher.
+ * The night screen, opened by tapping the playback bar: the last screen before falling asleep.
+ * Always dark, whatever the theme, and tinted with the color of the sound. A big circle breathes slowly; the
+ * name, the timer and the playback button are large. After a few seconds, everything almost goes dark; the
+ * first touch lights it up again without triggering anything.
  */
 @Component({
   selector: 'b-night-screen',
@@ -53,7 +56,8 @@ const DIM_AFTER_MS = 15_000;
           </button>
         </div>
         <div class="center">
-          <!-- Le cercle lance ou arrête le son, comme le bouton de lecture (doublon pour le doigt, pas pour le clavier) -->
+          <!-- The circle plays or stops the sound, like the playback button (a duplicate for the finger, not
+               for the keyboard) -->
           <button type="button" class="breath" tabindex="-1" aria-hidden="true" (click)="player.toggle()">
             <b-disc [colors]="colors()" [size]="discSize" [live]="player.playing()" [halo]="true" />
           </button>
@@ -81,7 +85,7 @@ const DIM_AFTER_MS = 15_000;
         </div>
       }
       @if (dim()) {
-        <!-- Écran éteint : le premier toucher rallume, sans appuyer sur un bouton dans le noir -->
+        <!-- Screen dimmed: the first touch lights it up, without pressing a button in the dark -->
         <div class="veil" (click)="wake()" aria-hidden="true"></div>
       }
     </dialog>
@@ -256,7 +260,7 @@ export class NightScreen {
     const r = this.remaining();
     return r === null ? '' : this.i18n.duration(r);
   });
-  /** Le cercle prend la place qu'il peut, sans écraser le reste sur un petit écran. */
+  /** The circle takes the space it can, without squeezing the rest on a small screen. */
   protected readonly discSize = Math.round(Math.min(300, window.innerWidth * 0.68, window.innerHeight * 0.4));
   private dimTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -270,7 +274,7 @@ export class NightScreen {
         if (open && !dialog.open) {
           dialog.showModal();
           this.wake();
-          // Le bouton retour d'Android ramène à la page
+          // The Android back button returns to the page
           release = back.open(() => this.ui.night.set(false));
         } else if (!open && dialog.open) {
           dialog.close();
@@ -288,12 +292,12 @@ export class NightScreen {
     });
   }
 
-  /** Un toucher sur l'écran allumé repousse la mise en veille ; écran éteint, c'est le voile qui rallume. */
+  /** Touching the lit screen postpones the dimming; once dimmed, the veil is what lights it up again. */
   protected touch(): void {
     if (!this.dim()) this.wake();
   }
 
-  /** Rallume l'écran et relance le compte à rebours avant la mise en veille. */
+  /** Lights the screen up and restarts the countdown before dimming. */
   protected wake(): void {
     this.dim.set(false);
     this.sleepTimerOff();
@@ -305,7 +309,7 @@ export class NightScreen {
     this.dimTimer = null;
   }
 
-  /** Régler le son : on quitte l'écran de nuit pour sa feuille de réglages (ou l'atelier). */
+  /** Adjusting the sound: leave the night screen for its settings sheet (or the Studio). */
   protected adjust(): void {
     const item = this.player.current();
     this.ui.night.set(false);

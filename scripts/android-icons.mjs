@@ -1,6 +1,6 @@
-// Génère les icônes Android à partir du vrai grain des cercles de l'appli (scripts/icons/icon-entry.ts) :
-// icône adaptative (premier plan), anciennes icônes carrée et ronde, icône du Play Store.
-// Usage : node scripts/android-icons.mjs (Playwright et Chrome installés). Résultat identique à chaque fois.
+// Generates the Android icons from the real grain of the app's circles (scripts/icons/icon-entry.ts):
+// adaptive icon (foreground), legacy square and round icons, Play Store icon.
+// Usage: node scripts/android-icons.mjs (Playwright and Chrome installed). The result is the same every time.
 import { chromium } from '@playwright/test';
 import { build } from 'esbuild';
 import { mkdirSync, writeFileSync } from 'node:fs';

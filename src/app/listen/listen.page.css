@@ -3,7 +3,7 @@
   padding: 0 var(--gutter);
 }
 
-/* Onglets soulignés qui se partagent la largeur ; sur un écran trop étroit, la rangée défile */
+/* Underlined tabs that share the width; on a screen that is too narrow, the row scrolls */
 .tabs {
   display: flex;
   margin: 0 calc(-1 * var(--gutter));
@@ -32,7 +32,7 @@
   transition: color 0.2s;
 }
 
-/* Le soulignement est l'indicateur de la directive bSlide : il glisse d'un onglet à l'autre */
+/* The underline is the indicator of the bSlide directive: it slides from one tab to the other */
 .tabs button[aria-selected='true'] {
   color: var(--ink);
 }
@@ -80,7 +80,7 @@ li {
   place-items: center;
 }
 
-/* La place du halo du son en cours (dessiné par b-disc) */
+/* Room for the halo of the current sound (drawn by b-disc) */
 .ring {
   display: grid;
   place-items: center;

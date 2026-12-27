@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { I18nService } from '../i18n/i18n.service';
 import { GetApp } from '../ui/get-app';
 
-/** Barre du haut des pages du site : le nom, qui ramène à l'accueil, et l'appli à portée de main. */
+/** Top bar of the site's pages: the name, which leads back home, and the app within reach. */
 @Component({
   selector: 'b-site-bar',
   changeDetection: ChangeDetectionStrategy.OnPush,

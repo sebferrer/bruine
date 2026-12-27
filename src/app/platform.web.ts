@@ -1,13 +1,13 @@
-/** Le site web : remplace platform.ts dans le build du site (voir ce fichier). */
+/** The website: replaces platform.ts in the site build (see that file). */
 
-/** Build du site web : page d'accueil à la racine, l'appli sous /listen. */
+/** Website build: home page at the root, the app under /listen. */
 export const WEB_SITE = true;
 
-/** Adresse de l'écran Écouter. Sur le site, la racine est la page d'accueil. */
+/** Address of the Listen screen. On the site, the root is the home page. */
 export const LISTEN_URL = '/listen';
 
 /**
- * Pages qui ont leur propre mise en page, sans le menu ni la barre de lecture de l'appli : l'accueil,
- * les mises à jour et les pages légales (start.routes.web.ts).
+ * Pages with their own layout, without the app's menu or playback bar: the home page, the updates and the
+ * legal pages (start.routes.web.ts).
  */
 export const SITE_PAGES: readonly string[] = ['/', '/updates', '/privacy', '/terms-conditions'];

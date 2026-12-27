@@ -1,11 +1,11 @@
 /**
- * Formes spectrales (amplitude en fonction de la fréquence, en Hz) pour la synthèse par FFT,
- * et courbes de perception : ISO 226:2003 et pondération A.
+ * Spectral shapes (amplitude as a function of frequency, in Hz) for FFT synthesis, and perception curves: ISO
+ * 226:2003 and A-weighting.
  */
 
 export type SpectralShape = (f: number) => number;
 
-/** En dessous de cette fréquence, on redescend doucement au lieu de monter vers l'infini. */
+/** Below this frequency, come back down gently instead of rising towards infinity. */
 const LOW_CORNER = 16;
 
 function lowRolloff(f: number, atCorner: number): number {
@@ -19,8 +19,8 @@ export const shapes = {
   blue: (f: number) => (f <= 0 ? 0 : Math.sqrt(f)),
   violet: (f: number) => (f <= 0 ? 0 : f),
   /**
-   * Vert, au sens de Wisniewski (« le bruit de fond du monde ») : un rose avec plus d'énergie
-   * vers 500 Hz. Bosse de +9 dB, large d'environ une octave de part et d'autre.
+   * Green, in Wisniewski's sense ("the background noise of the world"): a pink with more energy around 500
+   * Hz. A +9 dB bump, about one octave wide on each side.
    */
   green: (f: number) => {
     if (f <= 0) return 0;
@@ -28,8 +28,8 @@ export const shapes = {
     return lowRolloff(f, dbToGain(9 * Math.exp(-(octaves * octaves) / 2)) / Math.sqrt(Math.max(f, LOW_CORNER)));
   },
   /**
-   * Noir, au sens « 1/f^β avec β > 2 » : ici 1/f³ (−9 dB par octave), un grondement plus sourd que le
-   * brun. Coupé sous 25 Hz, sinon toute l'énergie partirait dans l'inaudible.
+   * Black, in the sense of "1/f^β with β > 2": here 1/f³ (-9 dB per octave), a duller rumble than brown. Cut
+   * below 25 Hz, otherwise all the energy would go into the inaudible range.
    */
   black: (f: number) => {
     if (f <= 0) return 0;
@@ -46,8 +46,8 @@ export function dbToGain(db: number): number {
 }
 
 /**
- * Le gris parfait monterait de +60 dB à 20 Hz : on borne le relèvement pour qu'il reste écoutable
- * (et ne mange pas toute la marge), comme le font la plupart des générateurs.
+ * A perfect grey would rise by +60 dB at 20 Hz: the boost is capped so that it stays listenable (and does not
+ * use up all the headroom), as most generators do.
  */
 const GREY_MIN_DB = -10;
 const GREY_MAX_DB = 20;
@@ -57,8 +57,8 @@ function clampGrey(db: number): number {
 }
 
 /**
- * Au-delà de 12,5 kHz (fin de la table ISO 226), l'audition adulte devient très variable : plutôt que
- * de pousser de l'énergie là où presque personne n'entend, on ramène le relèvement à 0 dB vers 16 kHz.
+ * Above 12.5 kHz (the end of the ISO 226 table), adult hearing varies a lot: rather than pushing energy where
+ * almost nobody hears it, the boost is brought back to 0 dB around 16 kHz.
  */
 const TAPER_START = 12500;
 const TAPER_END = 16000;
@@ -69,7 +69,7 @@ function highTaper(f: number, db: number): number {
   return db * (1 - t);
 }
 
-/** Pondération A (CEI 61672), en dB. 0 dB à 1 kHz. */
+/** A-weighting (IEC 61672), in dB. 0 dB at 1 kHz. */
 export function aWeightingDb(f: number): number {
   const f2 = f * f;
   const ra =
@@ -78,7 +78,7 @@ export function aWeightingDb(f: number): number {
   return 20 * Math.log10(ra) + 2.0;
 }
 
-/** Table ISO 226:2003 : f (Hz), αf, Lu (dB), Tf (dB). */
+/** ISO 226:2003 table: f (Hz), αf, Lu (dB), Tf (dB). */
 const ISO226: ReadonlyArray<readonly [number, number, number, number]> = [
   [20, 0.532, -31.6, 78.5],
   [25, 0.506, -27.2, 68.7],
@@ -111,7 +111,7 @@ const ISO226: ReadonlyArray<readonly [number, number, number, number]> = [
   [12500, 0.301, -3.1, 12.3],
 ];
 
-/** Niveau de pression (dB SPL) d'un son pur perçu à `phon` phones, aux fréquences de la table. */
+/** Sound pressure level (dB SPL) of a pure tone perceived at `phon` phons, at the frequencies of the table. */
 function iso226Level(index: number, phon: number): number {
   const [, af, lu, tf] = ISO226[index];
   const a =
@@ -120,8 +120,8 @@ function iso226Level(index: number, phon: number): number {
 }
 
 /**
- * Courbe d'égale sonie ISO 226 à `phon` phones, interpolée en log(f).
- * Hors de la table (sous 20 Hz, au-dessus de 12,5 kHz), on prolonge la valeur du bord.
+ * ISO 226 equal-loudness contour at `phon` phons, interpolated over log(f).
+ * Outside the table (below 20 Hz, above 12.5 kHz), the edge value is extended.
  */
 export function equalLoudnessDb(f: number, phon = 40): number {
   if (f <= ISO226[0][0]) return iso226Level(0, phon);
@@ -135,7 +135,7 @@ export function equalLoudnessDb(f: number, phon = 40): number {
   return iso226Level(i, phon) * (1 - t) + iso226Level(i + 1, phon) * t;
 }
 
-/** Relèvement du bruit gris (dB) : la courbe d'égale sonie à 40 phones, ramenée à 0 dB à 1 kHz. */
+/** Boost of grey noise (dB): the equal-loudness contour at 40 phons, brought to 0 dB at 1 kHz. */
 export function greyGainIso226(f: number): number {
   return highTaper(f, clampGrey(equalLoudnessDb(f, 40) - 40));
 }

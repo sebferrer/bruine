@@ -1,7 +1,7 @@
 /**
- * Typographie française à l'affichage : espaces insécables avant les deux-points et les guillemets
- * fermants, fines insécables avant ; ! ?, et un nombre jamais séparé de son unité ni de ses milliers.
- * Évite par exemple un « : » ou un « Hz » seul en début de ligne.
+ * French typography at display time: non-breaking spaces before colons and closing quotation marks, narrow
+ * ones before ; ! ?, and a number never separated from its unit or its thousands. Avoids, for example, a lone
+ * ":" or "Hz" at the start of a line.
  */
 const NBSP = '\u00A0';
 const NNBSP = '\u202F';
@@ -15,7 +15,7 @@ export function typo(text: string): string {
     .replace(/(\d) (k?Hz|dB|ms|min|h|Mo|%|°)(?![\p{L}\d])/gu, `$1${NBSP}$2`);
 }
 
-/** Même chose sur du HTML, sans toucher aux balises ni à leurs attributs. */
+/** Same thing on HTML, without touching the tags or their attributes. */
 export function typoHtml(html: string): string {
   return html
     .split(/(<[^>]+>)/)

@@ -1,22 +1,22 @@
 import { FilterSpec } from '../../dsp/types';
 
 /**
- * Les filtres se règlent tous dans le même sens : à gauche rien, vers la droite davantage d'effet.
- * Le curseur porte une « quantité » de 0 à 1, traduite ici en fréquence de coupure.
+ * All filters are set in the same direction: nothing on the left, more effect towards the right. The slider
+ * holds an "amount" from 0 to 1, converted here to a cutoff frequency.
  */
 export interface FilterRange {
-  /** Fréquence quand l'effet est faible (début du curseur). */
+  /** Frequency when the effect is weak (start of the slider). */
   light: number;
-  /** Fréquence quand l'effet est fort (fin du curseur). */
+  /** Frequency when the effect is strong (end of the slider). */
   strong: number;
 }
 
-/** Adoucir les aigus : de 16 kHz (presque rien) à 300 Hz (très sourd). */
+/** Soften the highs: from 16 kHz (almost nothing) to 300 Hz (very muffled). */
 export const SOFTEN: FilterRange = { light: 16000, strong: 300 };
-/** Alléger les graves : de 20 Hz (presque rien) à 2 kHz (très léger). */
+/** Lighten the lows: from 20 Hz (almost nothing) to 2 kHz (very thin). */
 export const LIGHTEN: FilterRange = { light: 20, strong: 2000 };
 
-/** En dessous de cette quantité, le filtre est coupé (le curseur affiche « aucun »). */
+/** Below this amount, the filter is off (the slider shows "none"). */
 export const OFF_BELOW = 0.015;
 
 export function freqFromAmount(amount: number, range: FilterRange): number {

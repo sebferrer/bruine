@@ -1,11 +1,11 @@
 import { Fft } from './fft';
 
 /**
- * Outils de mesure : spectre moyenné (méthode de Welch), pente en dB/octave, sonie pondérée K.
- * Utilisés par les tests du moteur et par la démo « quelle est la couleur de ton frigo ? ».
+ * Measurement tools: averaged spectrum (Welch's method), slope in dB/octave, K-weighted loudness.
+ * Used by the engine tests and by the "what color is your fridge?" demo.
  */
 
-/** Densité spectrale de puissance moyennée, fenêtre de Hann, recouvrement de moitié. */
+/** Averaged power spectral density, Hann window, half overlap. */
 export function welch(signal: ArrayLike<number>, size = 4096): Float64Array {
   const fft = new Fft(size);
   const re = new Float64Array(size);
@@ -32,12 +32,12 @@ export function welch(signal: ArrayLike<number>, size = 4096): Float64Array {
 }
 
 /**
- * Pente du spectre en dB/octave : régression linéaire des dB en fonction de log2(f) entre fMin et fMax.
- * `psd[k]` correspond à la fréquence k·sampleRate/(2·(psd.length - 1)).
+ * Slope of the spectrum in dB/octave: linear regression of the dB against log2(f) between fMin and fMax.
+ * `psd[k]` is the frequency k·sampleRate/(2·(psd.length - 1)).
  */
 export function spectralSlope(psd: ArrayLike<number>, sampleRate: number, fMin = 50, fMax = 10000): number {
   const binHz = sampleRate / (2 * (psd.length - 1));
-  // Points regroupés par 1/6 d'octave, pour ne pas donner trop de poids aux aigus (plus de bins)
+  // Points grouped by 1/6 of an octave, so that the highs do not weigh too much (they have more bins)
   const xs: number[] = [];
   const ys: number[] = [];
   for (let lo = fMin; lo < fMax; lo *= Math.pow(2, 1 / 6)) {
@@ -77,8 +77,8 @@ export function linearRegression(xs: number[], ys: number[]): { slope: number; i
 }
 
 /**
- * Sonie (LKFS) d'un canal selon l'UIT-R BS.1770, sans fenêtrage temporel (le bruit est stationnaire).
- * Coefficients de la pondération K donnés pour 48 kHz.
+ * Loudness (LKFS) of one channel according to ITU-R BS.1770, without time gating (the noise is stationary).
+ * K-weighting coefficients given for 48 kHz.
  */
 export function kWeightedLoudness(signal: ArrayLike<number>): number {
   const stages = [
@@ -103,7 +103,7 @@ export function kWeightedLoudness(signal: ArrayLike<number>): number {
     x = y;
   }
   let ms = 0;
-  // On ignore la première demi-seconde (mise en route des filtres)
+  // Ignore the first half second (the filters settling)
   const start = Math.min(24000, Math.floor(x.length / 4));
   for (let i = start; i < x.length; i++) ms += x[i] * x[i];
   ms /= x.length - start;
@@ -122,9 +122,7 @@ export function peak(signal: ArrayLike<number>): number {
   return p;
 }
 
-/**
- * Pente estimée à partir d'un spectre en dB par bin (format de AnalyserNode.getFloatFrequencyData).
- */
+/** Slope estimated from a spectrum in dB per bin (format of AnalyserNode.getFloatFrequencyData). */
 export function slopeFromDecibels(db: ArrayLike<number>, sampleRate: number, fMin = 100, fMax = 8000): number {
   const power = new Float64Array(db.length + 1);
   for (let k = 0; k < db.length; k++) power[k] = Math.pow(10, db[k] / 10);

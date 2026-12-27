@@ -6,14 +6,14 @@ import { fr } from '../../src/app/i18n/fr';
 import { encodeMix } from '../../src/app/core/share-link';
 import { storeData, StoreLang, STORE_NOW } from './store-data';
 
-// Captures de l'appli pour la fiche Google Play, voir tests/store/README.md. Ce ne sont pas des tests.
+// Screenshots of the app for the Google Play listing, see tests/store/README.md. These are not tests.
 const OUT = process.env['STORE_OUT'] || 'play-store';
 const LANGS = (process.env['STORE_LANGS'] || 'fr,en').split(',') as StoreLang[];
 const DICTS = { en, fr };
 
 /**
- * L'appli avec les données des captures, comme si on l'utilisait depuis quelques semaines.
- * 1080 x 1920 (9:16, le format conseillé par Google Play) : un téléphone de 360 x 640 dp en 3x.
+ * The app with the screenshot data, as if it had been used for a few weeks.
+ * 1080 x 1920 (9:16, the format recommended by Google Play): a 360 x 640 dp phone at 3x.
  */
 async function storeApp(browser: Browser, lang: StoreLang, theme: 'light' | 'dark') {
   const context = await browser.newContext({
@@ -26,11 +26,11 @@ async function storeApp(browser: Browser, lang: StoreLang, theme: 'light' | 'dar
     baseURL: test.info().project.use.baseURL,
   });
   const page = await context.newPage();
-  // Un soir, avant de dormir : l'heure de fin de la minuterie en découle. Le temps continue de passer
-  // à partir de là (une horloge figée arrêterait les animations).
+  // An evening, before going to sleep: the end time of the timer follows from it. Time keeps running from
+  // there (a frozen clock would stop the animations).
   await page.clock.install({ time: STORE_NOW });
-  // Les données sont posées avant le démarrage de l'appli, une seule fois par onglet : en se fermant, une
-  // page déjà ouverte réécrirait son propre état par-dessus
+  // The data is set before the app starts, only once per tab: when closing, a page that is already open would
+  // write its own state over it
   await page.addInitScript(
     ([key, data]) => {
       if (sessionStorage.getItem('store-data')) return;
@@ -56,7 +56,7 @@ for (const lang of LANGS) {
       const name = (screen: string) => `${theme}-${screen}`;
       const shot = async (screen: string) => {
         await page.evaluate(() => document.fonts.ready);
-        // Fin des animations (feuilles, onglets) et spectre bien rempli
+        // End of the animations (sheets, tabs) and a well-filled spectrum
         await page.waitForTimeout(1500);
         await page.screenshot({ path: join(extras, `${name(screen)}.png`), caret: 'hide' });
       };
@@ -75,29 +75,29 @@ for (const lang of LANGS) {
       };
       const top = () => page.evaluate(() => window.scrollTo(0, 0));
 
-      // Écouter : les favoris, une ambiance qui joue
+      // Listen: the favorites, with an ambience playing
       await tab('favorites').click();
       await sound(t.ambiances.pluie.name).click();
       await expect(page.locator('b-player-bar')).toContainText(t.player.playing);
       await shot('favorites');
 
-      // Les couleurs, le rose qui joue
+      // The colors, with pink playing
       await tab('colors').click();
       await sound(t.colors.pink.name).click();
       await shot('colors');
 
-      // Les ambiances
+      // The ambiences
       await tab('ambiances').click();
       await sound(t.ambiances.bruine.name).click();
       await shot('ambiances');
 
-      // Mes mélanges
+      // My mixes
       await tab('mine').click();
       const mine = storeData(lang, theme).mixes;
       await sound(mine[0].name).click();
       await shot('mine');
 
-      // Réglages rapides d'un son : volume, filtres, spectre
+      // Quick settings of a sound: volume, filters, spectrum
       await tab('ambiances').click();
       await top();
       await sound(t.ambiances.pluie.name).click();
@@ -107,7 +107,7 @@ for (const lang of LANGS) {
       await shot('sound-sheet');
       await close(sheet);
 
-      // Écran de nuit, minuterie
+      // Night screen, timer
       await page.locator('b-player-bar').getByRole('button', { name: t.night.open.replace('{{name}}', t.ambiances.pluie.name) }).click();
       const night = page.getByRole('dialog', { name: t.night.label });
       await expect(night).toBeVisible();
@@ -121,28 +121,28 @@ for (const lang of LANGS) {
       await shot('night-timer');
       await close(night);
 
-      // Atelier : un mélange en cours de composition
+      // Studio: a mix being composed
       await page.getByRole('link', { name: t.nav.atelier }).click();
       await expect(page.getByLabel(t.atelier.name)).toHaveValue(storeData(lang, theme).draft.name);
       await page.getByRole('button', { name: t.atelier.listenMix }).click();
       await shot('studio');
-      // Une couche ouverte : ses filtres
+      // An open layer: its filters
       const editor = page.locator('b-layer-editor').first();
       await editor.getByRole('button', { name: new RegExp(t.layer.effects) }).click();
-      // La couche juste sous la barre de lecture
+      // The layer right below the playback bar
       await editor.evaluate((el) => {
         const header = document.querySelector('b-player-bar')!.getBoundingClientRect().bottom;
         window.scrollBy(0, el.getBoundingClientRect().top - header - 16);
       });
       await shot('studio-effects');
-      // La façon de fabriquer un bruit
+      // The way a noise is made
       await top();
       await page.locator('b-layer-editor').first().getByRole('button', { name: new RegExp(`^${escape(t.layer.change.split(':')[0])}`) }).click();
       const pick = page.getByRole('dialog', { name: t.atelier.pickTitle });
       await expect(pick).toBeVisible();
       await shot('method');
       await close(pick);
-      // L'export
+      // The export
       await page.getByRole('button', { name: t.atelier.more }).click();
       await page.getByRole('button', { name: new RegExp(t.atelier.exportTitle) }).click();
       const exportSheet = page.getByRole('dialog', { name: t.atelier.exportTitle });
@@ -150,12 +150,12 @@ for (const lang of LANGS) {
       await shot('export');
       await close(exportSheet);
 
-      // Réglages
+      // Settings
       await page.getByRole('link', { name: t.nav.settings }).click();
       await expect(page.getByRole('heading', { name: t.settings.title })).toBeVisible();
       await shot('settings');
 
-      // Un son reçu par un lien
+      // A sound received through a link
       const shared = mine[2];
       const code = await encodeMix({ name: shared.name, layers: shared.layers });
       await page.goto(`/shared#${code}`);

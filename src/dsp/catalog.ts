@@ -22,9 +22,8 @@ export interface VariantDef {
   id: string;
   create(rng: Rng, sampleRate: number): Generator;
   /**
-   * Gain qui ramène la variante à la sonie de référence (pondération K de l'UIT-R BS.1770),
-   * mesuré par tests/unit/calibrate.spec.ts. À réglage égal, toutes les couleurs sonnent
-   * à peu près aussi fort.
+   * Gain that brings the variant to the reference loudness (K-weighting of ITU-R BS.1770), measured by
+   * tests/unit/calibrate.spec.ts. At equal settings, all colors sound about equally loud.
    */
   norm: number;
 }
@@ -35,7 +34,7 @@ export interface ColorDef {
   variants: VariantDef[];
 }
 
-/** Sonie de référence d'une couche à gain 1, par canal. */
+/** Reference loudness of a layer at gain 1, per channel. */
 export const REFERENCE_LOUDNESS = -22;
 
 export const CATALOG: Record<NoiseColor, ColorDef> = {
@@ -62,7 +61,7 @@ export const CATALOG: Record<NoiseColor, ColorDef> = {
     defaultVariant: 'leaky',
     variants: [
       { id: 'leaky', create: (rng, sr) => new LeakyBrown(rng, sr), norm: 0.4155 },
-      // La marche bornée colle aux bornes : à sonie égale elle saturerait, on la laisse ~5 dB plus bas
+      // The bounded walk sticks to its bounds: at equal loudness it would clip, so it is left ~5 dB lower
       { id: 'walk', create: (rng) => new BoundedWalk(rng), norm: 0.6 },
       { id: 'fft', create: (rng, sr) => new SpectralNoise(rng, sr, shapes.brown), norm: 0.1637 },
     ],
@@ -96,16 +95,16 @@ export const CATALOG: Record<NoiseColor, ColorDef> = {
   velvet: {
     id: 'velvet',
     defaultVariant: 'sparse',
-    // La sonie dépend de la densité (nombre d'impulsions) : la couche la compense en temps réel
+    // The loudness depends on the density (number of impulses): the layer compensates for it in real time
     variants: [
       { id: 'sparse', create: (rng, sr) => new VelvetNoise(rng, sr), norm: 0.2711 },
-      // Chaque impulsion devient une goutte sur une vitre (stéréo : chaque goutte a sa place)
+      // Each impulse becomes a drop on a window (stereo: each drop has its own place)
       { id: 'drops', create: (rng, sr) => new RainDrops(rng, sr), norm: 0.2401 },
-      // Chaque impulsion devient un crépitement de feu : sec, contrasté, parfois en petites rafales
+      // Each impulse becomes a fire crackle: dry, contrasted, sometimes in small bursts
       { id: 'crackle', create: (rng, sr) => new RainDrops(rng, sr, FIRE_PROFILE), norm: 0.792 },
-      // Des impulsions régulières, 25 par seconde, portées par une respiration : un chat qui ronronne.
-      // Très contrasté (ses impulsions dépassent de 20 dB son niveau moyen) : à sonie égale il frôlerait
-      // la saturation, on le laisse 5 dB plus bas
+      // Regular impulses, 25 per second, carried by a breath: a purring cat. Very contrasted (its impulses
+      // rise 20 dB above its average level): at equal loudness it would come close to clipping, so it is left
+      // 5 dB lower
       { id: 'purr', create: (rng, sr) => new Purr(rng, sr), norm: 6.5 },
     ],
   },

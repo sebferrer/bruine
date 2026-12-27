@@ -1,11 +1,11 @@
-# Règles R8 propres à Bruine (build release, voir build.gradle).
+# R8 rules specific to Bruine (release build, see build.gradle).
 #
-# Rien à garder à la main pour l'instant :
-# - PlaybackPlugin et les plugins Capacitor sont gardés par les règles fournies avec Capacitor
-#   (node_modules/@capacitor/android/capacitor/proguard-rules.pro) ;
-# - MainActivity et PlaybackService sont déclarés dans le manifeste, donc gardés d'office ;
-# - le pont JavaScript de Capacitor (@JavascriptInterface) est gardé par proguard-android-optimize.txt.
+# Nothing needs to be kept by hand for now:
+# - PlaybackPlugin and the Capacitor plugins are kept by the rules that ship with Capacitor
+#   (node_modules/@capacitor/android/capacitor/proguard-rules.pro);
+# - MainActivity and PlaybackService are declared in the manifest, so they are always kept;
+# - Capacitor's JavaScript bridge (@JavascriptInterface) is kept by proguard-android-optimize.txt.
 
-# Numéros de ligne dans les traces de plantage : la Play Console les retraduit avec le fichier de correspondance
+# Line numbers in crash traces: the Play Console translates them back with the mapping file
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile

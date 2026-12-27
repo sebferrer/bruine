@@ -1,4 +1,4 @@
-// Développement : recompile l'AudioWorklet à chaque modification et lance ng serve.
+// Development: recompiles the AudioWorklet on every change and runs ng serve.
 import * as esbuild from 'esbuild';
 import { spawn } from 'node:child_process';
 

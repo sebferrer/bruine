@@ -1,6 +1,9 @@
 import { Translation } from './en';
 
-/** Allemand. Tutoiement (du) ; noms de couleurs en minuscules (adjectifs), noms communs avec majuscule, guillemets „…“. */
+/**
+ * German. Informal address (du); color names in lowercase (adjectives), common nouns capitalized, quotation
+ * marks „…“.
+ */
 export const de: Translation = {
   nav: {
     listen: 'Hören',

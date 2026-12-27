@@ -1,6 +1,6 @@
 import { Translation } from './en';
 
-/** Italien. Tutoiement (tu) ; noms des sons et leurs images en minuscules, « mix » invariable, virgule décimale. */
+/** Italian. Informal address (tu); sound names and their images in lowercase, "mix" invariable, decimal comma. */
 export const it: Translation = {
   nav: {
     listen: 'Ascolta',

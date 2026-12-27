@@ -4,8 +4,8 @@ import { I18nService } from '../i18n/i18n.service';
 import { Icon } from './icon';
 
 /**
- * « Obtenir l'appli » : mène à la fiche Google Play. Tant que l'appli n'est pas publiée (PLAY_STORE_URL
- * vide), le bouton annonce qu'elle arrive bientôt.
+ * "Get the app": leads to the Google Play listing. As long as the app is not published (empty
+ * PLAY_STORE_URL), the button says that it is coming soon.
  */
 @Component({
   selector: 'b-get-app',
@@ -74,9 +74,9 @@ import { Icon } from './icon';
 })
 export class GetApp implements OnDestroy {
   protected readonly i18n = inject(I18nService);
-  /** Bouton principal (plein) ou secondaire. */
+  /** Primary (solid) or secondary button. */
   readonly solid = input(false);
-  /** Version courte, pour une barre de navigation. */
+  /** Short version, for a navigation bar. */
   readonly compact = input(false);
 
   protected readonly url = PLAY_STORE_URL;

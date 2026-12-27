@@ -14,7 +14,7 @@ test('every ambiance survives a trip through a share link, in a short link', asy
   }
 });
 
-/** Ce que le lien garde d'une couche : valeurs par défaut explicites, nombres arrondis. */
+/** What the link keeps of a layer: explicit default values, rounded numbers. */
 function normal(layers: LayerSpec[]) {
   const filter = (f: LayerSpec['lowpass']) => (f?.on ? { on: true, freq: Math.round(f.freq), mode: f.mode ?? 'svf' } : undefined);
   return sanitizeLayers(layers)!.map((l) => ({
@@ -32,7 +32,7 @@ test('a broken or hostile link gives nothing, never an exception', async () => {
   for (const code of ['', '1', '1abc', '0' + btoa('[1,2]'), '9xyz', '0' + btoa('["x",[[99,0,1]]]'), 'x'.repeat(9000)]) {
     expect(await decodeMix(code)).toBeNull();
   }
-  // Des valeurs hors limites sont ramenées dans les bornes
+  // Out-of-range values are brought back within bounds
   const code = '0' + Buffer.from(JSON.stringify(['loud', [[0, 0, 50, [999999, 0], 0, 40]]])).toString('base64url');
   const mix = await decodeMix(code);
   expect(mix?.layers[0].gain).toBe(1);

@@ -10,8 +10,8 @@ export interface ImportResult {
 }
 
 /**
- * Sauvegarde des mélanges et des favoris dans un fichier JSON, et retour depuis ce fichier. L'import
- * ajoute sans rien effacer : un mélange déjà là n'est remplacé que par une version plus récente.
+ * Backup of the mixes and favorites to a JSON file, and restore from that file. Importing adds without
+ * erasing anything: an existing mix is only replaced by a more recent version.
  */
 @Injectable({ providedIn: 'root' })
 export class BackupService {
@@ -24,7 +24,7 @@ export class BackupService {
     await saveTextFile(`bruine-backup-${day}.json`, JSON.stringify(backup, null, 2), 'application/json', dialogTitle);
   }
 
-  /** Le nombre de mélanges et de favoris ajoutés (ou mis à jour), ou null si le fichier n'est pas une sauvegarde. */
+  /** The number of mixes and favorites added (or updated), or null if the file is not a backup. */
   import(text: string): ImportResult | null {
     const backup = parseBackup(text);
     if (!backup) return null;
@@ -41,7 +41,7 @@ export class BackupService {
       }
     }
     this.store.mixes.set(all);
-    // Seuls les favoris qui désignent un son qui existe (couleur, ambiance ou mélange)
+    // Only the favorites that point to an existing sound (color, ambience or mix)
     const known = new Set(this.store.favorites());
     const added = backup.favorites.filter((id) => !known.has(id) && this.library.find(id));
     if (added.length) this.store.favorites.update((f) => [...f, ...added]);

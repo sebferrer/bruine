@@ -2,17 +2,17 @@ import { ChangeDetectionStrategy, Component, computed, input, model } from '@ang
 
 let nextId = 0;
 
-/** Au doigt, distance à parcourir avant de savoir si c'est un glissement du curseur ou un défilement. */
+/** With a finger, distance to travel before knowing whether the slider is being dragged or the page scrolled. */
 const DRAG_SLOP_PX = 8;
 
 /**
- * Curseur. `log` pour les fréquences (le curseur avance par octaves, comme l'oreille).
- * `offAt` : une extrémité qui veut dire « désactivé » (le filtre est coupé tout à droite ou tout à gauche),
- * ce qui évite une case à cocher en plus du curseur.
+ * Slider. `log` for frequencies (the slider moves by octaves, like the ear).
+ * `offAt`: an end that means "off" (the filter is off all the way to the right or to the left), which avoids
+ * a checkbox next to the slider.
  *
- * Au doigt, poser le doigt ne change rien : la valeur ne bouge que si le doigt glisse à l'horizontale.
- * Faire défiler la page en passant sur un curseur ne le dérègle donc plus. À la souris, cliquer et tirer
- * marche comme d'habitude ; au clavier et aux lecteurs d'écran, c'est le curseur natif.
+ * With a finger, touching down changes nothing: the value only moves if the finger slides horizontally.
+ * Scrolling the page across a slider therefore no longer changes it. With a mouse, clicking and dragging work
+ * as usual; with a keyboard or a screen reader, it is the native slider.
  */
 @Component({
   selector: 'b-slider',
@@ -95,7 +95,7 @@ const DRAG_SLOP_PX = 8;
       position: relative;
       height: 40px;
       cursor: pointer;
-      /* Le navigateur garde le défilement vertical ; les glissements horizontaux sont pour le curseur */
+      /* The browser keeps vertical scrolling; horizontal drags are for the slider */
       touch-action: pan-y;
     }
     :host(.disabled) .track {
@@ -115,7 +115,7 @@ const DRAG_SLOP_PX = 8;
       right: 0;
       background: var(--track);
     }
-    /* La partie remplie, du côté « actif » du curseur */
+    /* The filled part, on the "active" side of the slider */
     .track::after {
       left: calc(min(var(--from), var(--p)) * 1%);
       width: calc(max(var(--p) - var(--from), var(--from) - var(--p)) * 1%);
@@ -130,7 +130,7 @@ const DRAG_SLOP_PX = 8;
       background: transparent;
       appearance: none;
       -webkit-appearance: none;
-      /* Le pointeur est géré par la piste (voir down/move) ; l'input reste pour le clavier et l'accessibilité */
+      /* The track handles the pointer (see down/move); the input remains for the keyboard and accessibility */
       pointer-events: none;
       z-index: 1;
     }
@@ -176,16 +176,16 @@ export class Slider {
   readonly max = input(1);
   readonly log = input(false);
   readonly disabled = input(false);
-  /** Mise en forme de la valeur affichée. */
+  /** Formatting of the displayed value. */
   readonly format = input<(v: number) => string>((v) => v.toFixed(2));
-  /** Extrémité qui signifie « désactivé ». */
+  /** End that means "off". */
   readonly offAt = input<'min' | 'max' | null>(null);
   readonly offLabel = input('aucun');
-  /** Le remplissage part du centre (pour une pente, par exemple : négative ou positive). */
+  /** The fill starts from the center (for a tilt, for example: negative or positive). */
   readonly centered = input(false);
-  /** Sans en-tête (libellé lu par les lecteurs d'écran seulement), pour la barre de volume. */
+  /** Without a header (label read by screen readers only), for the volume bar. */
   readonly compact = input(false);
-  /** Une phrase d'explication sous le libellé. */
+  /** An explanatory sentence below the label. */
   readonly help = input('');
 
   protected readonly id = `b-slider-${nextId++}`;
@@ -198,7 +198,7 @@ export class Slider {
     if (off === 'min') return this.position() <= 15;
     return false;
   });
-  /** D'où part le remplissage : du côté « désactivé », ou du centre. */
+  /** Where the fill starts: from the "off" side, or from the center. */
   protected readonly fromPercent = computed(() => {
     if (this.centered()) return '50';
     return this.offAt() === 'max' ? '100' : '0';
@@ -223,13 +223,13 @@ export class Slider {
     this.value.set(this.fromUnit(u));
   }
 
-  /** Le geste en cours : où il a commencé, et s'il est devenu un glissement du curseur. */
+  /** The current gesture: where it started, and whether it became a drag of the slider. */
   private gesture: { id: number; x: number; y: number; dragging: boolean } | null = null;
 
   protected down(e: PointerEvent): void {
     if (this.disabled() || (e.pointerType === 'mouse' && e.button !== 0)) return;
     this.gesture = { id: e.pointerId, x: e.clientX, y: e.clientY, dragging: false };
-    // À la souris, pas de défilement à craindre : on suit tout de suite
+    // With a mouse there is no scrolling to worry about: follow right away
     if (e.pointerType === 'mouse') this.startDrag(e);
   }
 
@@ -240,7 +240,7 @@ export class Slider {
       const dx = Math.abs(e.clientX - g.x);
       const dy = Math.abs(e.clientY - g.y);
       if (dy > DRAG_SLOP_PX && dy >= dx) {
-        // Un défilement : le curseur n'y est pour rien
+        // A scroll: not meant for the slider
         this.gesture = null;
         return;
       }
@@ -258,10 +258,10 @@ export class Slider {
     const track = e.currentTarget as HTMLElement;
     this.gesture!.dragging = true;
     try {
-      // Le doigt peut sortir de la piste sans lâcher le curseur
+      // The finger can leave the track without letting go of the slider
       track.setPointerCapture(e.pointerId);
     } catch {
-      // Pointeur déjà relâché : on suit quand même ce mouvement
+      // Pointer already released: follow this movement anyway
     }
     this.follow(e);
   }

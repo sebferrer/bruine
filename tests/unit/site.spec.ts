@@ -5,7 +5,7 @@ import { PRIVACY } from '../../src/app/site/privacy';
 import { RELEASES } from '../../src/app/site/releases';
 import { TERMS } from '../../src/app/site/terms';
 
-// Les contenus des pages annexes du site : journal des versions et pages légales.
+// The contents of the site's secondary pages: changelog and legal pages.
 
 test('the changelog is ordered, dated and written in both languages', () => {
   const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string };
@@ -44,14 +44,14 @@ test('the Google Play link carries the Android application id', () => {
   const gradle = readFileSync('android/app/build.gradle', 'utf8');
   const applicationId = /applicationId\s+"([^"]+)"/.exec(gradle)?.[1];
   expect(applicationId).toBeTruthy();
-  // La fiche d'une appli est toujours à cette adresse : un autre identifiant mène à une page introuvable
+  // An app's listing is always at this address: another identifier leads to a page that does not exist
   expect(PLAY_STORE_URL).toBe(`https://play.google.com/store/apps/details?id=${applicationId}`);
 });
 
 test('the privacy policy accounts for every Android permission', () => {
   const manifest = readFileSync('android/app/src/main/AndroidManifest.xml', 'utf8');
   const permissions = [...manifest.matchAll(/<uses-permission android:name="android\.permission\.(\w+)"/g)].map((m) => m[1]).sort();
-  // La politique annonce : pas d'accès à Internet, et un micro déclaré mais pas encore utilisé.
-  // Si cette liste change, mettre à jour src/app/site/privacy.ts (les deux langues), puis cette liste.
+  // The policy states: no Internet access, and a microphone declared but not used yet. If this list changes,
+  // update src/app/site/privacy.ts (both languages), then this list.
   expect(permissions).toEqual(['FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_MEDIA_PLAYBACK', 'MODIFY_AUDIO_SETTINGS', 'RECORD_AUDIO', 'WAKE_LOCK']);
 });

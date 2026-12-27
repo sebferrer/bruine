@@ -1,5 +1,5 @@
-// Compile l'AudioWorklet (et le moteur qu'il embarque) en un seul fichier servi tel quel.
-// Usage : node scripts/build-worklet.mjs [--watch] [--minify]
+// Compiles the AudioWorklet (and the engine it embeds) into a single file, served as is.
+// Usage: node scripts/build-worklet.mjs [--watch] [--minify]
 import * as esbuild from 'esbuild';
 import { rmSync } from 'node:fs';
 
@@ -17,7 +17,7 @@ const options = {
   logLevel: 'info',
 };
 
-// Repartir d'un dossier propre (pas de vieille carte de sources dans le build de production)
+// Start from a clean folder (no stale source map in the production build)
 rmSync('public/worklet', { recursive: true, force: true });
 
 if (watch) {

@@ -8,7 +8,7 @@ import { PRIVACY } from './privacy';
 import { SitePage } from './site-page';
 import { TERMS } from './terms';
 
-/** Les pages légales, par la clé `doc` de leur route (start.routes.web.ts). */
+/** The legal pages, by the `doc` key of their route (start.routes.web.ts). */
 const DOCS: Record<string, Localized<LegalDoc>> = { privacy: PRIVACY, terms: TERMS };
 
 function frenchTypo(doc: LegalDoc): LegalDoc {
@@ -25,8 +25,8 @@ function frenchTypo(doc: LegalDoc): LegalDoc {
 }
 
 /**
- * Pages /privacy et /terms-conditions du site, au même format que celles de Life Notes : un titre,
- * puis des paragraphes sous des intertitres. Le texte existe en anglais et en français.
+ * The /privacy and /terms-conditions pages of the site, in the same format as the Life Notes ones: a title,
+ * then paragraphs under subheadings. The text exists in English and French.
  */
 @Component({
   selector: 'b-legal',
@@ -89,7 +89,7 @@ export class LegalPage {
   private readonly i18n = inject(I18nService);
   private readonly source = DOCS[inject(ActivatedRoute).snapshot.data['doc']] ?? PRIVACY;
 
-  /** Le texte existe en anglais et en français : les autres langues lisent l'anglais. */
+  /** The text exists in English and French: the other languages read the English one. */
   protected readonly lang = computed(() => contentLang(this.i18n.lang()));
   protected readonly doc = computed(() => {
     const lang = this.lang();

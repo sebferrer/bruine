@@ -6,7 +6,7 @@ import { Playback, PlaybackState } from './native-playback';
 import { StoreService } from './store.service';
 
 export interface Playable {
-  /** Identifiant d'un son, 'atelier', ou 'shared' (un son reçu par un lien). */
+  /** Id of a sound, 'atelier', or 'shared' (a sound received through a link). */
   id: string;
   title: string;
   kind: 'sound' | 'atelier' | 'shared';
@@ -15,8 +15,8 @@ export interface Playable {
 }
 
 /**
- * Ce qui joue, et comment : lecture, pause, minuterie, volume général, notification de lecture.
- * Les écrans ne parlent qu'à ce service ; lui parle au moteur et au plugin natif.
+ * What is playing, and how: play, pause, timer, main volume, playback notification.
+ * The screens only talk to this service; it talks to the engine and to the native plugin.
  */
 @Injectable({ providedIn: 'root' })
 export class PlayerService {
@@ -26,17 +26,20 @@ export class PlayerService {
 
   readonly current = signal<Playable | null>(null);
   readonly playing = signal(false);
-  /** Fin de la minuterie (ms depuis epoch) pendant la lecture. */
+  /** End of the timer (ms since epoch) during playback. */
   readonly timerEnd = signal<number | null>(null);
-  /** Durée restante gardée de côté pendant une pause. */
+  /** Remaining time set aside during a pause. */
   private timerHeld: number | null = null;
   private nativeStarted = false;
 
   private readonly timerHeldSignal = signal<number | null>(null);
   readonly timerActive = computed(() => this.timerEnd() !== null || this.timerHeldSignal() !== null);
-  /** Volume général (0 à 1), commun à toute l'appli. */
+  /** Main volume (0 to 1), shared by the whole app. */
   readonly volume = this.store.volume;
-  /** Le volume général ne compte que si son curseur est affiché : masqué, l'appli joue à plein et le téléphone règle. */
+  /**
+   * The main volume only counts if its slider is shown: when hidden, the app plays at full level and the
+   * phone sets the volume.
+   */
   private readonly gain = computed(() => (this.store.showVolume() ? this.volume() : 1));
 
   constructor() {
@@ -56,7 +59,7 @@ export class PlayerService {
       else if (action === 'pause') this.pause();
       else this.stop();
     });
-    // Le volume général s'applique tout de suite à ce qui joue (le moteur lisse le changement)
+    // The main volume applies right away to what is playing (the engine smooths the change)
     effect(() => {
       this.gain();
       untracked(() => {
@@ -74,20 +77,20 @@ export class PlayerService {
     return this.playing() && this.isCurrent(id);
   }
 
-  /** La scène envoyée au moteur : celle du son, multipliée par le volume général. */
+  /** The scene sent to the engine: the sound's own, multiplied by the main volume. */
   sceneOf(item: Playable): Scene {
     const master = item.master ?? { gain: 1 };
     return { layers: item.layers, master: { ...master, gain: master.gain * this.gain() } };
   }
 
-  /** Joue un son (fondu enchaîné si autre chose jouait déjà). */
+  /** Plays a sound (crossfade if something else was already playing). */
   async play(item: Playable): Promise<void> {
     this.current.set(item);
     this.audio.setScene(this.sceneOf(item));
     await this.start();
   }
 
-  /** Met à jour ce qui joue sans couper (réglages modifiés en direct). */
+  /** Updates what is playing without a cut (settings changed live). */
   refresh(item: Playable): void {
     if (!this.isCurrent(item.id)) return;
     this.current.set(item);
@@ -131,7 +134,7 @@ export class PlayerService {
     void this.native('stop');
   }
 
-  /** Minuterie de sommeil, en minutes. Le fondu de sortie dure un cinquième du temps (10 min au plus). */
+  /** Sleep timer, in minutes. The fade-out lasts a fifth of the time (10 min at most). */
   setTimer(minutes: number | null): void {
     if (minutes === null || minutes <= 0) {
       this.cancelTimer();
@@ -162,7 +165,7 @@ export class PlayerService {
     this.timerHeldSignal.set(ms);
   }
 
-  /** Temps restant (ms), que la lecture soit en cours ou en pause. */
+  /** Remaining time (ms), whether playing or paused. */
   timerRemaining(now: number): number | null {
     const end = this.timerEnd();
     if (end !== null) return Math.max(0, end - now);

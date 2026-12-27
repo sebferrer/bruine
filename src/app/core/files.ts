@@ -3,8 +3,8 @@ import { Share } from '@capacitor/share';
 import { isNative } from './native-playback';
 
 /**
- * Propose un fichier texte : téléchargement dans le navigateur, feuille de partage sur Android
- * (Drive, Fichiers, messagerie). Le fichier ne quitte l'appareil que si on choisit de l'envoyer.
+ * Offers a text file: download in the browser, share sheet on Android (Drive, Files, messaging). The file
+ * only leaves the device if the user chooses to send it.
  */
 export async function saveTextFile(name: string, text: string, type: string, dialogTitle: string): Promise<void> {
   if (isNative()) {

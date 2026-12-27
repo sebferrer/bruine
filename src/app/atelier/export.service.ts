@@ -11,7 +11,7 @@ export function exportSize(seconds: number): number {
   return 44 + seconds * EXPORT_RATE * 4;
 }
 
-/** Nom de fichier lisible et sans caractères problématiques. */
+/** Readable file name, without problematic characters. */
 export function fileName(name: string): string {
   const base = name
     .normalize('NFD')
@@ -25,8 +25,8 @@ export function fileName(name: string): string {
 @Injectable({ providedIn: 'root' })
 export class ExportService {
   /**
-   * Rend la scène en WAV puis la propose : téléchargement dans le navigateur, feuille de partage
-   * sur Android (Drive, Fichiers, messagerie). Le fichier ne quitte le téléphone que si on le partage.
+   * Renders the scene as WAV, then offers it: download in the browser, share sheet on Android (Drive, Files,
+   * messaging). The file only leaves the phone if it is shared.
    */
   async export(
     scene: Scene,

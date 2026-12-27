@@ -10,9 +10,8 @@ import { PRIVACY } from '../../src/app/site/privacy';
 import { RELEASES } from '../../src/app/site/releases';
 import { TERMS } from '../../src/app/site/terms';
 
-// Le site web (npm run build:web), servi comme sur un hébergement statique : une copie de la page
-// par adresse. Le navigateur des tests est en français (playwright.config.ts) : le site doit quand
-// même s'ouvrir en anglais, la langue par défaut.
+// The website (npm run build:web), served as on static hosting: one copy of the page per address. The test
+// browser is in French (playwright.config.ts): the site must still open in English, the default language.
 
 function collectErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -40,7 +39,10 @@ async function outputPeak(page: Page): Promise<number> {
 
 const cards = (page: Page) => page.locator('.cards');
 
-/** « Obtenir l'appli » : un lien vers Google Play, ou un bouton qui annonce l'appli tant que l'adresse est vide (links.ts). */
+/**
+ * "Get the app": a link to Google Play, or a button that announces the app as long as the address is empty
+ * (links.ts).
+ */
 const getApp = (page: Page) => page.getByRole(PLAY_STORE_URL ? 'link' : 'button', { name: en.home.getApp });
 
 test('the home page is in English, with the app button near the top', async ({ page }) => {
@@ -49,13 +51,13 @@ test('the home page is in English, with the app button near the top', async ({ p
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page).toHaveTitle(en.home.title);
   await expect(page.getByRole('heading', { level: 1, name: en.home.heroTitle })).toBeVisible();
-  // « Obtenir l'appli » se voit sans faire défiler, dans la barre du haut et sous le titre
+  // "Get the app" is visible without scrolling, in the top bar and below the title
   await expect(getApp(page)).toHaveCount(3);
   await expect(getApp(page).first()).toBeInViewport();
   await expect(getApp(page).nth(1)).toBeInViewport();
-  // Pas de menu de l'appli ni de barre de lecture sur l'accueil
+  // No app menu and no playback bar on the home page
   await expect(page.locator('b-player-bar')).toHaveCount(0);
-  // Les six couleurs principales, chacune avec son texte
+  // The six main colors, each with its text
   await expect(cards(page).locator('li')).toHaveCount(6);
   for (const color of ['white', 'pink', 'brown', 'grey', 'blue', 'violet'] as const) {
     await expect(cards(page).getByRole('heading', { name: en.home.colors[color].title })).toBeVisible();
@@ -88,7 +90,7 @@ test('a color plays from the home page, and pauses on a second press', async ({ 
 });
 
 test('the audio engine is requested with its fingerprint, so no browser keeps an old one', () => {
-  // Le moteur est le seul fichier de code au nom fixe : son adresse porte l'empreinte de son contenu
+  // The engine is the only code file with a fixed name: its address carries the fingerprint of its content
   const engine = readFileSync('dist/web/worklet/bruine-processor.js');
   const fingerprint = createHash('sha256').update(engine).digest('hex').slice(0, 8);
   const main = readdirSync('dist/web').find((name) => /^main-.+\.js$/.test(name))!;
@@ -115,7 +117,7 @@ test('every address opens directly, as on a plain static host', async ({ page })
   await expect(page.getByRole('heading', { name: en.atelier.title })).toBeVisible();
   await page.goto('/settings');
   await expect(page.getByRole('heading', { name: en.settings.title })).toBeVisible();
-  // Dans le navigateur, les réglages renvoient vers l'appli pour la lecture écran éteint
+  // In the browser, the settings point to the app for playback with the screen off
   await expect(getApp(page)).toBeVisible();
   await page.goto('/listen');
   await expect(page.getByRole('tab', { name: en.listen.tabs.colors })).toBeVisible();
@@ -130,7 +132,7 @@ test('another language can be chosen from the footer, and is kept', async ({ pag
   await page.waitForTimeout(400);
   await page.reload();
   await expect(page.getByRole('heading', { level: 1, name: fr.home.heroTitle })).toBeVisible();
-  // Et dans l'appli aussi
+  // And in the app too
   await page.getByRole('link', { name: fr.home.tryIt }).first().click();
   await expect(page.getByRole('tab', { name: fr.listen.tabs.colors })).toBeVisible();
 });
@@ -156,7 +158,7 @@ test.describe('the pages behind the footer', () => {
     await expect(page).toHaveTitle(`Bruine - ${en.site.updates}`);
     await expect(page.getByRole('heading', { level: 1, name: en.site.updates })).toBeVisible();
     await expect(page.getByText(en.site.updatesSub)).toBeVisible();
-    // Une page du site, comme l'accueil : ni menu de l'appli ni barre de lecture
+    // A page of the site, like the home page: no app menu and no playback bar
     await expect(page.locator('b-player-bar')).toHaveCount(0);
     const releases = page.locator('.release');
     await expect(releases).toHaveCount(RELEASES.length);
@@ -165,7 +167,7 @@ test.describe('the pages behind the footer', () => {
     await expect(releases.first().locator('time')).toHaveAttribute('datetime', latest.date);
     await expect(releases.first().locator('time')).toHaveText(latest.date);
     await expect(releases.first().getByRole('listitem')).toHaveText(latest.notes.en);
-    // Le lien de la page en cours est signalé, et le logo ramène à l'accueil
+    // The link to the current page is marked, and the logo leads back home
     await expect(page.getByRole('link', { name: en.site.updates, exact: true })).toHaveAttribute('aria-current', 'page');
     await page.getByRole('link', { name: en.home.title }).click();
     await expect(page.getByRole('heading', { level: 1, name: en.home.heroTitle })).toBeVisible();
@@ -201,7 +203,7 @@ test.describe('the pages behind the footer', () => {
     await expect(page.locator('article')).toHaveAttribute('lang', 'fr');
     await page.goto('/terms-conditions');
     await expect(page.getByRole('heading', { level: 1, name: TERMS.fr.title })).toBeVisible();
-    // Le contenu n'existe qu'en anglais et en français : les autres langues lisent l'anglais
+    // The content only exists in English and French: the other languages read the English one
     await page.getByRole('button', { name: 'Deutsch' }).click();
     await expect(page.getByRole('heading', { level: 1, name: TERMS.en.title })).toBeVisible();
     await expect(page.locator('article')).toHaveAttribute('lang', 'en');
@@ -224,7 +226,7 @@ test.describe('the pages behind the footer', () => {
 test.describe('sharing a sound', () => {
   test('a mix is shared as a link with a ready-made message', async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-    // Sans feuille de partage du système (ordinateur) : le lien est copié
+    // Without a system share sheet (computer): the link is copied
     await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'share', { value: undefined }));
     await page.goto('/studio');
     await page.getByRole('button', { name: 'Add pink' }).click();

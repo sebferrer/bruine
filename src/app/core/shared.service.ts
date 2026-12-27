@@ -13,9 +13,9 @@ import { StoreService } from './store.service';
 import { UiService } from './ui.service';
 
 /**
- * Le partage d'un son par un lien. À l'envoi, un message tout prêt (« Écoute mon son Bruine… ») et le
- * lien. À la réception, le son s'ouvre dans un onglet à part, le temps de l'écouter ; on l'enregistre
- * dans ses mélanges, ou pas. Sur Android, le lien ouvre directement l'appli si elle est installée.
+ * Sharing a sound through a link. When sending, a ready-made message ("Listen to my Bruine sound...") and the
+ * link. When receiving, the sound opens in its own tab, for as long as it takes to listen to it; it can then
+ * be saved to the user's mixes, or not. On Android, the link opens the app directly if it is installed.
  */
 @Injectable({ providedIn: 'root' })
 export class SharedService {
@@ -26,21 +26,21 @@ export class SharedService {
   private readonly ui = inject(UiService);
   private readonly i18n = inject(I18nService);
 
-  /** Le son reçu, tant qu'on ne l'a ni enregistré ni laissé de côté. */
+  /** The sound received, until it is saved or dismissed. */
   readonly mix = signal<SharedMix | null>(null);
-  /** Le dernier lien reçu était illisible. */
+  /** The last link received was unreadable. */
   readonly invalid = signal(false);
 
   constructor() {
     if (!isNative()) return;
     void App.addListener('appUrlOpen', ({ url }) => void this.openLink(url));
-    // L'appli était fermée : elle a été lancée par le lien
+    // The app was closed: it was launched by the link
     void App.getLaunchUrl().then((launch) => {
       if (launch?.url) void this.openLink(launch.url);
     });
   }
 
-  /** Le code d'un lien (ce qui suit #) : le son reçu prend place dans l'onglet du partage. */
+  /** The code of a link (what follows #): the received sound takes its place in the sharing tab. */
   async receive(code: string): Promise<void> {
     const mix = await decodeMix(code);
     this.invalid.set(!mix);
@@ -72,7 +72,7 @@ export class SharedService {
     else void this.player.play(item);
   }
 
-  /** Range le son dans « Mes mélanges ». S'il jouait, il continue, sous son nouveau nom. */
+  /** Puts the sound in "My mixes". If it was playing, it continues under its new name. */
   save(): void {
     const mix = this.mix();
     if (!mix) return;
@@ -90,7 +90,7 @@ export class SharedService {
     void this.router.navigateByUrl(LISTEN_URL);
   }
 
-  /** On ne garde pas le son : l'onglet disparaît. */
+  /** The sound is not kept: the tab disappears. */
   dismiss(): void {
     if (this.player.isCurrent('shared')) this.player.stop();
     this.mix.set(null);
@@ -99,8 +99,8 @@ export class SharedService {
   }
 
   /**
-   * Envoie un son : la feuille de partage d'Android, celle du navigateur, ou à défaut le lien copié.
-   * Le message : « Écoute mon son Bruine « nom » », suivi du lien.
+   * Sends a sound: the Android share sheet, the browser's, or failing that the copied link.
+   * The message: "Listen to my Bruine sound "name"", followed by the link.
    */
   async share(name: string, layers: LayerSpec[]): Promise<void> {
     const url = await shareUrl({ name, layers });
@@ -115,7 +115,7 @@ export class SharedService {
         await navigator.share({ title, text, url });
         return;
       } catch (err) {
-        // Partage annulé par la personne : rien d'autre à faire
+        // Sharing canceled by the user: nothing else to do
         if ((err as Error)?.name === 'AbortError') return;
       }
     }

@@ -2,9 +2,9 @@ import { CONTACT_EMAIL, LegalDoc } from './legal';
 import { Localized } from './localized';
 
 /**
- * Politique de confidentialité (page /privacy du site, à donner aussi à Google Play). Chaque phrase
- * décrit ce que fait vraiment l'appli : à relire quand une autorisation Android, l'hébergeur ou le
- * stockage changent (AndroidManifest.xml, store.service.ts, share-link.ts).
+ * Privacy policy (/privacy page of the site, also to be given to Google Play). Every sentence describes what
+ * the app really does: review it whenever an Android permission, the host or the storage changes
+ * (AndroidManifest.xml, store.service.ts, share-link.ts).
  */
 export const PRIVACY: Localized<LegalDoc> = {
   en: {

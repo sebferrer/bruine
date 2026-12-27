@@ -5,22 +5,22 @@ import { Sheet } from '../ui/sheet';
 import { Slider } from '../ui/slider';
 import { EXPORT_RATE, ExportService, exportSize } from './export.service';
 
-/** Durée d'un export : de 10 secondes à 10 minutes. */
+/** Length of an export: from 10 seconds to 10 minutes. */
 export const EXPORT_MIN_SECONDS = 10;
 export const EXPORT_MAX_SECONDS = 600;
 
-/** La dernière durée choisie, d'un export à l'autre (atelier ou son de l'écran Écouter). */
+/** The last length chosen, kept from one export to the next (Studio or a sound of the Listen screen). */
 const lastSeconds = signal(300);
 
-/** Des durées rondes : de 5 en 5 s sous la minute, de 15 en 15 s jusqu'à 5 min, puis de 30 en 30 s. */
+/** Round lengths: in steps of 5 s below a minute, 15 s up to 5 min, then 30 s. */
 export function roundDuration(seconds: number): number {
   const step = seconds < 60 ? 5 : seconds < 300 ? 15 : 30;
   return Math.min(EXPORT_MAX_SECONDS, Math.max(EXPORT_MIN_SECONDS, Math.round(seconds / step) * step));
 }
 
 /**
- * Exporter un son en WAV, sur une durée choisie au curseur. Le calcul se fait d'un coup, plus vite que
- * l'écoute ; le fichier est téléchargé (navigateur) ou proposé au partage (Android).
+ * Exports a sound as WAV, with a length set by a slider. It is computed in one go, faster than real time; the
+ * file is downloaded (browser) or offered for sharing (Android).
  */
 @Component({
   selector: 'b-export-sheet',
@@ -84,9 +84,9 @@ export class ExportSheet {
   private readonly exporter = inject(ExportService);
 
   readonly open = model(false);
-  /** Ce qu'on exporte : les couches et les réglages généraux du son, au niveau de référence. */
+  /** What is exported: the sound's layers and overall settings, at the reference level. */
   readonly scene = input.required<Scene | null>();
-  /** Le nom du son, pour le nom du fichier. */
+  /** The name of the sound, used for the file name. */
   readonly name = input.required<string>();
 
   protected readonly min = EXPORT_MIN_SECONDS;
@@ -97,7 +97,7 @@ export class ExportSheet {
   protected readonly error = signal<string | null>(null);
   protected readonly round = roundDuration;
 
-  /** « 2 min 30 s, 29 Mo ». */
+  /** "2 min 30 s, 29 MB". */
   protected readonly describe = (value: number) => {
     const total = roundDuration(value);
     const m = Math.floor(total / 60);

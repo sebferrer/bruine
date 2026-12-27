@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { COLORS } from '../core/sounds';
 
 /**
- * Petites illustrations au trait pour les écrans vides. Même vocabulaire que l'appli : des cercles
- * de couleur de bruit, un trait fin à la couleur du texte.
+ * Small line illustrations for the empty screens. Same vocabulary as the app: circles in noise colors, a thin
+ * line in the text color.
  */
 @Component({
   selector: 'b-illustration',
@@ -12,14 +12,14 @@ import { COLORS } from '../core/sounds';
     <svg viewBox="0 0 160 100" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
       @switch (name()) {
         @case ('favorites') {
-          <!-- Deux sons, et l'étoile qui les garde -->
+          <!-- Two sounds, and the star that keeps them -->
           <circle cx="56" cy="60" r="25" [attr.fill]="hue.pink" fill-opacity="0.55" />
           <circle cx="101" cy="66" r="17" [attr.fill]="hue.brown" fill-opacity="0.5" />
           <path d="M121 13.5l3.9 7.9 8.7 1.3-6.3 6.1 1.5 8.7-7.8-4.1-7.8 4.1 1.5-8.7-6.3-6.1 8.7-1.3z" />
           <path d="M80 35c8-12 18-17 27-17" stroke-dasharray="1 5" />
         }
         @case ('mixes') {
-          <!-- Un mélange : des couches l'une dans l'autre, comme les cercles des ambiances -->
+          <!-- A mix: layers nested in each other, like the circles of the ambiences -->
           <circle cx="76" cy="54" r="35" [attr.fill]="hue.pink" fill-opacity="0.5" />
           <circle cx="76" cy="54" r="23" [attr.fill]="hue.white" />
           <circle cx="76" cy="54" r="13" [attr.fill]="hue.brown" fill-opacity="0.6" />
@@ -27,7 +27,7 @@ import { COLORS } from '../core/sounds';
           <path d="M119 17v10M114 22h10" />
         }
         @case ('studio') {
-          <!-- Des couches qu'on règle -->
+          <!-- Layers being adjusted -->
           <path d="M28 30h104M28 52h104M28 74h104" stroke-opacity="0.45" />
           <circle cx="64" cy="30" r="8" [attr.fill]="hue.pink" />
           <circle cx="104" cy="52" r="8" [attr.fill]="hue.brown" />

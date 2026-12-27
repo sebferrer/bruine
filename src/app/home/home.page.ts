@@ -13,7 +13,7 @@ import { GetApp } from '../ui/get-app';
 import { Icon } from '../ui/icon';
 import { NoiseDisc } from '../ui/noise-disc';
 
-/** Les couleurs de la page d'accueil : les six classiques. Les autres sont dans l'appli. */
+/** The colors of the home page: the six classics. The others are in the app. */
 const MAIN_COLORS: NoiseColor[] = ['white', 'pink', 'brown', 'grey', 'blue', 'violet'];
 
 interface ColorCard {
@@ -23,8 +23,8 @@ interface ColorCard {
 }
 
 /**
- * Page d'accueil du site web (pas dans l'appli Android) : ce qu'est un bruit coloré et à quoi il sert,
- * les couleurs à écouter tout de suite, puis l'appli. Les cercles jouent avec le même moteur que l'appli.
+ * Home page of the website (not in the Android app): what a colored noise is and what it is for, the colors
+ * to listen to right away, then the app. The circles play with the same engine as the app.
  */
 @Component({
   selector: 'b-home',
@@ -43,9 +43,9 @@ export class HomePage {
     const sound = COLOR_SOUNDS.find((s) => s.color === color)!;
     return { sound, color, parts: layerColors(sound.layers) };
   });
-  /** Le grand cercle du haut : un bruit rose, le plus courant. */
+  /** The big circle at the top: a pink noise, the most common one. */
   protected readonly hero = this.cards.find((c) => c.color === 'pink')!;
-  /** Plus petit sur un téléphone, pour que les couleurs arrivent vite sous le titre. */
+  /** Smaller on a phone, so that the colors come soon after the title. */
   protected readonly heroSize = matchMedia('(min-width: 820px)').matches ? 232 : 172;
   protected readonly moreColors = NOISE_COLORS.length - MAIN_COLORS.length;
   protected readonly ambianceCount = AMBIANCES.length;

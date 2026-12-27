@@ -12,7 +12,7 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
-        <!-- Même fond que l'appli dès le lancement, sans éclair de couleur -->
+        <!-- Same background as the app from launch, with no flash of color -->
         <item name="android:windowBackground">@color/window_background</item>
     </style>
 

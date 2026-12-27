@@ -2,10 +2,10 @@ import { shapes, SpectralShape } from '../../dsp/spectra';
 import { FilterSpec, LayerSpec, NoiseColor } from '../../dsp/types';
 
 /**
- * Modèle du spectre de chaque couche, pour colorier le spectre mesuré : à chaque fréquence, quelle part
- * revient à quelle couche. Forme de la couleur, filtres, pente, volume, et le calibrage du moteur (à
- * réglage égal, toutes les couleurs ont la même sonie). Une approximation : la courbe tracée, elle,
- * reste la mesure réelle.
+ * Model of the spectrum of each layer, used to color the measured spectrum: at each frequency, which share
+ * belongs to which layer. Shape of the color, filters, tilt, volume, and the engine's calibration (at equal
+ * settings, all colors have the same loudness). This is an approximation: the curve that is drawn remains the
+ * real measurement.
  */
 
 const SHAPES: Record<Exclude<NoiseColor, 'velvet' | 'grey'>, SpectralShape> = {
@@ -18,12 +18,12 @@ const SHAPES: Record<Exclude<NoiseColor, 'velvet' | 'grey'>, SpectralShape> = {
   violet: shapes.violet,
 };
 
-/** Puissance de la source seule, à un facteur près. */
+/** Power of the source alone, up to a constant factor. */
 function sourcePower(layer: LayerSpec, f: number): number {
   const src = layer.source;
   if (src.kind !== 'noise') return 0;
   if (src.color === 'velvet') {
-    // Gouttes : des résonances entre 500 Hz et 4 kHz ; ronronnement : entre 90 et 700 Hz ; impulsions : un spectre plat
+    // Drops: resonances between 500 Hz and 4 kHz; purr: between 90 and 700 Hz; impulses: a flat spectrum
     if (src.variant === 'purr') return 1 / ((1 + (90 / f) ** 2) * (1 + (f / 700) ** 2));
     return src.variant === 'drops' ? 1 / ((1 + (500 / f) ** 2) * (1 + (f / 4000) ** 2)) : 1;
   }
@@ -39,7 +39,7 @@ function filterPower(spec: FilterSpec | undefined, f: number, high: boolean): nu
   return high ? r / (1 + r) : 1 / (1 + r);
 }
 
-/** Pondération K (sonie), approchée : coupure sous 40 Hz et +4 dB dans les aigus. */
+/** K-weighting (loudness), approximated: cut below 40 Hz and +4 dB in the highs. */
 function kWeight(f: number): number {
   const hp = (f / 38) ** 4 / (1 + (f / 38) ** 4);
   const shelf = 1 + (10 ** 0.4 - 1) * ((f * f) / (f * f + 1500 * 1500));
@@ -48,7 +48,7 @@ function kWeight(f: number): number {
 
 const GRID = Array.from({ length: 240 }, (_, i) => 20 * 1000 ** (i / 239));
 
-/** Calibrage : chaque source ramenée à la même sonie, comme dans le moteur. */
+/** Calibration: each source brought to the same loudness, as in the engine. */
 function loudnessNorm(layer: LayerSpec): number {
   let sum = 0;
   for (let i = 1; i < GRID.length; i++) {
@@ -67,8 +67,8 @@ export function layerPower(layer: LayerSpec, f: number, norm: number): number {
 }
 
 /**
- * Parts de chaque couche aux fréquences données : shares[k][i] pour la couche k à la fréquence i.
- * Les parts d'une fréquence font 1 (ou 0 si aucune couche n'y a d'énergie).
+ * Share of each layer at the given frequencies: shares[k][i] for layer k at frequency i.
+ * The shares at one frequency add up to 1 (or 0 if no layer has energy there).
  */
 export function layerShares(layers: LayerSpec[], freqs: ArrayLike<number>): Float32Array[] {
   const norms = layers.map(loudnessNorm);

@@ -1,22 +1,22 @@
 import { afterNextRender, DestroyRef, Directive, ElementRef, inject, input } from '@angular/core';
 
-/** Ce qui marque l'élément actif d'un groupe : onglet, bouton radio ou lien de la page courante. */
+/** What marks the active item of a group: tab, radio button or link to the current page. */
 const ACTIVE = ':scope > [aria-selected="true"], :scope > [aria-checked="true"], :scope > [aria-current="page"]';
 
 /**
- * Un indicateur qui glisse d'un élément à l'autre d'un groupe (onglets, boutons segmentés) au lieu de
- * sauter. `line` : un soulignement ; `pill` : une pastille derrière l'élément actif.
+ * An indicator that slides from one item of a group to another (tabs, segmented buttons) instead of jumping.
+ * `line`: an underline; `pill`: a pill behind the active item.
  *
- * L'indicateur suit tout seul : il observe les attributs aria-selected / aria-checked / aria-current
- * des enfants directs et la taille du groupe (changement de langue, de police, rotation).
- * Ses styles sont globaux (styles.css, `.slide-*`), car il est créé hors du gabarit des composants.
+ * The indicator follows by itself: it watches the aria-selected / aria-checked / aria-current attributes of
+ * the direct children and the size of the group (change of language, font, rotation).
+ * Its styles are global (styles.css, `.slide-*`), because it is created outside the component templates.
  */
 @Directive({
   selector: '[bSlide]',
   host: { class: 'slide-host' },
 })
 export class Slide {
-  /** `bSlide` seul vaut une pastille. */
+  /** `bSlide` alone means a pill. */
   readonly bSlide = input<'line' | 'pill' | ''>('pill');
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -41,14 +41,14 @@ export class Slide {
         }
         indicator.classList.remove('slide-none');
         if (kind === 'line') {
-          // Rien que des transformations : l'animation reste fluide même si la page calcule le nouvel onglet
+          // Transforms only: the animation stays smooth even while the page computes the new tab
           indicator.style.transform = `translateX(${active.offsetLeft}px) scaleX(${active.offsetWidth / 100})`;
         } else {
           indicator.style.width = `${active.offsetWidth}px`;
           indicator.style.height = `${active.offsetHeight}px`;
           indicator.style.transform = `translate(${active.offsetLeft}px, ${active.offsetTop}px)`;
         }
-        // La première position ne s'anime pas : l'indicateur est déjà en place à l'ouverture de la page
+        // The first position is not animated: the indicator is already in place when the page opens
         if (!placed) {
           placed = true;
           requestAnimationFrame(() => requestAnimationFrame(() => indicator.classList.remove('slide-still')));

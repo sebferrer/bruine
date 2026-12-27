@@ -1,6 +1,6 @@
 /**
- * Icône de Bruine : trois cercles l'un dans l'autre (rose, blanc, brun), comme le disque de l'ambiance
- * « bruine », avec le vrai grain de bruit des cercles de l'appli, sur fond bleu nuit.
+ * Bruine's icon: three nested circles (pink, white, brown), like the disc of the "bruine" ambience, with the
+ * real noise grain of the app's circles, on a night blue background.
  */
 import { textureUrl } from '../../src/app/ui/texture';
 
@@ -21,10 +21,10 @@ async function patterns(ctx: CanvasRenderingContext2D) {
   return out;
 }
 
-/** Les trois cercles, centrés en (c, c), rayon extérieur r. */
+/** The three circles, centered on (c, c), with outer radius r. */
 async function discs(ctx: CanvasRenderingContext2D, c: number, r: number): Promise<void> {
   const p = await patterns(ctx);
-  // Le grain à l'échelle de l'appli : un motif à peu près aussi large que le cercle
+  // The grain at the app's scale: a pattern about as wide as the circle
   const scale = (2 * r) / 256;
   const rings: [string, number][] = [
     ['pink', r],
@@ -32,7 +32,7 @@ async function discs(ctx: CanvasRenderingContext2D, c: number, r: number): Promi
     ['brown', r * 0.42],
   ];
   for (const [color, radius] of rings) {
-    // Les cercles intérieurs descendent : des bulles posées l'une dans l'autre, pas une cible
+    // The inner circles sit lower: bubbles resting inside each other, not a target
     const cy = c + (r - radius) * 0.55;
     ctx.save();
     ctx.beginPath();
@@ -55,7 +55,7 @@ function canvas(size: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
   return [cv, cv.getContext('2d')!];
 }
 
-/** Premier plan d'icône adaptative : 108 dp, cercles dans la zone sûre (66 dp). */
+/** Adaptive icon foreground: 108 dp, circles inside the safe zone (66 dp). */
 async function foreground(size: number): Promise<string> {
   const [cv, ctx] = canvas(size);
   await discs(ctx, size / 2, (31 / 108) * size);
@@ -63,8 +63,8 @@ async function foreground(size: number): Promise<string> {
 }
 
 /**
- * Icône complète (anciens Android, Play Store, logos) : fond nuit, carré arrondi avec marge (square),
- * rond, plein (full : Google Play arrondit lui-même) ou carré arrondi sans marge (tile).
+ * Full icon (older Android, Play Store, logos): night background, rounded square with a margin (square),
+ * round, filled (full: Google Play does its own rounding) or rounded square without a margin (tile).
  */
 async function full(size: number, shape: 'square' | 'round' | 'full' | 'tile'): Promise<string> {
   const [cv, ctx] = canvas(size);
@@ -107,13 +107,13 @@ async function full(size: number, shape: 'square' | 'round' | 'full' | 'tile'): 
   return out;
 };
 
-/** Le logo, pour la fiche Google Play, le site et le reste (npm run listing:store). */
+/** The logo, for the Google Play listing, the site and everything else (npm run listing:store). */
 (window as unknown as { makeLogos: () => Promise<Record<string, string>> }).makeLogos = async () => {
   const [cv, ctx] = canvas(1024);
-  // Les seuls cercles, sur fond transparent
+  // The circles alone, on a transparent background
   await discs(ctx, 512, 1024 * 0.48);
   return {
-    // L'icône de la fiche : 512 x 512, carrée et pleine, Google Play arrondit ses coins
+    // The listing icon: 512 x 512, square and filled, Google Play rounds its corners
     'bruine-icon-512.png': await full(512, 'full'),
     'bruine-logo-1024.png': await full(1024, 'tile'),
     'bruine-logo-round-1024.png': await full(1024, 'round'),

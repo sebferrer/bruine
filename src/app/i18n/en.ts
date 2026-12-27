@@ -370,7 +370,7 @@ export const en = {
     ctaText: 'The Android app is available on Google Play. You can also try everything here, in your browser.',
     madeBy: 'Made by Kimida, a volunteer developer.',
   },
-  // Pages annexes du site (src/app/site). Leur contenu, lui, n'est qu'en anglais et en français.
+  // Secondary pages of the site (src/app/site). Their content itself only exists in English and French.
   site: {
     updates: 'Updates',
     updatesSub: 'Changelog and version history',
@@ -406,6 +406,6 @@ export const en = {
   },
 };
 
-/** Même forme que l'anglais, chaque feuille étant une chaîne. */
+/** Same shape as the English one, each leaf being a string. */
 type DeepStrings<T> = { [K in keyof T]: T[K] extends string ? string : DeepStrings<T[K]> };
 export type Translation = DeepStrings<typeof en>;

@@ -2,10 +2,10 @@ import { defineConfig } from '@playwright/test';
 import { execFileSync } from 'child_process';
 import { cpus } from 'os';
 
-// Même règles que Life Notes : 3 navigateurs en parallèle au plus, et 7 threads sur 12 pour tout
-// ce que lance le runner (environ 80 % du processeur avec le reste de la machine).
+// Same rules as Life Notes: at most 3 browsers in parallel, and 7 threads out of 12 for everything the runner
+// starts (about 80% of the CPU with the rest of the machine).
 const PORT = 4310;
-/** Le site web (dist/web, npm run build:web). */
+/** The website (dist/web, npm run build:web). */
 const WEB_PORT = 4312;
 const UNIT_ONLY = process.argv.some((a) => a === '--project=unit') ||
   process.argv.join(' ').includes('--project unit');
@@ -23,7 +23,7 @@ if (process.platform === 'win32' && !process.env['PW_CPU_LIMITED']) {
       { stdio: 'ignore' },
     );
   } catch {
-    // Sans plafond plutôt que sans tests
+    // Better no cap than no tests
   }
 }
 
@@ -54,14 +54,14 @@ export default defineConfig({
     launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] },
   },
   projects: [
-    // Moteur audio et logique pure, dans Node (pas de navigateur)
+    // Audio engine and pure logic, in Node (no browser)
     { name: 'unit', testDir: './tests/unit' },
-    // Parcours dans l'appli, sur le build de production
+    // User journeys in the app, on the production build
     { name: 'e2e', testDir: './tests/e2e', use: phone },
-    // Le site web : page d'accueil, puis l'appli dans le navigateur
+    // The website: home page, then the app in the browser
     { name: 'web', testDir: './tests/web', use: { ...phone, baseURL: `http://localhost:${WEB_PORT}` } },
   ],
-  // Les tests du moteur n'ont pas besoin du build
+  // The engine tests do not need the build
   webServer: UNIT_ONLY
     ? undefined
     : [

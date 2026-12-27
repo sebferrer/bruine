@@ -10,7 +10,7 @@ import { NoiseDisc } from '../ui/noise-disc';
 import { Slide } from '../ui/slide';
 import { Slider } from '../ui/slider';
 
-/** Une couche de l'atelier : sa couleur, son volume, ses filtres. La couleur se choisit dans une feuille. */
+/** A Studio layer: its color, its volume, its filters. The color is chosen in a sheet. */
 @Component({
   selector: 'b-layer-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -23,10 +23,10 @@ export class LayerEditor {
   readonly layer = input.required<LayerSpec>();
   readonly index = input(0);
   readonly live = input(false);
-  /** Une modification de la couche. Pas « change » : l'événement natif des curseurs remonterait jusqu'ici. */
+  /** A change to the layer. Not named "change": the sliders' native event would bubble up to here. */
   readonly edit = output<Partial<LayerSpec>>();
   readonly remove = output<void>();
-  /** Ouvrir la feuille « couleur et façon ». */
+  /** Open the "color and method" sheet. */
   readonly pick = output<void>();
 
   protected readonly i18n = inject(I18nService);
@@ -55,9 +55,9 @@ export class LayerEditor {
     const src = this.layer().source;
     return src.kind === 'noise' ? (src.velvetDensity ?? VELVET_DENSITY) : VELVET_DENSITY;
   });
-  /** Le cercle tient compte des filtres, comme sur l'écran Écouter. */
+  /** The circle takes the filters into account, as on the Listen screen. */
   protected readonly disc = computed(() => layerColors([{ ...this.layer(), muted: false }]));
-  /** Remplissage des curseurs : la couleur de la couche, sauf les plus pâles ou les plus sombres. */
+  /** Slider fill: the color of the layer, except for the palest and darkest ones. */
   protected readonly fill = computed(() => {
     const c = this.color();
     return c === 'white' || c === 'grey' || c === 'black' ? 'var(--ink)' : COLORS[c].hue;
@@ -65,7 +65,7 @@ export class LayerEditor {
   protected readonly soften = computed(() => amountFromFilter(this.layer().lowpass, SOFTEN));
   protected readonly lighten = computed(() => amountFromFilter(this.layer().highpass, LIGHTEN));
 
-  /** Résumé des effets actifs, affiché quand le panneau est replié. */
+  /** Summary of the active effects, shown when the panel is collapsed. */
   protected readonly summary = computed(() => {
     const l = this.layer();
     const t = (key: string, params?: Record<string, unknown>) => this.i18n.t(`layer.summary.${key}`, params);

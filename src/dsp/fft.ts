@@ -1,6 +1,6 @@
 /**
- * FFT complexe radix 2, en place, sans allocation après construction.
- * Sert au générateur « mise en forme par FFT », aux tests et aux textures des cercles.
+ * Complex radix-2 FFT, in place, without allocation after construction.
+ * Used by the "FFT shaping" generator, the tests and the textures of the circles.
  */
 export class Fft {
   readonly size: number;
@@ -28,9 +28,7 @@ export class Fft {
     }
   }
 
-  /**
-   * Transformée directe (signe -) ou inverse (signe +, divisée par N).
-   */
+  /** Forward transform (sign -) or inverse (sign +, divided by N). */
   transform(re: Float64Array, im: Float64Array, inverse = false): void {
     const n = this.size;
     const rev = this.rev;

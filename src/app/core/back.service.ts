@@ -9,29 +9,29 @@ import { PlayerService } from './player.service';
 const pathOf = (url: string) => url.split(/[?#]/)[0] || '/';
 
 /**
- * Bouton retour d'Android. Dans l'ordre :
- * 1. il ferme ce qui est ouvert par-dessus la page (écran de nuit, feuilles), le dernier ouvert d'abord ;
- * 2. il revient à la page d'avant (Réglages → Atelier → Écouter), sans jamais remonter plus loin qu'Écouter ;
- * 3. sur Écouter, il quitte l'appli. Si un son joue, l'appli passe seulement en arrière-plan : le son
- *    continue, avec sa notification, comme le fait Android pour les lecteurs de musique.
+ * Android back button. In order:
+ * 1. it closes what is open over the page (night screen, sheets), the most recent first;
+ * 2. it goes back to the previous page (Settings → Studio → Listen), never further than Listen;
+ * 3. on Listen, it quits the app. If a sound is playing, the app only goes to the background: the sound
+ *    continues, with its notification, as Android does for music players.
  */
 @Injectable({ providedIn: 'root' })
 export class BackService {
   private readonly router = inject(Router);
   private readonly player = inject(PlayerService);
-  /** Ce qui est ouvert par-dessus la page : de quoi le fermer, le plus récent en dernier. */
+  /** What is open over the page: how to close it, most recent last. */
   private readonly overlays: (() => void)[] = [];
-  /** Les pages visitées depuis Écouter, Écouter compris. */
+  /** The pages visited since Listen, Listen included. */
   private pages: string[] = [LISTEN_URL];
 
   constructor() {
     this.router.events.pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd)).subscribe((e) => this.visit(e.urlAfterRedirects));
     if (isNative()) void App.addListener('backButton', () => this.back());
-    // Accès pour les tests Playwright seulement (navigator.webdriver n'est vrai que sous automatisation)
+    // Access for the Playwright tests only (navigator.webdriver is only true under automation)
     if (navigator.webdriver) (window as unknown as { bruineBack: () => void }).bruineBack = () => this.back();
   }
 
-  /** Un écran s'ouvre par-dessus la page : le retour le fermera en premier. Renvoie de quoi le retirer. */
+  /** A screen opens over the page: back will close it first. Returns a function that removes it. */
   open(close: () => void): () => void {
     this.overlays.push(close);
     return () => {
@@ -56,7 +56,7 @@ export class BackService {
     else void App.exitApp();
   }
 
-  /** Revenir sur Écouter repart de zéro ; revenir sur une page déjà visitée oublie celles d'après. */
+  /** Going back to Listen starts from scratch; going back to a page already visited forgets the ones after it. */
   private visit(url: string): void {
     const path = pathOf(url);
     if (path === LISTEN_URL) {

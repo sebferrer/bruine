@@ -1,11 +1,11 @@
 /**
- * Filtres. Chacun garde son état d'un bloc à l'autre et ne recalcule ses coefficients que quand
- * on le lui demande (au rythme des pas de réglage, pas à chaque échantillon).
+ * Filters. Each one keeps its state from one block to the next and only recomputes its coefficients when
+ * asked to (at the pace of the settings steps, not on every sample).
  */
 
 /**
- * Filtre à variable d'état (SVF) en topologie préservée (Andrew Simper, Cytomic) : 12 dB/octave,
- * stable même quand on balaie la fréquence de coupure.
+ * State variable filter (SVF) with preserved topology (Andrew Simper, Cytomic): 12 dB/octave, stable even
+ * while the cutoff frequency is swept.
  */
 export class Svf {
   private ic1 = 0;
@@ -57,8 +57,8 @@ export class Svf {
 }
 
 /**
- * Passe-bas à un pôle de l'article : y = a·y + (1 - a)·x.
- * Le coefficient se déduit de la coupure et de la fréquence d'échantillonnage : a = e^(-2π·fc/fs).
+ * One-pole low-pass from the article: y = a·y + (1 - a)·x.
+ * The coefficient follows from the cutoff and the sample rate: a = e^(-2π·fc/fs).
  */
 export class OnePoleLowpass {
   private y = 0;
@@ -94,9 +94,7 @@ export class OnePoleLowpass {
   }
 }
 
-/**
- * Passe-haut à un pôle (6 dB/octave) : ce que le passe-bas à un pôle retire, soit x - passe-bas(x).
- */
+/** One-pole high-pass (6 dB/octave): what the one-pole low-pass removes, that is x - lowpass(x). */
 export class OnePoleHighpass {
   private y = 0;
   private a = 0;
@@ -132,16 +130,16 @@ export function onePoleCoefficient(freq: number, sampleRate: number): number {
   return Math.exp((-2 * Math.PI * freq) / sampleRate);
 }
 
-/** Fréquence de coupure équivalente d'un coefficient a. Pour a = 0,8 à 44,1 kHz : ≈ 1,57 kHz. */
+/** Cutoff frequency equivalent to a coefficient a. For a = 0.8 at 44.1 kHz: ≈ 1.57 kHz. */
 export function onePoleCutoff(a: number, sampleRate: number): number {
   if (a <= 0) return sampleRate / 2;
   return (-Math.log(a) * sampleRate) / (2 * Math.PI);
 }
 
 /**
- * Pente réglable (« tilt ») : une cascade de cellules du premier ordre, une par octave, dont le zéro
- * est décalé par rapport au pôle. En moyenne, on obtient la pente demandée en dB/octave sur tout
- * l'audible, avec un gain de 0 dB à 1 kHz.
+ * Adjustable slope ("tilt"): a cascade of first-order cells, one per octave, whose zero is shifted relative
+ * to the pole. On average, this gives the requested slope in dB/octave over the whole audible range, with a
+ * gain of 0 dB at 1 kHz.
  */
 export class Tilt {
   private static readonly FIRST_POLE = 10;
@@ -174,7 +172,7 @@ export class Tilt {
     return Math.abs(this.slope) > 0.01;
   }
 
-  /** Pente en dB/octave (négative = moins d'aigus). */
+  /** Slope in dB/octave (negative = less treble). */
   setSlope(dbPerOctave: number): void {
     this.slope = dbPerOctave;
     const gamma = -dbPerOctave / (20 * Math.log10(2));
@@ -230,8 +228,8 @@ export class Tilt {
 }
 
 /**
- * Échantillonneur-bloqueur : ne garde qu'une valeur tous les 1/rate secondes, sans filtre
- * anti-repliement. C'est voulu : la leçon sur l'échantillonnage fait entendre le repliement.
+ * Sample and hold: only keeps one value every 1/rate seconds, without an anti-aliasing filter. This is
+ * intentional: the lesson on sampling lets the aliasing be heard.
  */
 export class SampleHold {
   private acc = 1;
@@ -259,8 +257,8 @@ export class SampleHold {
 }
 
 /**
- * Deux SVF en série, réglés en Butterworth : 24 dB/octave. Assez raide pour qu'« adoucir les aigus »
- * s'entende vraiment, même sur le haut-parleur d'un téléphone.
+ * Two SVFs in series, set as a Butterworth: 24 dB/octave. Steep enough for "Soften the highs" to be clearly
+ * heard, even on a phone speaker.
  */
 export class Svf4 {
   private readonly a: Svf;
@@ -291,7 +289,7 @@ export class Svf4 {
   }
 }
 
-/** Biquad en forme directe I (coefficients déjà divisés par a0). Sert à mesurer, pas à colorer le son. */
+/** Biquad in direct form I (coefficients already divided by a0). Used to measure, not to color the sound. */
 export class Biquad {
   private x1 = 0;
   private x2 = 0;
@@ -317,8 +315,8 @@ export class Biquad {
 }
 
 /**
- * Pondération K de l'UIT-R BS.1770 (un plateau de +4 dB dans les aigus, un passe-haut vers 38 Hz),
- * pour n'importe quelle fréquence d'échantillonnage (prototypes analogiques de libebur128).
+ * K-weighting of ITU-R BS.1770 (a +4 dB shelf in the highs, a high-pass around 38 Hz), for any sample rate
+ * (analog prototypes from libebur128).
  */
 export function kWeighting(sampleRate: number): [Biquad, Biquad] {
   let k = Math.tan((Math.PI * 1681.974450955533) / sampleRate);
@@ -340,7 +338,7 @@ export function kWeighting(sampleRate: number): [Biquad, Biquad] {
   return [shelf, highpass];
 }
 
-/** Passe-haut de Butterworth du 4e ordre (24 dB/octave), en deux biquads. */
+/** 4th-order Butterworth high-pass (24 dB/octave), as two biquads. */
 export function butterworthHighpass4(freq: number, sampleRate: number): [Biquad, Biquad] {
   const w0 = (2 * Math.PI * Math.min(freq, 0.4 * sampleRate)) / sampleRate;
   const cos = Math.cos(w0);

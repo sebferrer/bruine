@@ -3,12 +3,12 @@ import { defaultVariant, VARIANTS } from './sounds';
 import type { SavedMix } from './store.service';
 
 /**
- * Tout ce qui vient de l'extérieur (un fichier de sauvegarde, un lien partagé) passe par ici : on ne garde
- * que des couches de bruit valides, avec des valeurs bornées. Un fichier abîmé ou trafiqué ne peut ni
- * planter le moteur, ni faire un son dangereux (le plafond de sécurité s'applique de toute façon).
+ * Everything that comes from outside (a backup file, a shared link) goes through here: only valid noise
+ * layers are kept, with bounded values. A damaged or tampered file can neither crash the engine nor make a
+ * dangerous sound (the safety ceiling applies anyway).
  */
 
-/** Au-delà, un mélange devient lourd à calculer sur un petit téléphone. */
+/** Beyond this, a mix becomes heavy to compute on a small phone. */
 export const MAX_LAYERS = 12;
 export const MAX_NAME = 40;
 
@@ -62,7 +62,7 @@ function layer(x: unknown, index: number): LayerSpec | null {
   return out;
 }
 
-/** Des couches de bruit sûres, ou null s'il n'y a rien d'utilisable. */
+/** Safe noise layers, or null if there is nothing usable. */
 export function sanitizeLayers(x: unknown): LayerSpec[] | null {
   if (!Array.isArray(x)) return null;
   const layers = x
@@ -77,7 +77,7 @@ export function sanitizeName(x: unknown): string {
   return typeof x === 'string' ? x.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, MAX_NAME) : '';
 }
 
-// --- Sauvegardes
+// --- Backups
 
 export interface Backup {
   app: 'bruine';
@@ -92,7 +92,7 @@ export function makeBackup(mixes: SavedMix[], favorites: string[]): Backup {
   return { app: 'bruine', kind: 'backup', version: 1, exportedAt: new Date().toISOString(), mixes, favorites };
 }
 
-/** Le contenu d'une sauvegarde, nettoyé ; null si ce n'est pas une sauvegarde de Bruine. */
+/** The content of a backup, cleaned up; null if it is not a Bruine backup. */
 export function parseBackup(text: string): { mixes: SavedMix[]; favorites: string[] } | null {
   let data: unknown;
   try {

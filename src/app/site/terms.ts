@@ -2,8 +2,8 @@ import { CONTACT_EMAIL, LegalDoc } from './legal';
 import { Localized } from './localized';
 
 /**
- * Conditions d'utilisation (page /terms-conditions du site). Même plan que celles de Life Notes, sans
- * ce qui ne concerne pas Bruine (services payants, connexion Internet, services tiers dans l'appli).
+ * Terms of use (/terms-conditions page of the site). Same outline as the Life Notes ones, without what does
+ * not apply to Bruine (paid services, Internet connection, third-party services in the app).
  */
 export const TERMS: Localized<LegalDoc> = {
   en: {

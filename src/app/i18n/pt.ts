@@ -1,6 +1,9 @@
 import { Translation } from './en';
 
-/** Portugais du Brésil. « Você » ; « mix » pour mélange et « timer » comme l'Horloge d'Android ; noms des sons et leurs images en minuscules. */
+/**
+ * Brazilian Portuguese. "Você"; "mix" for a mix and "timer" as in the Android Clock; sound names and their
+ * images in lowercase.
+ */
 export const pt: Translation = {
   nav: {
     listen: 'Ouvir',
