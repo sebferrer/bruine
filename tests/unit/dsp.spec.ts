@@ -151,6 +151,7 @@ function busyScene(): Scene {
     { id: 'e', source: { kind: 'noise', color: 'blue', variant: 'fft' }, gain: 0.3, lowpass: { on: true, freq: 900, mode: 'onepole' } },
     { id: 'f', source: { kind: 'tone', freq: 440 }, gain: 0.2 },
     { id: 'g', source: { kind: 'noise', color: 'velvet', variant: 'drops', velvetDensity: 500 }, gain: 0.5, width: 0.6, highpass: { on: true, freq: 300, mode: 'svf12' } },
+    { id: 'h', source: { kind: 'noise', color: 'velvet', variant: 'purr' }, gain: 0.5, width: 0.4 },
   ];
   return { layers, master: { gain: 0.9, lowpass: { on: true, freq: 12000 }, highpass: { on: true, freq: 30 } } };
 }
@@ -200,7 +201,8 @@ test('pas de saturation, même avec six couches poussées au maximum', () => {
 test.describe('à réglage égal, toutes les variantes sont calibrées à la même sonie (±1,5 LU, avant le plafond de sécurité)', () => {
   for (const color of Object.keys(CATALOG) as NoiseColor[]) {
     for (const variant of CATALOG[color].variants) {
-      if (variant.id === 'walk') continue;
+      // La marche bornée et le ronronnement sont laissés plus bas exprès (voir le catalogue)
+      if (variant.id === 'walk' || variant.id === 'purr') continue;
       test(`${color} / ${variant.id}`, () => {
         const e = new Engine(SR, 4);
         e.setScene({ layers: [{ id: 'x', source: { kind: 'noise', color, variant: variant.id }, gain: 1 }], master: { gain: 1 } });

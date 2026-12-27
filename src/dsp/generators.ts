@@ -699,6 +699,214 @@ export class RainDrops implements Generator, StereoGenerator {
   }
 }
 
+/**
+ * Le caractère d'un ronronnement, réglé sur trois enregistrements de chats : 26 à 29 impulsions par
+ * seconde, un temps doux 3 à 9 dB sous le temps fort, l'essentiel du son entre 125 Hz et 1 kHz.
+ */
+export const PURR = {
+  /** Résonances (Hz), une par octave, et leur dosage (dB). */
+  bands: [70, 140, 280, 560, 1120, 2240],
+  levels: [-6, -3, 0, -3, -8, -15],
+  q: 1.4,
+  /** Impulsions par seconde, au temps fort et au temps doux, et leur écart d'une respiration à l'autre. */
+  rateStrong: 26,
+  rateSoft: 24.3,
+  rateRandom: 0.8,
+  /** Irrégularité d'une impulsion à la suivante : écart de temps (part de la période) et de force. */
+  jitter: 0.06,
+  shimmer: 0.25,
+  /** Niveau du temps doux et de la retombée qui le suit, par rapport au temps fort. */
+  soft: 0.42,
+  gap: 0.12,
+  /** Durées (s) : le temps fort, le temps doux, la retombée. Chacune tirée entre son minimum et son maximum. */
+  strong: [0.8, 1.15],
+  softer: [0.85, 1.45],
+  pause: [0.08, 0.13],
+  /** Une impulsion (ms) : sa montée, son corps, sa traîne, et le niveau de la traîne. */
+  riseMs: 1.5,
+  bodyMs: 3,
+  tailMs: 14,
+  tail: 0.18,
+  /** Le « toc » grave de chaque impulsion (le même dans les deux oreilles), jusqu'à cette fréquence. */
+  kick: 2.5,
+  kickBelow: 300,
+  /** Le souffle du chat, entre les impulsions. */
+  air: 0.02,
+  /** Passe-bas à un pôle sur le tout (Hz) : le son traverse la fourrure. */
+  soften: 700,
+};
+
+/**
+ * Ronronnement de chat.
+ * - Des impulsions régulières, environ 25 par seconde : trop lentes pour faire une note, on entend un
+ *   roulement.
+ * - Chaque respiration a deux temps : un temps fort, puis un temps plus doux, un peu plus lent, où le
+ *   souffle ressort davantage, et une courte retombée avant de repartir.
+ * - La durée de chaque temps, la cadence et la force des impulsions varient un peu au hasard : le son
+ *   ne se répète jamais.
+ *
+ * Chaque impulsion est un petit coup de bruit, un par oreille, coloré par des résonances d'une octave
+ * de large, plus un « toc » grave commun aux deux oreilles : le chat reste au centre, avec un peu
+ * d'air autour. Tout l'état tient dans des tableaux préalloués.
+ */
+export class Purr implements Generator, StereoGenerator {
+  private readonly count = PURR.bands.length;
+  // Résonances (passe-bande, b1 = 0, b2 = -b0), un état par oreille
+  private readonly b0 = new Float64Array(this.count);
+  private readonly a1 = new Float64Array(this.count);
+  private readonly a2 = new Float64Array(this.count);
+  private readonly level = new Float64Array(this.count);
+  private readonly thump = new Float64Array(this.count);
+  private readonly xl1 = new Float64Array(this.count);
+  private readonly xl2 = new Float64Array(this.count);
+  private readonly yl1 = new Float64Array(this.count);
+  private readonly yl2 = new Float64Array(this.count);
+  private readonly xr1 = new Float64Array(this.count);
+  private readonly xr2 = new Float64Array(this.count);
+  private readonly yr1 = new Float64Array(this.count);
+  private readonly yr2 = new Float64Array(this.count);
+  // Enveloppe d'une impulsion : un corps court et une traîne, moins la montée
+  private body = 0;
+  private tail = 0;
+  private rise = 0;
+  private readonly bodyFall: number;
+  private readonly tailFall: number;
+  private readonly riseFall: number;
+  // Respiration : 0 = temps fort, 1 = temps doux, 2 = retombée
+  private phase = 2;
+  private phaseLeft = 0;
+  private breath = 0;
+  private breathTarget = 0;
+  private readonly breathUp: number;
+  private readonly breathDown: number;
+  private rate = PURR.rateStrong;
+  private rateTarget = PURR.rateStrong;
+  private readonly rateCoef: number;
+  private wait = 0;
+  private mid = Math.SQRT1_2;
+  private side = Math.SQRT1_2;
+  private readonly soften: number;
+  private lowL = 0;
+  private lowR = 0;
+  private readonly scratchL = new Float32Array(128);
+  private readonly scratchR = new Float32Array(128);
+
+  constructor(
+    private readonly rng: Rng,
+    private readonly sampleRate: number,
+  ) {
+    const p = PURR;
+    this.soften = Math.exp((-2 * Math.PI * p.soften) / sampleRate);
+    for (let b = 0; b < this.count; b++) {
+      const w0 = (2 * Math.PI * p.bands[b]) / sampleRate;
+      const alpha = Math.sin(w0) / (2 * p.q);
+      const norm = 1 / (1 + alpha);
+      this.b0[b] = alpha * norm;
+      this.a1[b] = -2 * Math.cos(w0) * norm;
+      this.a2[b] = (1 - alpha) * norm;
+      // Une résonance laisse passer d'autant plus de bruit qu'elle est aiguë : on le compense
+      this.level[b] = Math.sqrt(Math.pow(10, p.levels[b] / 10) * (p.bands[0] / p.bands[b]));
+      this.thump[b] = p.bands[b] < p.kickBelow ? p.kick : 0;
+    }
+    const fall = (ms: number) => Math.exp(-1 / ((ms / 1000) * sampleRate));
+    this.bodyFall = fall(p.bodyMs);
+    this.tailFall = fall(p.tailMs);
+    this.riseFall = fall(p.riseMs);
+    this.breathUp = 1 - fall(25);
+    this.breathDown = 1 - fall(90);
+    this.rateCoef = 1 - fall(60);
+  }
+
+  setSpread(spread: number): void {
+    const s = Math.min(1, Math.max(0, spread));
+    this.side = Math.sqrt(s / 2);
+    this.mid = Math.sqrt(1 - s / 2);
+  }
+
+  /** Le temps suivant de la respiration : sa durée, son niveau, sa cadence. */
+  private nextPhase(): void {
+    const p = PURR;
+    const rng = this.rng;
+    this.phase = (this.phase + 1) % 3;
+    const range = this.phase === 0 ? p.strong : this.phase === 1 ? p.softer : p.pause;
+    this.phaseLeft = (range[0] + (range[1] - range[0]) * rng.unit()) * this.sampleRate;
+    if (this.phase === 2) {
+      this.breathTarget = p.gap;
+      return;
+    }
+    this.breathTarget = (this.phase === 0 ? 1 : p.soft) * (0.85 + 0.25 * rng.unit());
+    this.rateTarget = (this.phase === 0 ? p.rateStrong : p.rateSoft) + p.rateRandom * (2 * rng.unit() - 1);
+  }
+
+  fillStereo(left: Float32Array, right: Float32Array, n: number): void {
+    const { rng, count, b0, a1, a2, level, thump, xl1, xl2, yl1, yl2, xr1, xr2, yr1, yr2 } = this;
+    const { bodyFall, tailFall, riseFall, mid, side } = this;
+    const p = PURR;
+    for (let i = 0; i < n; i++) {
+      if (--this.phaseLeft <= 0) this.nextPhase();
+      const target = this.breathTarget;
+      this.breath += (target - this.breath) * (target > this.breath ? this.breathUp : this.breathDown);
+      this.rate += (this.rateTarget - this.rate) * this.rateCoef;
+
+      let kick = 0;
+      if (--this.wait <= 0) {
+        const amp = this.breath * (1 - p.shimmer + 2 * p.shimmer * rng.unit());
+        this.body += amp;
+        this.tail += amp * p.tail;
+        this.rise += amp * (1 + p.tail);
+        kick = amp;
+        this.wait += (this.sampleRate / this.rate) * (1 + p.jitter * (2 * rng.unit() - 1));
+      }
+      const gate = this.body + this.tail - this.rise;
+      this.body *= bodyFall;
+      this.tail *= tailFall;
+      this.rise *= riseFall;
+
+      // Un bruit par oreille (corrélés selon la largeur), ouvert par l'enveloppe
+      const n1 = rng.uniform();
+      const n2 = rng.uniform();
+      const nl = mid * n1 + side * n2;
+      const nr = mid * n1 - side * n2;
+      const el = nl * gate;
+      const er = nr * gate;
+      // Le souffle : le même bruit, en continu, qui suit un peu la respiration
+      const air = p.air * (0.7 + 0.3 * this.breath);
+      let l = nl * air;
+      let r = nr * air;
+      for (let b = 0; b < count; b++) {
+        const k = kick * thump[b];
+        const xl = el + k;
+        const yl = b0[b] * (xl - xl2[b]) - a1[b] * yl1[b] - a2[b] * yl2[b];
+        xl2[b] = xl1[b];
+        xl1[b] = xl;
+        yl2[b] = yl1[b];
+        yl1[b] = yl;
+        const xr = er + k;
+        const yr = b0[b] * (xr - xr2[b]) - a1[b] * yr1[b] - a2[b] * yr2[b];
+        xr2[b] = xr1[b];
+        xr1[b] = xr;
+        yr2[b] = yr1[b];
+        yr1[b] = yr;
+        l += yl * level[b];
+        r += yr * level[b];
+      }
+      this.lowL = l + (this.lowL - l) * this.soften;
+      this.lowR = r + (this.lowR - r) * this.soften;
+      left[i] = this.lowL;
+      right[i] = this.lowR;
+    }
+  }
+
+  /** Version mono (outil de calibrage) : la somme des deux canaux. */
+  fill(out: Float32Array, n: number): void {
+    for (let done = 0; done < n; done += 128) {
+      const m = Math.min(128, n - done);
+      this.fillStereo(this.scratchL, this.scratchR, m);
+      for (let i = 0; i < m; i++) out[done + i] = (this.scratchL[i] + this.scratchR[i]) * Math.SQRT1_2;
+    }
+  }
+}
+
 /** Dérivée discrète d'un autre générateur : +6 dB/octave. Blanc dérivé = violet, rose dérivé = bleu. */
 export class Differentiator implements Generator {
   private last = 0;

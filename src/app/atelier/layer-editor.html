@@ -32,7 +32,7 @@
     [format]="percent"
   />
 
-  @if (isVelvet()) {
+  @if (isVelvet() && variant() !== 'purr') {
     <b-slider
       [label]="i18n.t('effects.density')"
       [help]="i18n.t(variant() === 'drops' ? 'effects.dropsHelp' : 'effects.densityHelp')"

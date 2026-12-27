@@ -43,7 +43,7 @@ export const VARIANTS: Record<NoiseColor, string[]> = {
   grey: ['iso226', 'aweight'],
   blue: ['diff', 'fft'],
   violet: ['diff', 'fft'],
-  velvet: ['sparse', 'drops', 'crackle'],
+  velvet: ['sparse', 'drops', 'crackle', 'purr'],
 };
 
 export function defaultVariant(color: NoiseColor): string {
@@ -131,6 +131,21 @@ export const AMBIANCES: Sound[] = [
     ],
   },
   {
+    // La pluie sur la toile d'une tente, réglée sur un enregistrement : le son se tient entre 500 Hz et
+    // 2 kHz, presque sans aigus, et beaucoup plus de gouttes ressortent une à une que sur une vitre
+    // (25 par seconde, contre 7 pour « pluie » et près de 50 dans l'enregistrement)
+    id: 'bivouac',
+    kind: 'ambiance',
+    layers: [
+      // Les gouttes qui claquent sur la toile, juste au-dessus de la tête
+      drops('bivouac-toile', 250, 1, { tilt: -3 }),
+      // Le crépitement serré de toutes les autres
+      drops('bivouac-averse', 1500, 1, { lowpass: lp(2500, 'svf12'), tilt: -3 }),
+      // La pluie dehors, étouffée par la toile
+      noise('bivouac-dehors', 'pink', 0.5, { highpass: hp(280, 'svf12'), lowpass: lp(900, 'svf12'), swell: 0.2 }),
+    ],
+  },
+  {
     // Un feu de cheminée : le grondement sourd des flammes, leur souffle, des crépitements secs, et des
     // braises qui grésillent
     id: 'cheminee',
@@ -152,6 +167,16 @@ export const AMBIANCES: Sound[] = [
       crackles('feu-crepitements', 7, 0.35),
       crackles('feu-braises', 80, 0.3, { highpass: hp(1500, 'svf12') }),
       noise('feu-vent', 'pink', 0.55, { highpass: hp(150, 'svf12'), lowpass: lp(900, 'svf12'), swell: 0.85, swellGroup: 'feu' }),
+    ],
+  },
+  {
+    // Un chat qui ronronne tout près, dans le calme d'une chambre. Le ronronnement est resserré vers le
+    // centre : le chat est à un endroit précis, pas tout autour de la tête
+    id: 'ronron',
+    kind: 'ambiance',
+    layers: [
+      noise('ronron-chat', 'velvet', 0.9, { source: { kind: 'noise', color: 'velvet', variant: 'purr' }, width: 0.4 }),
+      noise('ronron-chambre', 'brown', 0.3, { highpass: hp(60, 'svf12'), lowpass: lp(400, 'svf12') }),
     ],
   },
   {

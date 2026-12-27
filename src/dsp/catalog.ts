@@ -6,6 +6,7 @@ import {
   KelletRefined,
   LeakyBrown,
   FIRE_PROFILE,
+  Purr,
   RainDrops,
   SpectralNoise,
   VelvetNoise,
@@ -102,6 +103,10 @@ export const CATALOG: Record<NoiseColor, ColorDef> = {
       { id: 'drops', create: (rng, sr) => new RainDrops(rng, sr), norm: 0.2401 },
       // Chaque impulsion devient un crépitement de feu : sec, contrasté, parfois en petites rafales
       { id: 'crackle', create: (rng, sr) => new RainDrops(rng, sr, FIRE_PROFILE), norm: 0.792 },
+      // Des impulsions régulières, 25 par seconde, portées par une respiration : un chat qui ronronne.
+      // Très contrasté (ses impulsions dépassent de 20 dB son niveau moyen) : à sonie égale il frôlerait
+      // la saturation, on le laisse 5 dB plus bas
+      { id: 'purr', create: (rng, sr) => new Purr(rng, sr), norm: 6.5 },
     ],
   },
   grey: {

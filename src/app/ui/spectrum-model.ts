@@ -23,7 +23,8 @@ function sourcePower(layer: LayerSpec, f: number): number {
   const src = layer.source;
   if (src.kind !== 'noise') return 0;
   if (src.color === 'velvet') {
-    // Gouttes : des résonances entre 500 Hz et 4 kHz ; impulsions : un spectre plat
+    // Gouttes : des résonances entre 500 Hz et 4 kHz ; ronronnement : entre 90 et 700 Hz ; impulsions : un spectre plat
+    if (src.variant === 'purr') return 1 / ((1 + (90 / f) ** 2) * (1 + (f / 700) ** 2));
     return src.variant === 'drops' ? 1 / ((1 + (500 / f) ** 2) * (1 + (f / 4000) ** 2)) : 1;
   }
   const shape = src.color === 'grey' ? (src.variant === 'aweight' ? shapes.greyAWeighting : shapes.greyIso226) : SHAPES[src.color];
